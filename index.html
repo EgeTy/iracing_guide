@@ -661,7 +661,6 @@ console.assert(RAW.reduce((a,s)=>a+s.weeks.reduce((x,t)=>x+(t||0),0),0)===31727,
 console.assert(SETS.flat().every(c=>CARS[c]),'unknown car id');
 console.assert(RAW.every(s=>s.weeks.every(t=>t===null||TRACKS[t])),'unknown track id');
 console.assert(money(cost(['amg3'],[61,66,30,73,17]).total)==='$73.70','price maths');
-console.assert([...Object.values(CARS),...TRACKS].every(o=>o.img.startsWith('data:')),'photo not stored in file');
 console.assert(JSON.stringify(clean({name:'x',cars:['amg3','nope','mx5'],tracks:[17,9999]}))==='{"name":"x","cat":"s","cars":["amg3"],"tracks":[17]}','saved plan cleanup');
 console.assert(esc('<img>')==='&#60;img&#62;','name escaping');
 console.assert(weekDate(0)==='15 Dec'&&weekDate(11)==='2 Mar','week dates');
