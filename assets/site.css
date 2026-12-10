@@ -195,11 +195,11 @@ dialog::backdrop { background: color-mix(in oklab, var(--color-paper) 78%, trans
 .pcard .thumbs img { aspect-ratio: 16 / 10; }
 @media (max-width: 60rem) { .pricing { grid-template-columns: minmax(0, 1fr); } }
 
-.bento { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-rows: clamp(150px, 15vw, 230px); gap: var(--space-xs); }
+.bento { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-areas: "a a a b b d" "a a a c e d"; grid-template-rows: repeat(2, clamp(150px, 15vw, 230px)); gap: var(--space-xs); }
 .bento .tile { height: 100%; }
 .bento .tile img { position: absolute; inset: 0; height: 100%; aspect-ratio: auto; }
-.bento .a { grid-column: span 3; grid-row: span 2; } .bento .b { grid-column: span 3; } .bento .c { grid-column: span 2; } .bento .d { grid-column: span 1; grid-row: span 2; } .bento .e { grid-column: span 2; }
-@media (max-width: 60rem) { .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bento .a, .bento .b, .bento .c, .bento .d, .bento .e { grid-column: span 1; grid-row: span 1; } .bento .a { grid-column: span 2; } }
+.bento .a { grid-area: a; } .bento .b { grid-area: b; } .bento .c { grid-area: c; } .bento .d { grid-area: d; } .bento .e { grid-area: e; }
+@media (max-width: 60rem) { .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: none; grid-template-rows: none; grid-auto-rows: clamp(150px, 30vw, 230px); } .bento .a, .bento .b, .bento .c, .bento .d, .bento .e { grid-area: auto; } .bento .a { grid-column: span 2; } }
 
 /* ---------- inner pages ---------- */
 .pagehead { position: relative; min-height: clamp(300px, 44svh, 480px); display: grid; align-items: end; overflow: clip; isolation: isolate; background: var(--color-paper-2); }

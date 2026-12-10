@@ -44,25 +44,27 @@ const state = { q: '', cat: 'all', lic: 'all' };
 const st = GUIDE.season();
 const week = st.week && st.week <= 12 ? st.week : 0;
 $('#status').innerHTML = st.before ? `<b>Starts in ${st.before} day${st.before === 1 ? '' : 's'}.</b> Race week 1 begins on 15 December 2026.` : week ? `<b>Race week ${week} of 12.</b> The current week is outlined in each series.` : '<b>This season has finished.</b> A new schedule is coming.';
+const opened = new Set(); // rows the user opened survive redraws
 const rows = RAW.map((s, i) => [s, i]).filter(([s]) => SERIES.includes(s)).sort((a, b) => LIC.indexOf(a[0].lic) - LIC.indexOf(b[0].lic));
 function draw() {
   const q = state.q.toLowerCase();
   const list = rows.filter(([s]) => (state.cat === 'all' || s.cat === state.cat) && (state.lic === 'all' || s.lic === state.lic) && (!q || s.name.toLowerCase().includes(q)));
-  $('#list').innerHTML = list.map(([s, i]) => `<details id="s${i}"><summary><span class="lic ${s.lic}">${s.lic}</span><span>${esc(s.name)}</span><span class="muted small">${s.setup.includes('F') ? 'Fixed setup' : 'Open setup'}</span></summary>
+  $('#list').innerHTML = list.map(([s, i]) => `<details id="s${i}"${opened.has('s' + i) ? ' open' : ''}><summary><span class="lic ${s.lic}">${s.lic}</span><span>${esc(s.name)}</span><span class="muted small">${s.setup.includes('F') ? 'Fixed setup' : 'Open setup'}</span></summary>
     <div class="stack"><p class="muted">${s.byWeek ? 'A different car every week, shown under each track.' : 'Car: ' + esc(needs(s))}</p>
     <div class="week-row">${s.weeks.map((t, w) => t == null ? `<figure><div class="ph"></div><figcaption class="muted">Week ${w + 1}<br>No race</figcaption></figure>` : `<figure class="${w + 1 === week ? 'now' : ''}"><a class="tile" href="../tracks/#t${t}">${photo(TRACKS[t])}</a><figcaption><b>Week ${w + 1}</b> ${weekDate(w)}<br>${esc(TRACKS[t].name)} ${tag(TRACKS[t].price)}${s.byWeek ? `<br><span class="muted">${esc(needs({ cars: s.byWeek[w] }))}</span>` : ''}</figcaption></figure>`).join('')}</div></div></details>`).join('') || '<p class="muted">No series match.</p>';
   $('#count').textContent = `${list.length} of ${rows.length} series`;
   document.querySelectorAll('[data-cat]').forEach(b => b.setAttribute('aria-pressed', b.dataset.cat === state.cat));
   document.querySelectorAll('[data-lic]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lic === state.lic));
-  openHash();
 }
 function openHash() { const d = document.getElementById(GUIDE.hash()); if (d && d.tagName === 'DETAILS') { d.open = true; d.scrollIntoView({ block: 'center' }); } }
+$('#list').addEventListener('toggle', e => { const id = e.target.id; if (e.target.open) opened.add(id); else opened.delete(id); }, true);
 $('#q').addEventListener('input', e => { state.q = e.target.value; draw(); });
 document.addEventListener('click', e => {
   const c = e.target.closest('[data-cat]'), l = e.target.closest('[data-lic]');
   if (c) { state.cat = c.dataset.cat; draw(); } else if (l) { state.lic = l.dataset.lic; draw(); }
 });
 draw();
+openHash();
 addEventListener('hashchange', openHash);
 
 </script>

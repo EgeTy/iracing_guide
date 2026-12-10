@@ -60,9 +60,9 @@
       </div>
       <div class="pricing" id="plans" data-reveal></div>
       <div class="facts" style="margin-top:var(--space-sm)" data-reveal>
-        <div class="fact" style="--c:var(--lic-c)"><span class="fig price" data-count="11.95">$11.95</span><span>Every full-price car</span></div>
-        <div class="fact" style="--c:var(--lic-c)"><span class="fig price">$14.95</span><span>Every full-price track</span></div>
-        <div class="fact" style="--c:var(--color-best)"><span class="fig best">15%</span><span>Off when you buy 6 or more items together (10% off 3 or more)</span></div>
+        <div class="fact" style="--c:var(--lic-c)"><span class="fig price">$11.95</span><span>Every full-price car</span></div>
+        <div class="fact" style="--c:var(--lic-c)"><span class="fig price">$14.95</span><span>Most full-price tracks; some are $11.95</span></div>
+        <div class="fact" style="--c:var(--color-best)"><span class="fig best">15%</span><span>Off when you buy 6 or more items together (10% off 3 to 5)</span></div>
       </div>
       <p style="margin-top:var(--space-lg)" class="row"><a class="btn btn--primary" href="planner/">Open the planner</a><a class="btn" href="buy/">Read the buying guide</a></p>
     </div>
@@ -97,7 +97,7 @@
   // ----- hero: the tower swaps the photograph -----
   const ROWS = [
     [car('mx5'), '5 licences'], [car('p963'), '32 free cars'], [car('amg3'), `${PLANS.length} plans`], [car('fer3'), `${Object.keys(CARS).length} cars`],
-    [trk('Spa'), `${TRACKS.length} tracks`], [trk('Road America'), `${SERIES.length} series`], [car('bmw3'), `${SYMPTOMS.length} fixes`], [car('sf23'), '3 budgets'],
+    [trk('Spa'), `${TRACKS.length} tracks`], [trk('Road America'), `${SERIES.length} series`], [car('bmw3'), `${SYMPTOMS.length} symptoms`], [car('sf23'), 'PC and wheels'],
   ];
   const links = [...$('#tower').children];
   links.forEach((li, i) => { const a = li.firstElementChild; a.innerHTML = `<span class="pos">${i + 1}</span><span>${a.textContent}</span><small>${esc(ROWS[i][1])}</small>`; });
@@ -137,10 +137,10 @@
   // ----- the ladder, with real counts from this season's data -----
   const RUNGS = [
     ['R', 'Rookie', 'Everyone starts here at Safety Rating 2.50. Two ranked races or four time trials, then 3.00, and you move up.'],
-    ['D', 'Class D', 'Four ranked races or time trials. SR 3.00 at season end promotes you; SR 4.00 does it at once.'],
-    ['C', 'Class C', 'Same rule: four ranked races or time trials, then SR 3.00 at season end or 4.00 any time.'],
-    ['B', 'Class B', 'Same rule again. GT3 and Super Formula open up here.'],
-    ['A', 'Class A', 'Then Pro, which is limited to the top rated drivers in the world. Not covered in the planner yet.'],
+    ['D', 'Class D', 'Four ranked races or four time trials in the category. SR 3.00 at season end promotes you; SR 4.00 does it at once.'],
+    ['C', 'Class C', 'Same rule as D: four races or four time trials, then SR 3.00 at season end or 4.00 at any time.'],
+    ['B', 'Class B', 'Same rule again, to reach A. GT3 and Super Formula open up here.'],
+    ['A', 'Class A', 'Then Pro, which is limited to the top rated drivers in the world. The planner stops at B.'],
   ];
   $('#rungs').innerHTML = RUNGS.map(([k, n, t]) => { const c = SERIES.filter(s => s.lic === k).length; return `<article class="rung ${k}"><span class="fig" aria-hidden="true">${k}</span><div><h3>${n}</h3><p>${t}</p>${c ? `<p class="small" style="margin-top:var(--space-xs)"><b>${c} series</b> this season</p>` : ''}</div></article>`; }).join('');
 

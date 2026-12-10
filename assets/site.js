@@ -48,17 +48,8 @@
     if (f && i.getAttribute('src') !== f) i.src = f; else i.classList.add('broken');
   }, true);
 
-  // ----- count-up numbers: the final value is already in the HTML -----
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  document.querySelectorAll('[data-count]').forEach(el => {
-    const end = +el.dataset.count; if (reduce || !('IntersectionObserver' in window)) return;
-    const io = new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting) return; io.disconnect();
-      const t0 = performance.now(), d = 900;
-      const step = t => { const k = Math.min(1, (t - t0) / d); el.textContent = Math.round(end * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); };
-      requestAnimationFrame(step);
-    }); io.observe(el);
-  });
+  // ----- time-limited offer: the text is in the HTML, hidden once OFFER ends -----
+  if (typeof OFFER !== 'undefined' && Date.now() >= OFFER.ends) document.querySelectorAll('[data-offer]').forEach(el => { el.hidden = true; });
 
   // ----- command palette: Ctrl/Cmd+K or "/" -----
   const items = () => {

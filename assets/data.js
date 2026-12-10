@@ -1,7 +1,8 @@
 const IMG='https://s100.iracing.com/wp-content/uploads/';
 const pic=path=>IMG+path; // hotlinked from iracing.com; the pages fall back to a plain tile if a photo is missing
 
-// name|free|photo  (line number = track id)
+// name|free|photo|price  (line number = track id; price defaults to 14.95)
+// source: track prices $11.95 / $14.95 / legacy $4.95 from iracing.com/?p=19029 and optimal-lap.gg (community)
 const TRACKS=`Adelaide|0|2025/12/adelaide-street-circuit-feature-350x197.jpg
 Algarve|0|2024/03/algarve-feature-350x197.jpg
 Mexico City|0|2025/09/mexicocity-feature-350x197.jpg
@@ -39,7 +40,7 @@ Hungaroring|0|2025/09/hungaroring-feature-350x197.jpg
 Indianapolis|0|2025/06/indianapolis-feature-350x197.jpg
 Iowa|0|2025/06/iowa-feature-350x197.jpg
 Knockhill|0|2021/11/Knockhill-Racing-Circuit-350x197.png
-Phoenix (legacy)|1|2025/09/phoenix-feature-350x197.jpg
+Phoenix (legacy)|1|2020/05/included_PhoenixInternationalRaceway-350x197.jpg
 Lime Rock|1|2025/06/limerock2019-feature-350x197.jpg
 Long Beach|0|2013/08/LongBeach-350x197.jpg
 Miami|0|2025/12/miami-international-autodrome-feature-350x197.jpg
@@ -89,10 +90,10 @@ Paul Ricard|0|2026/12/circuit-paul-ricard-feature-350x197.jpg
 Auto Club|0|2013/01/autoclubspeedway-sm1-350x197.jpg
 Kentucky|0|2012/10/kentuckyspeedway-sm-350x197.jpg
 Milwaukee Mile|0|2026/09/milwaukeemile-feature-350x197.jpg
-Gateway|0|2020/08/worldwidetechnologyraceway-feature-350x197.jpg
+Gateway|0|2020/08/worldwidetechnologyraceway-feature-350x197.jpg|11.95
 Phoenix|0|2025/09/phoenix-feature-350x197.jpg
 iRacing Superspeedway|0|2020/12/track-feature-350x197.png
-Silverstone 2008 (legacy)|0|2020/05/legacy_SilverstoneCircuit_2008-350x197.jpg`.split('\n').map((l,id)=>{const [name,free,img]=l.split('|');return{id,name,price:free==='1'?0:14.95,img:pic(img),big:pic(img.replace('-350x197',''))}});
+Silverstone 2008 (legacy)|0|2020/05/legacy_SilverstoneCircuit_2008-350x197.jpg|4.95`.split('\n').map((l,id)=>{const [name,free,img,p]=l.split('|');return{id,name,price:free==='1'?0:(+p||14.95),img:pic(img),big:pic(img.replace('-350x197',''))}});
 // where each track is, by name: region|country
 const WHERE=Object.fromEntries(`Adelaide|Oceania|Australia
 Algarve|Europe|Portugal
@@ -198,7 +199,7 @@ fer3|Ferrari 296 GT3|11.95|2023/09/Ferrari296GT3-feature-1
 por3|Porsche 911 GT3 R (992)|11.95|2023/06/porsche992rgt3-feature-1
 mcl3|McLaren 720S GT3 EVO|11.95|2026/09/mclaren-720s-gt3-feature
 cor3|Corvette Z06 GT3.R|11.95|2024/06/corvette-z06-gt3.r-feature
-ast3|Aston Martin Vantage GT3|11.95|2026/09/aston-martin-vantageevogt3-feature
+ast3|Aston Martin Vantage GT3 EVO|11.95|2026/09/aston-martin-vantageevogt3-feature
 aud3|Audi R8 LMS EVO II GT3|11.95|2023/12/Audi-R8-LMS-EVO-II-GT3_feature
 acu3|Acura NSX GT3 EVO 22|11.95|2024/12/acura-nsx-gt3-evo22-feature
 lam3|Lamborghini Temerario GT3|11.95|2026/12/lamborghini-temerario-gt3-feature
@@ -207,15 +208,15 @@ mus4|Ford Mustang GT4|11.95|2026/03/ford-mustang-gt4-feature
 amg4|Mercedes-AMG GT4|11.95|2022/05/Mercedes-AMG-GT4
 bmw4|BMW M4 G82 GT4 Evo|11.95|2024/09/bmw-m4-g82-gt4-feature
 ast4|Aston Martin Vantage GT4|11.95|2026/09/aston-martin-vantagegt4-feature
-por4|Porsche 718 Cayman GT4|11.95|2020/04/Porsche-718-Cayman-GT4-Clubsport-feature
+por4|Porsche 718 Cayman GT4 Clubsport|11.95|2020/04/Porsche-718-Cayman-GT4-Clubsport-feature
 mcl4|McLaren 570S GT4|11.95|2026/09/mclaren-570s-gt4-feature
 #Prototypes
 p963|Porsche 963 GTP|11.95|2025/12/porsche-963-gtp-feature
-bmwh|BMW M Hybrid V8|11.95|2026/06/bmw-m-hybrid-v8-evo-feature
+bmwh|BMW M Hybrid V8 Evo|11.95|2026/06/bmw-m-hybrid-v8-evo-feature
 f499|Ferrari 499P|11.95|2024/12/ferrari-499p-feature
 valk|Aston Martin Valkyrie|11.95|2026/09/aston-martin-valkyrie-feature
 cadg|Cadillac V-Series.R|11.95|2026/03/cadillacvgtp-feature
-acug|Acura ARX-06|11.95|2025/12/acura-arx-06-feature
+acug|Acura ARX-06 GTP|11.95|2025/12/acura-arx-06-feature
 lmp2|Dallara P217 LMP2|11.95|2020/08/Dallara_P217_LMP2-1
 lmp3|Ligier JS P320 LMP3|11.95|2023/06/Ligier-JS-P320-Feature
 sr10|Radical SR10|11.95|2022/05/Radical-SR10
@@ -226,9 +227,9 @@ fchl|Ferrari 296 Challenge|11.95|2025/06/Ferrari296Challenge-feature
 misr|Porsche Mission R|11.95|2022/09/Porsche-Mission-R
 elan|Hyundai Elantra N TCR|11.95|2021/12/hyundai-tile
 velo|Hyundai Veloster N TCR|11.95|2022/03/Hyundai-Elantra-N
-audt|Audi RS3 LMS TCR|11.95|2026/03/audi-rs3-lms-feature
+audt|Audi RS 3 LMS TCR Gen2|11.95|2026/03/audi-rs3-lms-feature
 civt|Honda Civic Type R TCR|11.95|2021/12/honda-tile
-clio|Renault Clio|11.95|2023/03/renaultclio-feature
+clio|Renault Clio R.S. V|11.95|2023/03/renaultclio-feature
 c420|Caterham 420R|11.95|2026/09/caterham-420r-feature
 caca|Caterham Academy|11.95|2026/09/caterham-academy-feature
 scam|Supercars Camaro Gen 3|11.95|2026/03/supercars-camaro-gen3-feature
@@ -245,7 +246,7 @@ c8r|Corvette C8.R GTE|11.95|2020/09/Chevrolet_Corvette_C8R
 rsr|Porsche 911 RSR|11.95|2018/06/Porsche-991-RSR-GTE-feature
 dbr9|Aston Martin DBR9 GT1|11.95|2026/09/aston-martin-dbr9-feature
 c6r|Corvette C6.R GT1|11.95|2012/11/Corvette-C6R
-fgt2|Ford GT GT2|11.95|2026/09/ford-gt2-feature
+fgt2|Ford GT-R|11.95|2026/09/ford-gt2-feature
 nzxt|Nissan GTP ZX-T|11.95|2016/09/Nissan-GTP
 a90|Audi 90 GTO|11.95|2016/09/Audi-90-GTO
 fr5|Ford Mustang FR500S|11.95|2012/11/Ford-FR500
@@ -336,38 +337,40 @@ const SETS=[
 'ir18'].map(s=>s.split(' '));
 
 // category|license|name|car set|track id per week|F=fixed setup O=open
-const RAW=`s|R|BMW M2 Cup by Vero Motion|0|38.24.78.72.51.15.82.51.53.12.45.77|O
-s|R|Global Mazda MX-5 Cup by Fanatec|1|38.24.78.72.51.15.82.51.53.12.45.77|O
+// source: F/O flags from optimal-lap.gg (community) until the official 2027 S1 PDF; rookie series fixed per iRacing support "Graduating from Rookie Class".
+// UNCONFIRMED: optimal-lap says the three GT3 Regional Tours are fixed; left as O until the PDF confirms it.
+const RAW=`s|R|BMW M2 Cup by Vero Motion|0|38.24.78.72.51.15.82.51.53.12.45.77|F
+s|R|Global Mazda MX-5 Cup by Fanatec|1|38.24.78.72.51.15.82.51.53.12.45.77|F
 s|D|BMW M Power Challenge|0|18.8.43.72.22.65.10.44.53.51.83.63|O
-s|D|Caterham Academy Challenge|2|72.51.82.24.77.15.45.38.63.78.53.52|O
-s|D|Clio Cup|3|51.8.66.78.53.27.72.33.63.46.52.68|O
-s|D|Ford Mustang Challenge by Skip Barber|4|72.73.24.68.37.25.63.0.14.5.2.79|O
-s|D|Global Sports Car Challenge by Fanatec|5|15.80.19.50.77.41.17.25.60.27.45.49|O
-s|D|Legends Road Cup|6|60.77.24.78.72.38.12.8.37.63.53.13|O
-s|D|Mission R Challenge|7|38.79.60.78.49.1.51.18.46.53.66.5|O
-s|D|NASCAR Euro Series|8|36.60.15.69.41.27.51.48.63.19.0.22|O
+s|D|Caterham Academy Challenge|2|72.51.82.24.77.15.45.38.63.78.53.52|F
+s|D|Clio Cup|3|51.8.66.78.53.27.72.33.63.46.52.68|F
+s|D|Ford Mustang Challenge by Skip Barber|4|72.73.24.68.37.25.63.0.14.5.2.79|F
+s|D|Global Sports Car Challenge by Fanatec|5|15.80.19.50.77.41.17.25.60.27.45.49|F
+s|D|Legends Road Cup|6|60.77.24.78.72.38.12.8.37.63.53.13|F
+s|D|Mission R Challenge|7|38.79.60.78.49.1.51.18.46.53.66.5|F
+s|D|NASCAR Euro Series|8|36.60.15.69.41.27.51.48.63.19.0.22|F
 s|D|Production Car Challenge by Sim-Lab|9|77.83.78.2.3.37.47.51.14.60.12.66|O
 s|D|Production Endurance Challenge|10|77.83.78.2.3.37.47.51.14.60.12.66|O
-s|D|Rain Master Challenge by Podium 1 (rain very likely)|11|18.8.43.72.22.65.10.44.53.51.83.63|O
+s|D|Rain Master Challenge by Podium 1 (rain very likely)|11|18.8.43.72.22.65.10.44.53.51.83.63|F
 s|D|Spec Racer Ford Challenge|12|24.25.53.60.52.1.12.8.65.46.31.69|O
 s|D|TCR Virtual Challenge|13|53.51.25.46.77.5.21.27.78.59.0.49|OF
-s|D|Toyota GR86 Cup by SIMAGIC|14|78.59.66.12.79.46.51.25.8.53.61.17|O
+s|D|Toyota GR86 Cup by SIMAGIC|14|78.59.66.12.79.46.51.25.8.53.61.17|F
 s|D|Track Day|15|83.53.40.8.39.36.17.31.47.6.18.51|O
 s|C|Advanced Mazda MX-5 Cup by Heusinkveld|1|77.18.66.71.5.83.79.15.1.13.63.60|O
 s|C|Caterham 420R Cup|16|27.53.83.8.21.31.36.68.22.45.18.17|O
-s|C|Ferrari 296 Challenge|17|3.11.24.25.51.59.46.63.12.2.15.66|O
+s|C|Ferrari 296 Challenge|17|3.11.24.25.51.59.46.63.12.2.15.66|F
 s|C|GT Endurance Series by Simucube|11|6.60.83.79.49.25.68.17.71.59.46.18|O
-s|C|GT4 Falken Tyre Challenge|18|31.51.40.46.25.5.83.27.53.59.66.49|O
+s|C|GT4 Falken Tyre Challenge|18|31.51.40.46.25.5.83.27.53.59.66.49|F
 s|C|IMSA Michelin Pilot Challenge|19|.51..46..5..27..59..49|O
 s|C|IMSA Sportscar Endurance Challenge|20|31..40..25..83..53..66.|O
 s|C|IMSA Vintage Series|21|78.8.29.61.76.64.84.1.32.48.24.2|O
 s|C|iRacing Porsche Cup by CONSPIT|22|48.5.73.79.22.16.27.80.14.19.53.67|OF
-s|C|LMP3 Trophy|23|31.51.40.46.25.5.83.27.53.59.66.49|O
+s|C|LMP3 Trophy|23|31.51.40.46.25.5.83.27.53.59.66.49|F
 s|C|Proto-GT Challenge|24|60.12.66.48.25.61.17.46.79.18.1.78|O
-s|C|Radical Esports Cup|25|19.78.34.39.70.50.3.24.1.76.30.46|O
-s|C|Ring Meister by LVRY|26|50.50.50.50.50.50.50.50.50.50.50.50|O
+s|C|Radical Esports Cup|25|19.78.34.39.70.50.3.24.1.76.30.46|F
+s|C|Ring Meister by LVRY|26|50.50.50.50.50.50.50.50.50.50.50.50|F
 s|C|Sports Car Challenge by Falken Tyre|27|31.51.40.46.25.5.83.27.53.59.66.49|O
-s|C|Stock Car Brasil|28|5.83.22.10.65.38.53.18.2.23.61.12|O
+s|C|Stock Car Brasil|28|5.83.22.10.65.38.53.18.2.23.61.12|F
 s|C|Supercars Series|29|55.79.82.67.60.65.39.71.0.26.52.46|O
 s|C|Supercars Series - Australian Servers|29|55.79.82.67.60.65.39.71.0.26.52.46|O
 s|B|Global Endurance Tour|30|.83..11..44..4..5..17|O
@@ -380,16 +383,16 @@ s|B|GTE Sprint Series|31|18.25.5.46.66.60.59.68.79.22.4.80|O
 s|B|IMSA Endurance Series|32|79..43..25..31..3..60.|O
 s|B|LMP2 Challenge - Fixed|33|79.83.43.11.44.25.31.4.3.5.60.17|F
 s|B|Prototype Challenge - Fixed|34|79.83.43.11.44.25.31.4.3.5.60.17|F
-f|R|Formula 1600 Rookie Series by Asetek Racing|35|53.45.63.72.82.24.78.38.51.77.15.52|O
-f|R|Formula Vee Series|36|53.45.63.72.82.24.78.38.51.77.15.52|O
-f|D|FIA F4 Esports Regional Tour - America|37|38.66.11.72.79.41.60.78.71.7.38.19|O
-f|D|FIA F4 Esports Regional Tour - Asia Pacific|37|82.73.65.77.55.43.46.51.0.67.52.30|O
-f|D|FIA F4 Esports Regional Tour - Europe|37|53.59.27.24.68.18.31.45.64.44.69.83|O
+f|R|Formula 1600 Rookie Series by Asetek Racing|35|53.45.63.72.82.24.78.38.51.77.15.52|F
+f|R|Formula Vee Series|36|53.45.63.72.82.24.78.38.51.77.15.52|F
+f|D|FIA F4 Esports Regional Tour - America|37|38.66.11.72.79.41.60.78.71.7.38.19|F
+f|D|FIA F4 Esports Regional Tour - Asia Pacific|37|82.73.65.77.55.43.46.51.0.67.52.30|F
+f|D|FIA F4 Esports Regional Tour - Europe|37|53.59.27.24.68.18.31.45.64.44.69.83|F
 f|D|FIA Formula 4 Challenge - Fixed|37|72.83.18.69.60.8.73.63.39.42.77.14|F
 f|D|Motorsport UK FF 1600 Trophy|35|12.6.24.5.78.46.68.69.49.73.52.17|O
 f|D|Skip Barber Race Series|38|72.48.46.53.78.61.24.79.51.17.15.26|O
 f|D|US Open Wheel D - USF 2000 Series - Fixed|39|79.12.34.38.78.12.51.24.60.34.77.71|F
-f|C|Dallara Formula iR|40|29.49.24.89.3.60.68.85.52.1.26.35|O
+f|C|Dallara Formula iR|40|29.49.24.89.3.60.68.85.52.1.26.35|F
 f|C|Formula C - Dallara F3 Series - by Thrustmaster|41|68.6.83.33.71.17.21.49.59.31.52.78|OF
 f|C|Formula C - Super Formula Lights|42|14.1.18.6.66.78.60.21.45.68.80.17|OF
 f|C|Indy NXT Road Series - Fixed|43|46.72.86.17.60.52.57.80.63.31.41.71|F
@@ -411,6 +414,8 @@ const LIC='RDCB';
 
 // ---- helpers shared by every page ----
 const SEASON={label:'2027 Season 1',start:Date.UTC(2026,11,15),weeks:12,end:'8 March 2027'};
+// new-member offer, valid through 21 Dec 2026; pages hide [data-offer] once it ends. source: https://www.iracing.com/holiday-sale/
+const OFFER={pct:40,ends:Date.UTC(2026,11,22)};
 const money=n=>'$'+(Math.round(n*100+1e-6)/100).toFixed(2);
 // a price tag: amber price or green "Free"
 const tag=p=>p?`<span class="price">${money(p)}</span>`:'<span class="free">Free</span>';
@@ -424,7 +429,7 @@ function cost(carIds,trackIds){
 }
 const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const PLANS=[
-  {name:'Free start: no purchase',why:'Raise your Safety Rating to 4.0 first.',cars:['m2','mx5','gr86'],tracks:[],cat:'s'},
+  {name:'Free start: no purchase',why:'Race the free cars until you reach D.',cars:['m2','mx5','gr86'],tracks:[],cat:'s'},
   {name:'Recommended: GT3, a race every week',why:'At least one B-class GT3 race in all 12 weeks. 6 weeks of the GT3 Challenge Fixed.',cars:['amg3'],tracks:[25,60,68,49,46],cat:'s'},
   {name:'Cheapest full GT3 season: Asia Pacific tour',why:'8 weeks of one B series (all that counts) using 4 free tracks. Runs every hour; check the grid size at your time of day.',cars:['amg3'],tracks:[46,73,43,65],cat:'s'},
   {name:'GT3, 8 weeks of the main B series',why:'8 weeks of GT3 Challenge Fixed and 7 of GT Sprint.',cars:['amg3'],tracks:[25,60,68,49,46,6,17],cat:'s'},

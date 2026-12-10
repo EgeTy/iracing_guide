@@ -23,44 +23,52 @@
     </div>
   </section>
   <section class="section"><div class="container">
-    <div class="sechead" data-reveal><h2>Membership.</h2><i class="stripe stripe--s" aria-hidden="true"></i><p class="lead">Longer plans cost less a month. New members are on a 40% holiday offer.</p></div>
-    <div class="scroll" data-reveal><table><tr><th>Plan</th><th class="num">Regular price</th><th class="num">New member price</th><th class="num">Regular, per month</th></tr>
-      <tr><td>1 month</td><td class="num">$14.75</td><td class="num best">$8.85</td><td class="num">$14.75</td></tr>
-      <tr><td>3 months</td><td class="num">$37.50</td><td class="num best">$22.50</td><td class="num">$12.50</td></tr>
-      <tr><td>1 year</td><td class="num">$124.50</td><td class="num best">$74.70</td><td class="num">$10.38</td></tr>
-      <tr><td>2 years</td><td class="num">$222.50</td><td class="num best">$133.50</td><td class="num">$9.27</td></tr></table></div>
+    <div class="sechead" data-reveal><h2>Membership.</h2><i class="stripe stripe--s" aria-hidden="true"></i><p class="lead">Longer plans cost less a month.<span data-offer> New members get 40% off until 21 December 2026.</span></p></div>
+    <div class="scroll" data-reveal><table><tr><th>Plan</th><th class="num">Regular price</th><th class="num" data-offer>New member, until 21 Dec</th><th class="num">Regular, per month</th></tr>
+      <tr><td>1 month</td><td class="num">$14.75</td><td class="num best" data-offer>$8.85</td><td class="num">$14.75</td></tr>
+      <tr><td>3 months</td><td class="num">$37.50</td><td class="num best" data-offer>$22.50</td><td class="num">$12.50</td></tr>
+      <tr><td>1 year</td><td class="num">$124.50</td><td class="num best" data-offer>$74.70</td><td class="num">$10.38</td></tr>
+      <tr><td>2 years</td><td class="num">$222.50</td><td class="num best" data-offer>$133.50</td><td class="num">$9.27</td></tr></table></div>
     <ul class="notes" style="margin-top:var(--space-lg)">
-      <li>These are iRacing’s own prices as read on 10 December 2026. The 40% offer is for new memberships: check the membership page for when it ends.</li>
+      <li>These are iRacing’s own prices as read on 10 December 2026.</li>
+      <li data-offer>The 40% offer runs until 21 December 2026 and is for new members only: not renewals, and not accounts made through Steam or Epic. <a href="https://www.iracing.com/holiday-sale/" rel="noopener">iRacing’s holiday sale page</a>.</li>
       <li>Prices exclude VAT and sales tax. Plans renew automatically, and you can turn that off in your account at any time.</li>
-      <li>Credits that iRacing grants to members expire 24 months after the grant.</li></ul>
+      <li>Race 8 of the 12 weeks in a series and iRacing pays you a credit: $4 for an R, D or C series, $7 for an A or B series, at most $10 a season. Credits expire 24 months after they are granted. <a href="https://www.iracing.com/race-participation-credit-program/" rel="noopener">Participation credits</a>.</li></ul>
   </div></section>
 
   <section class="section band"><div class="container">
     <div class="sechead" data-reveal><h2>What you already own.</h2><i class="stripe stripe--s" aria-hidden="true"></i><p class="lead">Membership includes 32 cars and 29 tracks with more than 85 layouts. Every car and track the rookie races need is free.</p></div>
+    <p class="muted" id="freeCap" style="margin-bottom:var(--space-md)"></p>
     <div class="grid" id="freeCars" data-reveal></div>
     <p class="muted" id="freeTracks" style="margin-top:var(--space-lg);max-width:90ch"></p>
   </div></section>
 
   <section class="section"><div class="container">
-    <div class="sechead" data-reveal><h2>Price a basket.</h2><i class="stripe stripe--s" aria-hidden="true"></i><p class="lead">Cars cost $11.95 and tracks $14.95. Buy 3 or more together for 10% off, and 6 or more for 15%.</p></div>
+    <div class="sechead" data-reveal><h2>Price a basket.</h2><i class="stripe stripe--s" aria-hidden="true"></i><p class="lead">Cars cost $11.95. Tracks cost $11.95 or $14.95. Buy 3 to 5 together for 10% off, 6 or more for 15%.</p></div>
     <div class="diag" data-reveal>
-      <div class="stack" style="max-width:420px">
-        <label class="stack" style="gap:var(--space-2xs)">Cars at $11.95<input type="number" id="nc" min="0" max="40" value="1"></label>
-        <label class="stack" style="gap:var(--space-2xs)">Tracks at $14.95<input type="number" id="nt" min="0" max="60" value="5"></label>
-        <label class="stack" style="gap:var(--space-2xs)">Legacy cars at $2.95<input type="number" id="nl" min="0" max="40" value="0"></label>
-        <p class="small muted">Items under $5 are not discounted and do not count towards the 3 or 6.</p>
+      <div class="stack" id="calc" style="max-width:420px">
+        <label class="stack" style="gap:var(--space-2xs)">Cars at $11.95<input type="number" data-price="11.95" min="0" max="40" value="1"></label>
+        <label class="stack" style="gap:var(--space-2xs)">Tracks at $14.95<input type="number" data-price="14.95" min="0" max="60" value="4"></label>
+        <label class="stack" style="gap:var(--space-2xs)">Tracks at $11.95<input type="number" data-price="11.95" min="0" max="60" value="1"></label>
+        <label class="stack" style="gap:var(--space-2xs)">Legacy cars at $2.95<input type="number" data-price="2.95" min="0" max="40" value="0"></label>
+        <p class="small muted">Items of $5 or less are not discounted and do not count towards the 3 or 6. The planner shows each track’s price.</p>
       </div>
       <div class="diag__out" aria-live="polite"><span class="muted">Your total</span><span class="fig price" id="tot" style="font-size:8rem;line-height:.85">$0.00</span><p id="calcNote"></p></div>
     </div>
+    <ul class="notes" style="margin-top:var(--space-xl)">
+      <li>Bulk: 10% off 3 to 5 items bought together, 15% off 6 or more.</li>
+      <li>Your first purchase is always at least 10% off.</li>
+      <li>Loyalty: once you own 40 items everything is 20% off, and 30% once you own all of it.</li>
+      <li>Items of $5 or less are never discounted and do not count towards the 40. <a href="https://www.iracing.com/volume-discounts/" rel="noopener">iRacing’s discount rules</a>.</li></ul>
   </div></section>
 
   <section class="section band"><div class="container">
     <div class="sechead" data-reveal><h2>Spend less, in this order.</h2><i class="stripe stripe--s" aria-hidden="true"></i></div>
     <ol class="steps" data-reveal>
       <li><div><h3>Race on what you own</h3><p>Free cars and tracks cover the rookie series and many weeks beyond. Raise your Safety Rating there first, because licence class, not money, decides which series you may enter.</p></div></li>
-      <li><div><h3>Count weeks, not items</h3><p>Your season championship counts your best 8 race weeks out of 12. You need the tracks for about 8 weeks of one series, not all 12.</p></div></li>
+      <li><div><h3>Count weeks, not items</h3><p>Your season championship counts your best 8 race weeks out of 12. You need the tracks for about 8 weeks of one series, not all 12, and 8 weeks also earns a $4 to $7 participation credit.</p></div></li>
       <li><div><h3>Buy one car that many series share</h3><p>A GT3 car is accepted by most B-class sports car series. One GT3 plus a handful of tracks fills many weeks. The planner shows what each series accepts.</p></div></li>
-      <li><div><h3>Tracks are the real bill</h3><p>A car is $11.95, but every track is $14.95 and a season visits many. Choose tracks that appear in several series, and use the free ones first.</p></div></li>
+      <li><div><h3>Tracks are the real bill</h3><p>A car is $11.95, but a track is $11.95 or $14.95 and a season visits many. Choose tracks that appear in several series, and use the free ones first.</p></div></li>
       <li><div><h3>Bundle only what you will use</h3><p>Six items together are 15% off, but a discount on something you never drive is still money spent. Plan the six, then buy them together.</p></div></li>
       <li><div><h3>Check licence before you pay</h3><p>You need at least a series’ minimum licence class to enter it. Do not buy tracks for a B series while you hold a D.</p></div></li>
     </ol>
@@ -70,7 +78,7 @@
     <div class="sechead" data-reveal><h2>Three ways to start.</h2><i class="stripe stripe--s" aria-hidden="true"></i><p class="lead">Priced from this season’s schedule, discounts included.</p></div>
     <div class="pricing" id="plans" data-reveal></div>
     <p style="margin-top:var(--space-xl)" class="row"><a class="btn btn--primary" href="../planner/">Build your own plan</a><a class="btn" href="../series/">Browse the series</a></p>
-    <p class="small muted" style="margin-top:var(--space-xl);max-width:80ch">Store prices: car $11.95, track $14.95, legacy car $2.95, from iRPA. Track prices added for 2027 are assumed to be $14.95. Always check the iRacing store for the real price and tax before you pay.</p>
+    <p class="small muted" style="margin-top:var(--space-xl);max-width:80ch">Store prices: car $11.95, track $11.95 or $14.95, legacy car $2.95, legacy track $4.95, from iRPA and optimal-lap.gg. Track prices added for 2027 are assumed to be $14.95. Always check the iRacing store for the real price and tax before you pay.</p>
   </div></section>
 </main>
 <footer class="foot" id="foot"></footer>
@@ -82,17 +90,22 @@ const $ = s => document.querySelector(s);
 const free = Object.values(CARS).filter(c => c.price === 0);
 $('#freeCars').innerHTML = free.map(c => `<div class="tile">${photo(c)}<span class="tile__cap"><b>${esc(c.name)}</b><span class="free">Free</span></span></div>`).join('');
 const ft = TRACKS.filter(t => t.price === 0).map(t => t.name);
-$('#freeTracks').textContent = `Free tracks used by this season’s series: ${ft.join(', ')}.`;
+$('#freeCap').textContent = `${free.length} of the 32 free cars race in this season’s series:`;
+$('#freeTracks').textContent = `${ft.length} of the 29 free tracks are used this season: ${ft.join(', ')}.`;
 $('#plans').innerHTML = [0, 1, 2].map(i => GUIDE.pcard(i, i === 1)).join('');
-function calc() {
-  const v = id => Math.max(0, Math.min(99, Math.floor(+$(id).value) || 0));
-  const c = v('#nc'), t = v('#nt'), l = v('#nl'), n = c + t;
-  const full = c * 11.95 + t * 14.95, rate = n >= 6 ? .15 : n >= 3 ? .10 : 0;
-  const total = full * (1 - rate) + l * 2.95;
-  $('#tot').textContent = money(total);
+const ins = [...document.querySelectorAll('#calc input')];
+function calc(fix) {
+  let n = 0, full = 0, small = 0;
+  ins.forEach(i => {
+    const k = Math.max(0, Math.min(+i.max, Math.floor(+i.value) || 0)), p = +i.dataset.price;
+    if (fix) i.value = k; // write the clamped value back so the field shows what is counted
+    if (p > 5) { n += k; full += k * p; } else small += k * p;
+  });
+  const rate = n >= 6 ? .15 : n >= 3 ? .10 : 0;
+  $('#tot').textContent = money(full * (1 - rate) + small);
   $('#calcNote').innerHTML = rate ? `<b>${rate * 100}% off</b> saves you ${money(full * rate)}.` + (n < 6 ? ` ${6 - n} more full-price item${6 - n === 1 ? '' : 's'} makes it 15%.` : ' That is the biggest discount.') : (n ? `${3 - n} more full-price item${3 - n === 1 ? '' : 's'} earns 10% off.` : 'Add cars or tracks to see the discount.');
 }
-document.addEventListener('input', e => { if (e.target.matches('#nc,#nt,#nl')) calc(); });
+ins.forEach(i => { i.addEventListener('input', () => calc()); i.addEventListener('change', () => calc(true)); });
 calc();
 
 </script>

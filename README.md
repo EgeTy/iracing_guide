@@ -44,8 +44,8 @@ Open http://localhost:8765/
 
 ## Updating for a new season
 
-1. Replace the track, car and series data in `assets/data.js`. Append new ids at the end, never reorder: saved plans point at ids.
-2. Update `SEASON` (label, start date, weeks) at the bottom of `assets/data.js`.
+1. Replace the track, car and series data in `assets/data.js`. Append new ids at the end, never reorder: saved plans point at ids. A track line takes an optional 4th field, its price (default $14.95).
+2. Update `SEASON` (label, start date, weeks) and `OFFER` (any new-member offer and its end date) at the bottom of `assets/data.js`. Text marked `data-offer` hides itself once the offer ends.
 3. Update the schedule checksum in `planner/planner.js` (`console.assert(... === 31727 ...)`).
 4. Check prices on https://www.iracing.com/membership/ and the "checked" date in the footer (`assets/site.js`).
 
