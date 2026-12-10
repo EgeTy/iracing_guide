@@ -37,7 +37,7 @@ kbd { font-family: var(--font-body); font-size: var(--text-xs); font-weight: 600
 
 .foot { margin-top: var(--section-gap-s); background: var(--color-paper-2); border-top: var(--rule-hair) solid var(--color-rule); }
 .foot__in { padding-block: var(--space-2xl) var(--space-xl); display: grid; gap: var(--space-xl); grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr)); }
-.foot .brand { font-size: 3.25rem; }
+.foot .brand { font-size: clamp(2rem, 3.4vw, 3rem); } /* wordmark is ~6.9em wide: keep it inside the first column */
 .foot h2 { font-size: var(--text-title); margin-bottom: var(--space-sm); }
 .foot ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-xs); }
 .foot a { color: var(--color-ink-2); text-decoration: none; }
