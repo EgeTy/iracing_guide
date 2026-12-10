@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>iRacing buy planner: what each series needs and what it costs</title>
+<meta name="description" content="Pick cars and tracks and see which iRacing series you can race, week by week, and what the plan costs after discounts. Free, unofficial, saved in your browser.">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Teko:wght@500;600;700&display=swap" rel="stylesheet">
+<script>document.documentElement.classList.add('js')</script>
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-root="../" data-page="planner">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top" id="top"><div class="container top__in"><a class="brand" href="../">iRacing Guide</a><nav class="nav" aria-label="Main"><ul><li><a href="../start/">Start here</a></li><li><a href="../buy/">Buying guide</a></li><li><a href="./">Planner</a></li><li><a href="../cars/">Cars</a></li><li><a href="../tracks/">Tracks</a></li><li><a href="../series/">Series</a></li><li><a href="../setups/">Setups</a></li><li><a href="../gear/">Gear</a></li></ul></nav></div></header>
+<main id="main">
+  <section class="pagehead" data-photo="car:amg3">
+    <div class="container pagehead__in">
+      <h1>Buy planner</h1>
+      <p class="lead">Pick your cars and tracks. See what you can race.</p>
+      <i class="stripe stripe--s" aria-hidden="true"></i>
+    </div>
+  </section>
+  <div class="tools"><div class="container row" style="gap:var(--space-sm) var(--space-lg)">
+    <div class="chips" role="group" aria-label="Category"><button class="chip" data-cat="s">Sports Car</button><button class="chip" data-cat="f">Formula</button></div>
+    <div class="chips" role="group" aria-label="View"><button class="chip" data-tab="plans">Plans</button><button class="chip" data-tab="all">All combinations</button><button class="chip" data-tab="cars">Pick cars</button><button class="chip" data-tab="tracks">Pick tracks</button><button class="chip" data-tab="sched">Weekly schedule</button></div>
+    <div class="pbar" style="padding:0;margin-left:auto"><div class="sum" id="sum" aria-live="polite"></div></div>
+  </div></div>
+  <div class="container app" style="padding-block:var(--space-lg) 0">
+    <div class="row" style="gap:var(--space-sm) var(--space-lg)">
+      <label class="row" style="gap:var(--space-xs)"><input type="checkbox" id="canB" checked> I can enter B-class series</label>
+    </div>
+    <div class="row" style="gap:var(--space-xs);margin-top:var(--space-sm)">
+      <label class="row" style="gap:var(--space-xs)">Plan name <input type="text" id="planName" maxlength="60" placeholder="My plan"></label>
+      <button id="save">Save new plan</button><button id="clear">New plan (clear picks)</button>
+      <button id="exportPlans" type="button">Export plans</button><label class="filebtn">Import plans<input type="file" id="importPlans" accept="application/json,.json"></label>
+      <span class="free" id="saveMsg" aria-live="polite"></span>
+    </div>
+  </div>
+  <div class="container app section" style="padding-top:var(--space-lg)">
+    <section id="plans"></section><section id="all"></section><section id="cars"></section><section id="tracks"></section><section id="sched"></section>
+    <p class="small muted" style="margin-top:var(--space-xl);max-width:80ch">Prices in USD: car $11.95, track $14.95, old “legacy” cars $2.95. 10% off 3 or more items bought together, 15% off 6 or more (items under $5 do not count). Check the store before paying. Not listed: A class series, and series with fewer than 4 race weeks. The Lamborghini Temerario replaces the Huracán. “Free” content comes with your membership. Track prices added for 2027 are assumed to be $14.95. Plans are saved in this browser only: use Export to move them.</p>
+  </div>
+</main>
+<footer class="foot" id="foot"></footer>
+<script src="../assets/data.js"></script>
+<script src="../assets/site.js"></script>
+<script src="planner.js"></script>
+</body>
+</html>

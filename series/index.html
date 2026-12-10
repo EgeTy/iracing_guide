@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2027 Season 1 iRacing series: every week, every track</title>
+<meta name="description" content="Every iRacing series this season with the track for each of the 12 weeks, the cars you need and the licence class. 15 December 2026 to 8 March 2027.">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Teko:wght@500;600;700&display=swap" rel="stylesheet">
+<script>document.documentElement.classList.add('js')</script>
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-root="../" data-page="series">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top" id="top"><div class="container top__in"><a class="brand" href="../">iRacing Guide</a><nav class="nav" aria-label="Main"><ul><li><a href="../start/">Start here</a></li><li><a href="../buy/">Buying guide</a></li><li><a href="../planner/">Planner</a></li><li><a href="../cars/">Cars</a></li><li><a href="../tracks/">Tracks</a></li><li><a href="../series/">Series</a></li><li><a href="../setups/">Setups</a></li><li><a href="../gear/">Gear</a></li></ul></nav></div></header>
+<main id="main">
+  <section class="pagehead" data-photo="car:bmw3">
+    <div class="container pagehead__in">
+      <h1>Season series</h1>
+      <p class="lead">Every series and track for 2027 Season 1, week by week.</p>
+      <i class="stripe stripe--s" aria-hidden="true"></i>
+    </div>
+  </section>
+  <div class="tools"><div class="container row">
+    <input type="search" id="q" class="grow" placeholder="Search series" aria-label="Search series" autocomplete="off">
+    <div class="chips" role="group" aria-label="Category"><button class="chip" data-cat="all" aria-pressed="true">All</button><button class="chip" data-cat="s" aria-pressed="false">Sports Car</button><button class="chip" data-cat="f" aria-pressed="false">Formula</button></div>
+    <div class="chips" role="group" aria-label="Licence"><button class="chip" data-lic="all" aria-pressed="true">Any licence</button><button class="chip" data-lic="R" aria-pressed="false">Rookie</button><button class="chip" data-lic="D" aria-pressed="false">D</button><button class="chip" data-lic="C" aria-pressed="false">C</button><button class="chip" data-lic="B" aria-pressed="false">B</button></div>
+    <span class="count" id="count" aria-live="polite"></span>
+  </div></div>
+  <div class="container section" style="padding-top:var(--space-lg)">
+    <p class="callout" id="status"></p>
+    <div id="list" style="margin-top:var(--space-lg)"></div>
+    <p class="small muted" style="margin-top:var(--space-xl);max-width:80ch">Built from iRacing’s published schedule. A class series and series with fewer than 4 race weeks are not listed. F means a fixed setup: everyone drives the same car setup. O means open: you can change it.</p>
+  </div>
+</main>
+<footer class="foot" id="foot"></footer>
+<script src="../assets/data.js"></script>
+<script src="../assets/site.js"></script>
+<script>
+
+const $ = s => document.querySelector(s);
+const state = { q: '', cat: 'all', lic: 'all' };
+const st = GUIDE.season();
+const week = st.week && st.week <= 12 ? st.week : 0;
+$('#status').innerHTML = st.before ? `<b>Starts in ${st.before} day${st.before === 1 ? '' : 's'}.</b> Race week 1 begins on 15 December 2026.` : week ? `<b>Race week ${week} of 12.</b> The current week is outlined in each series.` : '<b>This season has finished.</b> A new schedule is coming.';
+const rows = RAW.map((s, i) => [s, i]).filter(([s]) => SERIES.includes(s)).sort((a, b) => LIC.indexOf(a[0].lic) - LIC.indexOf(b[0].lic));
+function draw() {
+  const q = state.q.toLowerCase();
+  const list = rows.filter(([s]) => (state.cat === 'all' || s.cat === state.cat) && (state.lic === 'all' || s.lic === state.lic) && (!q || s.name.toLowerCase().includes(q)));
+  $('#list').innerHTML = list.map(([s, i]) => `<details id="s${i}"><summary><span class="lic ${s.lic}">${s.lic}</span><span>${esc(s.name)}</span><span class="muted small">${s.setup.includes('F') ? 'Fixed setup' : 'Open setup'}</span></summary>
+    <div class="stack"><p class="muted">${s.byWeek ? 'A different car every week, shown under each track.' : 'Car: ' + esc(needs(s))}</p>
+    <div class="week-row">${s.weeks.map((t, w) => t == null ? `<figure><div class="ph"></div><figcaption class="muted">Week ${w + 1}<br>No race</figcaption></figure>` : `<figure class="${w + 1 === week ? 'now' : ''}"><a class="tile" href="../tracks/#t${t}">${photo(TRACKS[t])}</a><figcaption><b>Week ${w + 1}</b> ${weekDate(w)}<br>${esc(TRACKS[t].name)} ${tag(TRACKS[t].price)}${s.byWeek ? `<br><span class="muted">${esc(needs({ cars: s.byWeek[w] }))}</span>` : ''}</figcaption></figure>`).join('')}</div></div></details>`).join('') || '<p class="muted">No series match.</p>';
+  $('#count').textContent = `${list.length} of ${rows.length} series`;
+  document.querySelectorAll('[data-cat]').forEach(b => b.setAttribute('aria-pressed', b.dataset.cat === state.cat));
+  document.querySelectorAll('[data-lic]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lic === state.lic));
+  openHash();
+}
+function openHash() { const d = document.getElementById(GUIDE.hash()); if (d && d.tagName === 'DETAILS') { d.open = true; d.scrollIntoView({ block: 'center' }); } }
+$('#q').addEventListener('input', e => { state.q = e.target.value; draw(); });
+document.addEventListener('click', e => {
+  const c = e.target.closest('[data-cat]'), l = e.target.closest('[data-lic]');
+  if (c) { state.cat = c.dataset.cat; draw(); } else if (l) { state.lic = l.dataset.lic; draw(); }
+});
+draw();
+addEventListener('hashchange', openHash);
+
+</script>
+</body>
+</html>

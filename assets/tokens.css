@@ -1,0 +1,29 @@
+:root {
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
+  --text-xs: 0.8125rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.25rem; --text-xl: 1.5625rem; --text-2xl: 1.953rem; --text-3xl: 2.441rem;
+  --text-display-s: clamp(3rem, 5vw + 1rem, 5rem); --text-display: clamp(4rem, 9vw + 0.5rem, 9.5rem);
+  --text-section: clamp(2.75rem, 4vw + 1rem, 5rem); --text-title: clamp(1.75rem, 1.2vw + 1.2rem, 2.5rem); --text-lead: clamp(1.125rem, 0.35vw + 1rem, 1.375rem);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
+  --color-error: oklch(66% 0.2 27); --color-success: oklch(72% 0.19 150);
+  --container: 1440px; --gutter: 64px; --gap-columns: 32px; --section-gap-s: 96px; --section-gap: 128px; --section-gap-l: 160px;
+  --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
+
+  /* ground: wet asphalt at night, three steps */
+  --color-paper: oklch(15% 0.014 258); --color-paper-2: oklch(19.5% 0.016 258); --color-paper-3: oklch(24.5% 0.018 258);
+  --color-ink: oklch(96% 0.006 258); --color-ink-2: oklch(88% 0.01 258); --color-muted: oklch(72% 0.016 258);
+  --color-rule: oklch(32% 0.018 258); --color-rule-2: oklch(46% 0.02 258);
+  /* the one action is white on asphalt; colour is spent on meaning */
+  --color-accent: oklch(96% 0.006 258); --color-accent-ink: oklch(15% 0.014 258); --color-focus: oklch(86% 0.16 98);
+  /* iRacing's own licence stripes: rookie red, D orange, C yellow, B green, A blue */
+  --lic-r: oklch(62% 0.23 27); --lic-d: oklch(73% 0.17 55); --lic-c: oklch(86% 0.17 98); --lic-b: oklch(72% 0.19 150); --lic-a: oklch(66% 0.18 255);
+  --color-on-lic: oklch(14% 0.02 258);
+  /* timing-screen semantics: purple is the best pick, green is free */
+  --color-best: oklch(68% 0.2 305); --color-free: var(--lic-b);
+
+  --font-display: "Teko", "Arial Narrow", ui-sans-serif, sans-serif;
+  --font-body: "Archivo", ui-sans-serif, system-ui, sans-serif;
+  --font-outlier: var(--font-display);
+  --radius-card: 0; --radius-pill: 0; --rule-hair: 1px; --shadow-card: 0 24px 48px -24px oklch(5% 0.02 258 / 0.8);
+  --tracking-display: 0; --skew: -10deg; --top-h: 64px;
+}

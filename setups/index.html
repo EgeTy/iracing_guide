@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>iRacing setups: fixed vs open, fixing handling, tyre temperatures</title>
+<meta name="description" content="What an iRacing setup is, which series are fixed or open, how to load one, and a symptom checker for understeer, oversteer and tyre problems.">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Teko:wght@500;600;700&display=swap" rel="stylesheet">
+<script>document.documentElement.classList.add('js')</script>
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-root="../" data-page="setups">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top" id="top"><div class="container top__in"><a class="brand" href="../">iRacing Guide</a><nav class="nav" aria-label="Main"><ul><li><a href="../start/">Start here</a></li><li><a href="../buy/">Buying guide</a></li><li><a href="../planner/">Planner</a></li><li><a href="../cars/">Cars</a></li><li><a href="../tracks/">Tracks</a></li><li><a href="../series/">Series</a></li><li><a href="../setups/">Setups</a></li><li><a href="../gear/">Gear</a></li></ul></nav></div></header>
+<main id="main">
+  <section class="pagehead" data-photo="car:bmw3">
+    <div class="container pagehead__in">
+      <h1>Setups</h1>
+      <p class="lead">Fix a car that fights you, one change at a time.</p>
+      <i class="stripe stripe--s" aria-hidden="true"></i>
+    </div>
+  </section>
+  <section class="section"><div class="container">
+    <div class="sechead" data-reveal><h2>Fixed or open.</h2><i class="stripe stripe--s" aria-hidden="true"></i><p class="lead">The series decides whether you may tune the car at all.</p></div>
+    <div class="cols" data-reveal>
+      <div class="callout"><b>Fixed setup</b><p>Everyone drives the same baseline setup and custom setups are not allowed. The best place to learn a car, because the only difference is you.</p></div>
+      <div class="callout" style="--c:var(--lic-a)"><b>Open setup</b><p>Any setup is allowed. Tune it yourself, load one a coach shared, or start from iRacing’s own. Open series tend to be more competitive, because many drivers use tuned setups.</p></div>
+    </div>
+    <div class="facts" id="split" style="margin-top:var(--space-sm)" data-reveal></div>
+  </div></section>
+
+  <section class="section band"><div class="container">
+    <div class="sechead" data-reveal><h2>Car fighting you?</h2><i class="stripe stripe--s" aria-hidden="true"></i><p class="lead">Say what it does. Get the changes to try, in order.</p></div>
+    <div class="diag" data-reveal><div class="chips" id="chips" role="group" aria-label="What is the car doing"></div><div class="diag__out" id="fixOut" aria-live="polite"></div></div>
+  </div></section>
+
+  <section class="section"><div class="container">
+    <div class="sechead" data-reveal><h2>Read your tyres.</h2><i class="stripe stripe--s" aria-hidden="true"></i><p class="lead">Enter the inside, middle and outside temperature of one tyre after a hot run.</p></div>
+    <div class="diag" data-reveal>
+      <div class="stack"><div class="temps"><label>Inside<input type="number" id="ti" inputmode="decimal" placeholder="85"></label><label>Middle<input type="number" id="tm" inputmode="decimal" placeholder="80"></label><label>Outside<input type="number" id="to" inputmode="decimal" placeholder="75"></label></div>
+        <p class="small muted">Any unit works, as long as all three match. Read the tyre black box in the sim or your telemetry after several laps, not on the first.</p></div>
+      <div class="diag__out" id="tyreOut" aria-live="polite"><p class="muted">Fill in the three numbers.</p></div>
+    </div>
+  </div></section>
+
+  <section class="section band"><div class="container">
+    <div class="sechead" data-reveal><h2>Six steps to a better setup.</h2><i class="stripe stripe--s" aria-hidden="true"></i></div>
+    <ol class="steps" data-reveal>
+      <li><div><h3>Learn the car on the baseline</h3><p>Fixed or open, start from iRacing’s own baseline. A new driver gains far more from braking points than from any spring.</p></div></li>
+      <li><div><h3>Fix one problem</h3><p>Name it in a sentence: it pushes wide in slow corners, say. Use the checker above to pick one setting.</p></div></li>
+      <li><div><h3>Change one thing</h3><p>One setting, a small step. Two changes at once and you will not know which helped.</p></div></li>
+      <li><div><h3>Run five laps</h3><p>Same weather, same fuel, same tyres. Compare your lap times and how the car feels, not one best lap.</p></div></li>
+      <li><div><h3>Keep or undo</h3><p>If it is not clearly better, put it back. Save each version with a name so you can return to it.</p></div></li>
+      <li><div><h3>Repeat</h3><p>Setups are a loop. When the car stops fighting you, go back to driving.</p></div></li>
+    </ol>
+  </div></section>
+
+  <section class="section"><div class="container">
+    <div class="sechead" data-reveal><h2>Load and find setups.</h2><i class="stripe stripe--s" aria-hidden="true"></i></div>
+    <div class="cols" data-reveal>
+      <div class="stack"><h3>Load one in iRacing</h3><ol class="notes">
+        <li>Exit the car.</li><li>Open Garage.</li><li>Under File Actions, choose My Setups.</li><li>Select the setup and press Open.</li><li>Setups other drivers shared with you are under Shared Setups.</li></ol></div>
+      <div class="stack"><h3>Where setups come from</h3>
+        <p>iRacing ships baseline, fixed, wet, downforce and track-specific setups for many cars, and updates them from season to season. Coaches and YouTube creators share free and paid ones, and there are paid setup shops, mostly worth it for competitive open and endurance racing.</p>
+        <div class="callout warn-box"><b>Check the date</b><p>A setup is made for one car build and one season. An old one may be slower than the baseline.</p></div></div>
+    </div>
+    <p class="small muted" style="margin-top:var(--space-xl);max-width:80ch">Further reading, third party and not checked by iRacing: <a href="https://support.iracing.com/support/solutions/articles/31000133513-load-custom-setups-onto-your-racecar-" rel="noopener">iRacing support, loading setups</a>, <a href="https://coachdaveacademy.com/tutorials/iracing-setups/" rel="noopener">Coach Dave Academy on setups</a>, <a href="https://boxthislap.org/iracing-free-setups-for-beginners/" rel="noopener">Box This Lap on free setups</a>. The handling advice here is general vehicle-dynamics practice, not car-specific numbers.</p>
+  </div></section>
+</main>
+<footer class="foot" id="foot"></footer>
+<script src="../assets/data.js"></script>
+<script src="../assets/site.js"></script>
+<script src="../assets/setups.js"></script>
+<script>
+
+const $ = s => document.querySelector(s);
+mountDiag($('#chips'), $('#fixOut'));
+const only = k => SERIES.filter(s => s.setup === k).length;
+$('#split').innerHTML = [['Fixed series', only('F'), 'var(--lic-b)'], ['Open series', only('O'), 'var(--lic-a)'], ['Both versions', only('OF'), 'var(--lic-c)']]
+  .map(([n, v, c]) => `<div class="fact" style="--c:${c}"><span class="fig">${v}</span><span>${n} among this season’s ${SERIES.length} series</span></div>`).join('');
+// tyre temperatures: the middle against the edges tells pressure, inside against outside tells camber
+function tyres() {
+  const [i, m, o] = ['#ti', '#tm', '#to'].map(s => $(s).value.trim() === '' ? NaN : +$(s).value);
+  const out = $('#tyreOut');
+  if ([i, m, o].some(Number.isNaN)) { out.innerHTML = '<p class="muted">Fill in the three numbers.</p>'; return; }
+  const edge = (i + o) / 2, tol = Math.max(3, Math.abs(m) * 0.04), notes = [];
+  if (m - edge > tol) notes.push(['Pressure', 'The middle is hotter than the edges: the tyre is over-inflated. Lower the pressure a little.']);
+  else if (edge - m > tol) notes.push(['Pressure', 'The edges are hotter than the middle: the tyre is under-inflated. Raise the pressure a little.']);
+  else notes.push(['Pressure', 'Middle and edges are close. Pressure looks about right.']);
+  if (i - o > tol * 2) notes.push(['Camber', 'The inside is much hotter than the outside: too much negative camber. Reduce it.']);
+  else if (o - i > tol) notes.push(['Camber', 'The outside is hotter than the inside: not enough camber. Add some negative camber.']);
+  else notes.push(['Camber', 'The inside is a little warmer than the outside, or level. Camber looks fine.']);
+  out.innerHTML = `<h3>What it says</h3><ul class="fixes">${notes.map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join('')}</ul><p class="small muted">Change one thing, then read again after a fresh run. Front and rear tyres are separate problems.</p>`;
+}
+document.addEventListener('input', e => { if (e.target.matches('.temps input')) tyres(); });
+
+</script>
+</body>
+</html>
