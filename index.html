@@ -50,7 +50,7 @@ summary{cursor:pointer}details .scroll{margin-top:8px}
 <body>
 <header>
   <h1>iRacing buy planner</h1>
-  <div class="dim">Calendar: <b>2026 Season 4</b> (just ended). <b>Not yet 2027 Season 1:</b> its weekly tracks were not public on 8 December. It starts about 15 December, so check it before buying tracks.</div>
+  <div class="dim">Calendar: <b>2027 Season 1</b> (15 December 2026 to 8 March 2027), from the iRacing schedule PDF. A-class series are not listed.</div>
   <div class="row">
     <button data-cat="s">Sports Car</button>
     <button data-cat="f">Formula</button>
@@ -170,7 +170,15 @@ VIR|1|2022/12/virginiainternationalraceway-featured-350x197.jpg
 Watkins Glen|0|2025/09/watkinsglen-feature-350x197.jpg
 Laguna Seca|0|2025/09/lagunaseca-feature-350x197.jpg
 Willow Springs|0|2023/05/willow-springs-raceway-feature-350x197.jpg
-Winton|1|2024/03/Winton-Motor-Raceway-included-350x197.jpg`.split('\n').map((l,id)=>{const [name,free,img]=l.split('|');return{id,name,price:free==='1'?0:14.95,img:pic(img)}});
+Winton|1|2024/03/Winton-Motor-Raceway-included-350x197.jpg
+Paul Ricard|0|2026/12/circuit-paul-ricard-feature-350x197.jpg
+Auto Club|0|2013/01/autoclubspeedway-sm1-350x197.jpg
+Kentucky|0|2012/10/kentuckyspeedway-sm-350x197.jpg
+Milwaukee Mile|0|2026/09/milwaukeemile-feature-350x197.jpg
+Gateway|0|2020/08/worldwidetechnologyraceway-feature-350x197.jpg
+Phoenix|0|2025/09/phoenix-feature-350x197.jpg
+iRacing Superspeedway|0|2020/12/track-feature-350x197.png
+Silverstone 2008 (legacy)|0|2020/05/legacy_SilverstoneCircuit_2008-350x197.jpg`.split('\n').map((l,id)=>{const [name,free,img]=l.split('|');return{id,name,price:free==='1'?0:14.95,img:pic(img)}});
 const NCOMBINED=48,NGP=49,NORD=50; // Combined is free once you own both
 
 // group, then id|name|price|photo  (1024x576 suffix added unless the photo has its own extension)
@@ -246,6 +254,7 @@ kia|Kia Optima|0|2013/04/included_Kia_Optima
 lgd|Legends '34 Coupe|0|2012/10/legends-asphalt-feature
 m10c|Mazda MX-5 Cup 2010|0|2026/09/mazda-mx-5-cup-2010-feature
 m10r|Mazda MX-5 Roadster 2010|0|2025/07/mazda-mx-5-roadster-2010-feature
+sstk|Street Stock Panther|0|2020/05/included_StreetStock
 #Formula
 sf23|Super Formula SF23 (Honda + Toyota)|11.95|2023/09/SuperformulaSF23-feature
 sfl|Super Formula Lights|11.95|2024/03/SuperFormulaLight_feature
@@ -269,92 +278,125 @@ vee|Formula Vee Classic|0|2021/05/Formula-Vee`.split('\n').reduce((group,l)=>{
 },'');
 
 const G3='amg3 bmw3 mus3 fer3 por3 mcl3 cor3 ast3 aud3 acu3 lam3',G4='mus4 amg4 bmw4 ast4 por4 mcl4',TCR='elan audt civt velo',GTP='p963 bmwh f499 valk cadg acug';
-// car sets, same order as the source file ('' = only used by series that are not listed)
-const SETS=['m2','mx5','caca','clio','mus4','cts kia','lgd','misr','euro','','m2 gr86 clio mx5',G3,G4,'srf',TCR,'gr86',
-`sr8 old1 ${TCR} c420 fr5 gr86 clio m10c m10r`,'pcup','c420','','fchl',`${G4} ${TCR}`,`lmp3 ${G4}`,'nzxt a90','lmp3','hpd dbr9 c6r fgt2','sr10',
-`c420 l79 srf ruf ${G3} skip ${TCR} ${G4} vee veex mx5`,'sccr scco','smus scam',`${GTP} lmp2 ${G3}`,'fgte f488 m8 c8r rsr','lmp2',GTP,
-'ff16','vee veex','f4','usf','skip','sfl','ir01','w13','f3','nxt','l79','l49','sf23','ir18'].map(s=>s?s.split(' '):[]);
+const SETS=[
+'m2',
+'mx5',
+'caca',
+'clio',
+'mus4',
+'kia cts',
+'lgd',
+'misr',
+'euro',
+'gr86 mx5 m2 clio',
+'m2 clio gr86 mx5',
+'bmw3 amg3 por3 fer3 aud3 cor3 mus3 mcl3 acu3 ast3 lam3',
+'srf',
+'elan civt velo audt',
+'gr86',
+'gr86 c420 clio elan civt velo audt vee veex skip mx5 m2 fr5',
+'c420',
+'fchl',
+'por4 mcl4 ast4 amg4 bmw4 mus4',
+'por4 mcl4 ast4 amg4 bmw4 mus4 elan civt velo audt',
+'por4 mcl4 ast4 amg4 bmw4 mus4 lmp3',
+'nzxt a90',
+'pcup',
+'lmp3',
+'fgt2 hpd c6r dbr9',
+'sr10',
+'sr10 sstk bmw3 amg3 por3 fer3 aud3 cor3 mus3 mcl3 acu3 ast3 lam3 elan civt velo audt a90 caca f3 mx5 ff16 cts por4 mcl4 ast4 amg4 bmw4 mus4 lmp3',
+'lmp3 por4 mcl4 ast4 amg4 bmw4 mus4',
+'sccr scco',
+'smus scam',
+'bmwh cadg acug p963 f499 valk bmw3 amg3 por3 fer3 cor3 mus3 mcl3 acu3 ast3 lam3 lmp2',
+'fgte f488 rsr m8 c8r',
+'bmwh cadg acug p963 f499 valk lmp2 bmw3 amg3 por3 fer3 cor3 mus3 mcl3 acu3 ast3 lam3',
+'lmp2',
+'bmwh cadg acug p963 f499 valk',
+'ff16',
+'vee veex',
+'f4',
+'skip',
+'usf',
+'ir01',
+'f3',
+'sfl',
+'nxt',
+'l79',
+'l49',
+'sf23',
+'ir18'].map(s=>s.split(' '));
 
 // category|license|name|car set|track id per week|F=fixed setup O=open
-const RAW=`s|R|BMW M2 Cup by Vero Motion|0|51.45.77.53.24.38.51.72.82.15.78.12|O
-s|R|Global Mazda MX-5 Cup by Fanatec|1|51.45.77.53.24.38.51.72.82.15.78.12|O
-s|D|BMW M Power Challenge|0|72.10.22.53.41.43.63.23.65.51.71.44|O
-s|D|Caterham Academy Challenge|2|53.51.72.78.77.24.38.82.45.63.52.15|O
-s|D|Clio Cup|3|53.10.51.27.77.8.38.36.63.45.72.21|O
-s|D|Ford Mustang Challenge by Skip Barber|4|17.53.46.18.12.77.59.45.40.61.4.38|O
-s|D|Global Sports Car Challenge by Fanatec|5|38.34.50.53.25.0.31.18.6.65.69.17|O
-s|D|Legends Road Cup by Go Motorsports Shop|6|12.45.53.69.45.7.62.52.12.66.78.12|O
-s|D|Mission R Challenge|7|72.17.61.53.50.73.51.7.60.78.5.79|O
-s|D|NASCAR Euro Series|8|8.6.53.73.21.24.11.79.63.39.45.22|O
-s|D|Nurburgring Endurance Championship|9|...48....48....|O
-s|D|Production Car Challenge by Sim-Lab|10|31.6.69.45.68.49.24.70.18.72.79.53|O
-s|D|Production Endurance Challenge|10|31.6.69.45.68.49.24.70.18.72.79.53|O
-s|D|Rain Master Challenge (always wet)|11|72.10.22.53.41.43.63.23.65.51.71.44|O
-s|D|SCCA Runoffs - Global MX-5 Spec Miata|1|.........60..|O
-s|D|SCCA Runoffs - GT4|12|.........60..|O
-s|D|SCCA Runoffs - Renault Clio|3|.........60..|O
-s|D|SCCA Runoffs - Spec Racer Ford|13|.........60..|O
-s|D|Spec Racer Ford Challenge|13|17.51.42.8.63.43.37.1.49.45.36.61|O
-s|D|TCR Virtual Challenge|14|52.34.69.61.3.12.59.24.36.6.68.17|OF
-s|D|Toyota GR86 Cup by SIMAGIC|15|53.7.17.34.77.25.80.69.61.21.38.60|O
-s|D|Track Day|16|72.51.53.67.63.80.45.44.21.78.23.1|O
-s|C|Creventic 992 Endurance Cup|17|..........17.|O
-s|C|Advanced Mazda MX-5 Cup by Heusinkveld|1|25.51.36.39.55.46.31.12.14.8.72.17|O
-s|C|Caterham 420R Cup|18|53.27.21.69.63.8.45.36.68.31.49.17|O
-s|C|Creventic Endurance Series|19|.14..........|O
-s|C|Ferrari 296 Challenge|20|27.52.60.18.38.78.71.17.69.14.53.4|O
-s|C|GT Endurance Series by Simucube|11|68.61.21.43.34.67.20.17.30.42.66.73|O
-s|C|GT4 Falken Tyre Challenge|12|68.34.8.61.72.12.22.24.43.6.5.17|O
-s|C|IMSA Michelin Pilot Challenge|21|.34..61..12..24..6..17|O
-s|C|IMSA Sportscar Endurance Challenge|22|68..8..72..22..43..5.|O
-s|C|IMSA Vintage Series|23|11.72.58.34.69.66.65.25.73.60.22.3|O
-s|C|iRacing Porsche Cup by CONSPIT|17|61.51.66.46.60.20.33.1.39.40.45.21|FO
-s|C|LMP3 Trophy|24|68.34.8.61.72.12.22.24.43.6.5.17|O
-s|C|Proto-GT Challenge|25|25.38.31.50.17.60.6.24.14.73.61.66|O
-s|C|Radical Esports Cup|26|14.27.79.12.21.26.72.31.59.66.51.40|O
-s|C|Ring Meister by LVRY|27|50.50.50.50.50.50.50.50.50.50.50.50|O
-s|C|Sports Car Challenge by Falken Tyre|22|68.34.8.61.72.12.22.24.43.6.5.17|O
-s|C|Stock Car Brasil|28|77.80.45.63.53.72.24.51.15.78.38.12|O
-s|C|Supercars Series|29|71.0.46.40.26.65.13.19.52.10.39.36|O
-s|C|Supercars Series - Australian Servers|29|71.0.46.40.26.65.13.19.52.10.39.36|O
-s|B|Global Endurance Tour|30|.34..59..19..2..68..6|O
-s|B|GT Sprint Series by Simucube|11|68.61.21.43.34.67.20.17.30.42.66.73|O
-s|B|GT3 Challenge by Fanatec|11|68.61.21.43.34.67.20.17.30.42.66.73|F
-s|B|GT3 Regional Tour - Americas|11|60.79.41.11.25.70.78.66.20.2.80.5|O
-s|B|GT3 Regional Tour - Europe|11|6.49.23.31.4.3.59.68.14.16.18.1|O
-s|B|GT3 Regional Tour - Asia Pacific|11|55.46.51.67.30.65.0.73.43.82.67.30|O
-s|B|GTE Sprint Series|31|48.68.79.14.18.25.6.30.60.19.73.59|O
-s|B|IMSA Endurance Series|30|61..30..39..18..73..66.|O
-s|B|iRacing DTM Series|11|...31........|O
-s|B|LMP2 Challenge|32|34.61.30.59.39.19.18.2.73.68.66.6|F
-s|B|Prototype Challenge|33|34.61.30.59.39.19.18.2.73.68.66.6|F
-f|R|Formula 1600 Rookie Series|34|72.63.53.38.82.15.77.45.51.24.52.78|O
-f|R|Formula Vee Series|35|72.63.53.38.82.15.77.45.51.24.52.78|O
-f|D|FIA F4 Esports Regional Tour - America|36|78.11.41.57.38.60.61.79.72.39.78.80|O
-f|D|FIA F4 Esports Regional Tour - Asia Pacific|36|82.43.30.65.51.67.46.73.52.0.77.55|O
-f|D|FIA F4 Esports Regional Tour - Europe|36|63.42.76.44.45.17.6.59.15.33.69.4|O
-f|D|FIA Formula 4 Challenge|36|51.36.1.64.53.20.2.5.45.71.24.73|F
-f|D|Motorsport UK FF 1600 Trophy|34|17.77.48.79.38.46.8.72.6.53.25.78|O
-f|D|SCCA Runoffs - Formula Vee|35|.........60..|O
-f|D|SCCA Runoffs - USF2000|37|.........60..|O
-f|D|Skip Barber Race Series|38|72.61.46.77.50.51.8.17.53.6.78.38|O
-f|D|US Open Wheel D - USF Series|37|72.60.79.37.38.75.69.53.12.61.54.78|F
-f|C|iRacing Mountain Showdown|39|........46...|O
-f|C|Dallara Formula iR|40|25.40.62.58.28.38.59.29.81.56.6.25|O
-f|C|Formula A - Grand Prix Tour|41|.1..30..20.2.5..60.16.31|F
-f|C|Formula C - Dallara F3 Series|42|78.61.46.30.8.20.2.5.71.4.22.39|OF
-f|C|Formula C - Super Formula Lights|39|79.61.59.2.5.40.4.20.46.49.3.31|FO
-f|C|Indy NXT Road Series|43|71.78.53.73.70.7.21.8.51.61.34.18|F
-f|C|iRacing Formula A - Grand Prix Tour|41|.1..30..20.2.5..60.16.31|O
-f|C|iRacing Lotus 79 Grand Prix Series|44|53.1.61.4.40.0.51.2.46.79.58.30|O
-f|C|Lotus 49 Grand Prix Legends|45|79.72.16.19.80.9.49.10.59.70.53.6|O
-f|C|Vintage Grand Prix Tour|44|.1..4..0..2..79..|O
-f|B|Formula B - Super Formula Series|46|5.40.59.66.4.17.61.31.30.79.19.73|FO
-f|B|INDYCAR Series|47|39.74.7.58.35.11.48.47.65.32.71.34|OF`.split('\n').map(l=>{
+const RAW=`s|R|BMW M2 Cup by Vero Motion|0|38.24.78.72.51.15.82.51.53.12.45.77|O
+s|R|Global Mazda MX-5 Cup by Fanatec|1|38.24.78.72.51.15.82.51.53.12.45.77|O
+s|D|BMW M Power Challenge|0|18.8.43.72.22.65.10.44.53.51.83.63|O
+s|D|Caterham Academy Challenge|2|72.51.82.24.77.15.45.38.63.78.53.52|O
+s|D|Clio Cup|3|51.8.66.78.53.27.72.33.63.46.52.68|O
+s|D|Ford Mustang Challenge by Skip Barber|4|72.73.24.68.37.25.63.0.14.5.2.79|O
+s|D|Global Sports Car Challenge by Fanatec|5|15.80.19.50.77.41.17.25.60.27.45.49|O
+s|D|Legends Road Cup|6|60.77.24.78.72.38.12.8.37.63.53.13|O
+s|D|Mission R Challenge|7|38.79.60.78.49.1.51.18.46.53.66.5|O
+s|D|NASCAR Euro Series|8|36.60.15.69.41.27.51.48.63.19.0.22|O
+s|D|Production Car Challenge by Sim-Lab|9|77.83.78.2.3.37.47.51.14.60.12.66|O
+s|D|Production Endurance Challenge|10|77.83.78.2.3.37.47.51.14.60.12.66|O
+s|D|Rain Master Challenge by Podium 1 (rain very likely)|11|18.8.43.72.22.65.10.44.53.51.83.63|O
+s|D|Spec Racer Ford Challenge|12|24.25.53.60.52.1.12.8.65.46.31.69|O
+s|D|TCR Virtual Challenge|13|53.51.25.46.77.5.21.27.78.59.0.49|OF
+s|D|Toyota GR86 Cup by SIMAGIC|14|78.59.66.12.79.46.51.25.8.53.61.17|O
+s|D|Track Day|15|83.53.40.8.39.36.17.31.47.6.18.51|O
+s|C|Advanced Mazda MX-5 Cup by Heusinkveld|1|77.18.66.71.5.83.79.15.1.13.63.60|O
+s|C|Caterham 420R Cup|16|27.53.83.8.21.31.36.68.22.45.18.17|O
+s|C|Ferrari 296 Challenge|17|3.11.24.25.51.59.46.63.12.2.15.66|O
+s|C|GT Endurance Series by Simucube|11|6.60.83.79.49.25.68.17.71.59.46.18|O
+s|C|GT4 Falken Tyre Challenge|18|31.51.40.46.25.5.83.27.53.59.66.49|O
+s|C|IMSA Michelin Pilot Challenge|19|.51..46..5..27..59..49|O
+s|C|IMSA Sportscar Endurance Challenge|20|31..40..25..83..53..66.|O
+s|C|IMSA Vintage Series|21|78.8.29.61.76.64.84.1.32.48.24.2|O
+s|C|iRacing Porsche Cup by CONSPIT|22|48.5.73.79.22.16.27.80.14.19.53.67|OF
+s|C|LMP3 Trophy|23|31.51.40.46.25.5.83.27.53.59.66.49|O
+s|C|Proto-GT Challenge|24|60.12.66.48.25.61.17.46.79.18.1.78|O
+s|C|Radical Esports Cup|25|19.78.34.39.70.50.3.24.1.76.30.46|O
+s|C|Ring Meister by LVRY|26|50.50.50.50.50.50.50.50.50.50.50.50|O
+s|C|Sports Car Challenge by Falken Tyre|27|31.51.40.46.25.5.83.27.53.59.66.49|O
+s|C|Stock Car Brasil|28|5.83.22.10.65.38.53.18.2.23.61.12|O
+s|C|Supercars Series|29|55.79.82.67.60.65.39.71.0.26.52.46|O
+s|C|Supercars Series - Australian Servers|29|55.79.82.67.60.65.39.71.0.26.52.46|O
+s|B|Global Endurance Tour|30|.83..11..44..4..5..17|O
+s|B|GT Sprint Series by Simucube|11|6.60.83.79.49.25.68.17.71.59.46.18|O
+s|B|GT3 Challenge Fixed by Fanatec|11|6.60.38.79.49.25.68.17.71.59.46.18|F
+s|B|GT3 Regional Tour by SensitHaptics - Americas|11|78.60.39.41.71.25.60.79.70.80.20.11|O
+s|B|GT3 Regional Tour by SensitHaptics - Europe|11|8.6.31.17.4.83.59.49.22.53.42.68|O
+s|B|GT3 Regional Tour by SensitHaptics - Asia Pacific|11|51.73.30.52.43.0.77.55.82.65.46.67|O
+s|B|GTE Sprint Series|31|18.25.5.46.66.60.59.68.79.22.4.80|O
+s|B|IMSA Endurance Series|32|79..43..25..31..3..60.|O
+s|B|LMP2 Challenge - Fixed|33|79.83.43.11.44.25.31.4.3.5.60.17|F
+s|B|Prototype Challenge - Fixed|34|79.83.43.11.44.25.31.4.3.5.60.17|F
+f|R|Formula 1600 Rookie Series by Asetek Racing|35|53.45.63.72.82.24.78.38.51.77.15.52|O
+f|R|Formula Vee Series|36|53.45.63.72.82.24.78.38.51.77.15.52|O
+f|D|FIA F4 Esports Regional Tour - America|37|38.66.11.72.79.41.60.78.71.7.38.19|O
+f|D|FIA F4 Esports Regional Tour - Asia Pacific|37|82.73.65.77.55.43.46.51.0.67.52.30|O
+f|D|FIA F4 Esports Regional Tour - Europe|37|53.59.27.24.68.18.31.45.64.44.69.83|O
+f|D|FIA Formula 4 Challenge - Fixed|37|72.83.18.69.60.8.73.63.39.42.77.14|F
+f|D|Motorsport UK FF 1600 Trophy|35|12.6.24.5.78.46.68.69.49.73.52.17|O
+f|D|Skip Barber Race Series|38|72.48.46.53.78.61.24.79.51.17.15.26|O
+f|D|US Open Wheel D - USF 2000 Series - Fixed|39|79.12.34.38.78.12.51.24.60.34.77.71|F
+f|C|Dallara Formula iR|40|29.49.24.89.3.60.68.85.52.1.26.35|O
+f|C|Formula C - Dallara F3 Series - by Thrustmaster|41|68.6.83.33.71.17.21.49.59.31.52.78|OF
+f|C|Formula C - Super Formula Lights|42|14.1.18.6.66.78.60.21.45.68.80.17|OF
+f|C|Indy NXT Road Series - Fixed|43|46.72.86.17.60.52.57.80.63.31.41.71|F
+f|C|iRacing Lotus 79 Grand Prix Series|44|19.90.49.31.14.73.33.60.78.6.66.17|O
+f|C|Lotus 49 Grand Prix Legends|45|50.4.38.42.44.25.41.58.30.66.52.68|O
+f|B|Formula B - Super Formula Series|46|68.83.51.6.49.5.20.14.3.60.21.17|OF
+f|B|INDYCAR Series|47|79.87.17.84.14.56.61.85.60.41.88.71|OF`.split('\n').map(l=>{
   const [cat,lic,name,set,weeks,setup]=l.split('|');
   const w=weeks.split('.').map(x=>x===''?null:+x);
   return{cat,lic,name,cars:SETS[+set],weeks:w,setup};
 });
+// Ring Meister: a different car each week
+const RING=['sr10','sstk','bmw3 amg3 por3 fer3 aud3 cor3 mus3 mcl3 acu3 ast3 lam3','elan civt velo audt','a90','caca','f3','mx5','ff16','cts','por4 mcl4 ast4 amg4 bmw4 mus4','lmp3'].map(s=>s.split(' '));
+RAW.filter(s=>s.name.startsWith('Ring Meister')).forEach(s=>s.byWeek=RING);
 const SERIES=RAW.filter(s=>s.weeks.filter(x=>x!==null).length>=4);
 const LIC='RDCB';
 
@@ -424,13 +466,15 @@ function load(cars,tracks,cat,name,from){
 
 const PLANS=[
   {name:'Free start: no purchase',why:'Raise your Safety Rating to 4.0 first.',cars:['m2','mx5','gr86'],tracks:[],cat:'s'},
-  {name:'Recommended: GT3 starter',why:'One GT3 and five tracks that also showed up in IMSA or Super Formula.',cars:['amg3'],tracks:[61,66,30,73,17],cat:'s'},
-  {name:'GT3, 8 weeks (full championship)',why:'The championship counts your best 8 weeks.',cars:['amg3'],tracks:[61,66,30,73,17,68,20,34],cat:'s'},
+  {name:'Recommended: GT3, a race every week',why:'At least one B-class GT3 race in all 12 weeks. 6 weeks of the GT3 Challenge Fixed.',cars:['amg3'],tracks:[25,60,68,49,46],cat:'s'},
+  {name:'Cheapest full GT3 season: Asia Pacific tour',why:'8 weeks of one B series (all that counts) using 4 free tracks. Runs every hour; check the grid size at your time of day.',cars:['amg3'],tracks:[46,73,43,65],cat:'s'},
+  {name:'GT3, 8 weeks of the main B series',why:'8 weeks of GT3 Challenge Fixed and 7 of GT Sprint.',cars:['amg3'],tracks:[25,60,68,49,46,6,17],cat:'s'},
   {name:'Formula free start: no purchase',why:'Raise your formula Safety Rating in the free cars first.',cars:['ff16','vee'],tracks:[],cat:'f'},
-  {name:'Formula, B ready: Super Formula SF23',why:'The B-class car on five tracks that GT3 also used.',cars:['sf23'],tracks:[61,66,30,73,17],cat:'f'},
-  {name:'SF23, 8 weeks (full championship)',why:'The championship counts your best 8 weeks.',cars:['sf23'],tracks:[61,66,30,73,17,5,4,59],cat:'f'},
-  {name:'Formula C bridge: Super Formula Lights',why:'A C-class car on five tracks that SF23 also used.',cars:['sfl'],tracks:[61,5,4,59,79],cat:'f'},
-  {name:'Sports + Formula, B ready',why:'GT3 and Super Formula SF23 sharing five tracks.',cars:['amg3','sf23'],tracks:[61,66,30,73,17],cat:''}, // shown under both
+  {name:'Formula, B ready: Super Formula SF23',why:'6 weeks of Super Formula on tracks GT3 also uses.',cars:['sf23'],tracks:[68,83,6,17,60],cat:'f'},
+  {name:'SF23, 8 weeks (full championship)',why:'The championship counts your best 8 weeks.',cars:['sf23'],tracks:[68,83,6,17,60,49,5],cat:'f'},
+  {name:'SF23: every track of the season',why:'Series: Formula B - Super Formula (Open and Fixed), class B. All 12 weeks: these 11 tracks plus free Okayama (week 3), listed in week order.',cars:['sf23'],tracks:[68,83,6,49,5,20,14,3,60,21,17],cat:'f'},
+  {name:'Formula C bridge: Super Formula Lights',why:'A C-class car, 7 weeks with its 2 free tracks.',cars:['sfl'],tracks:[6,60,68,17,18],cat:'f'},
+  {name:'Sports + Formula, B ready',why:'GT3 and Super Formula SF23 sharing five tracks.',cars:['amg3','sf23'],tracks:[6,17,68,60,49],cat:''}, // shown under both
 ];
 
 function planCard(p,why,buttons){
@@ -445,14 +489,16 @@ function planCard(p,why,buttons){
 function renderPlans(){
   const own=saved.map((raw,i)=>{const p=clean(raw);return planCard(p,p.cat==='f'?'Formula':'Sports Car',
     `<button data-mine="${i}">Open</button> <button data-del="${i}">${armed===i?'Click again to delete':'Delete'}</button>`)}).join('');
+  // both categories are listed, so a Formula car is not hidden behind the switch at the top
+  const ready=[state.cat,state.cat==='s'?'f':'s'].map(cat=>`<h2>Ready plans: ${cat==='s'?'Sports Car':'Formula'}</h2>`
+    +PLANS.map((p,i)=>(p.cat||state.cat)!==cat?'':planCard(p,p.why,`<button data-plan="${i}">Open and show weekly schedule</button>`)).join('')).join('');
   $('#plans').innerHTML=`<h2>My plans (saved in this browser)</h2>${own||'<p class="dim">Nothing saved yet. Open a ready plan or pick your own cars and tracks, name it at the top and press Save.</p>'}
-    <h2>Ready plans: ${state.cat==='s'?'Sports Car':'Formula'} (switch at the top)</h2>
-    <p class="dim">To make your own version: open one, change cars or tracks, then press Save.</p>`
-    +PLANS.map((p,i)=>p.cat&&p.cat!==state.cat?'':planCard(p,p.why,`<button data-plan="${i}">Open and show weekly schedule</button>`)).join('');
+    <p class="dim">To make your own version: open a ready plan, change cars or tracks, then press Save.</p>${ready}`;
 }
 
 function renderAll(){
-  const rows=inCat().map((s,i)=>({s,i,a:plan(s,8),b:plan(s,12)})).sort((x,y)=>LIC.indexOf(x.s.lic)-LIC.indexOf(y.s.lic)||x.a.price-y.a.price);
+  // a one-car plan makes no sense where the car changes weekly; the weekly schedule covers it
+  const rows=inCat().map((s,i)=>({s,i,a:plan(s,8),b:plan(s,12)})).filter(r=>!r.s.byWeek).sort((x,y)=>LIC.indexOf(x.s.lic)-LIC.indexOf(y.s.lic)||x.a.price-y.a.price);
   $('#all').innerHTML=`<h2>Every series: what to buy and what it costs (${rows.length})</h2>
   <p class="dim">One car plus the fewest tracks. Switch Sports Car / Formula at the top. Where a series takes many cars, the first or the free one is shown.</p>
   <div class="scroll"><table><tr><th>Series</th><th>Car</th><th>Weeks on free tracks</th><th>Buy for 8 weeks</th><th>Price</th><th>All weeks</th><th></th></tr>
@@ -466,7 +512,7 @@ function renderAll(){
 function renderCars(){
   const groups={};
   Object.values(CARS).forEach(c=>{
-    const n=inCat().filter(s=>s.cars.includes(c.id)).length;
+    const n=SERIES.filter(s=>s.cars.includes(c.id)).length;
     if(n)(groups[c.group]||=[]).push({c,n});
   });
   $('#cars').innerHTML=Object.entries(groups).map(([g,list])=>`<h2>${g}</h2><div class="grid">${list.map(({c,n})=>
@@ -477,17 +523,21 @@ function renderCars(){
 function carParts(s){
   let rest=s.cars;const parts=[];
   for(const [label,ids] of [['GT3',G3],['GT4',G4],['TCR',TCR],['GTP',GTP]]){
-    const all=ids.split(' ');
-    if(all.every(c=>rest.includes(c))){parts.push('any '+label);rest=rest.filter(c=>!all.includes(c))}
+    const all=ids.split(' '),out=all.filter(c=>!rest.includes(c));
+    if(out.length>1)continue;
+    parts.push(out.length?`${label} (not ${CARS[out[0]].name})`:'any '+label);
+    rest=rest.filter(c=>!all.includes(c));
   }
   return parts.concat(rest.map(c=>CARS[c].name));
 }
 const needs=s=>{const p=carParts(s);return p.length>3?`${p.slice(0,3).join(', ')} +${p.length-3} more`:p.join(' or ')};
 // the car you would drive: one you picked, else a free one, else the first option
 const driveCar=s=>CARS[s.cars.find(c=>state.cars.has(c))||s.cars.find(c=>!CARS[c].price)||s.cars[0]];
-const carCell=s=>hasCar(s)?`<div class="free">Car: ${driveCar(s).name}</div>`
+const canRace=(s,w)=>hasCar(s.byWeek?{cars:s.byWeek[w]}:s);
+const weekDate=w=>new Date(Date.UTC(2026,11,15+7*w)).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
+const carCell=s=>s.byWeek?'<div class="warn">A different car every week (see Weekly schedule)</div>':hasCar(s)?`<div class="free">Car: ${driveCar(s).name}</div>`
   :`<div class="warn">Needs: ${needs(s)}</div><select data-addcar aria-label="Add a car for ${s.name}"><option value="">Add a car…</option>${s.cars.map(c=>`<option value="${c}">${CARS[c].name} (${money(CARS[c].price)})</option>`).join('')}</select>`;
-const byReady=(a,b)=>hasCar(b)-hasCar(a)||LIC.indexOf(b.lic)-LIC.indexOf(a.lic);
+const byReady=(a,b)=>LIC.indexOf(b.lic)-LIC.indexOf(a.lic)||hasCar(b)-hasCar(a); // B first, it is the goal
 
 const openTracks=new Set();
 function pickedPanel(){
@@ -498,7 +548,7 @@ function pickedPanel(){
     return `<details data-t="${t}" ${openTracks.has(t)?'open':''}><summary><b>${TRACKS[t].name}</b> · ${list.length?`${list.length} series race here, you have the car for ${list.filter(hasCar).length}`:`no ${state.cat==='s'?'Sports Car':'Formula'} series here (switch at the top)`}</summary>
     ${list.length?`<div class="scroll"><table><tr><th>Series</th><th>Week</th><th>Car</th></tr>${list.map(s=>{
       const w=s.weeks.flatMap((x,i)=>ids.includes(x)?[i+1]:[]);
-      return `<tr><td><span class="lic ${s.lic}">${s.lic}</span>${s.name}</td><td>${w.length===12?'every week':w.join(', ')}</td><td>${photo(driveCar(s),'mini')}${carCell(s)}</td></tr>`}).join('')}</table></div>`:''}</details>`;
+      return `<tr><td><span class="lic ${s.lic}">${s.lic}</span>${s.name}</td><td>${w.length===12?'every week':w.join(', ')}</td><td>${s.byWeek?'':photo(driveCar(s),'mini')}${carCell(s)}</td></tr>`}).join('')}</table></div>`:''}</details>`;
   }).join('');
 }
 
@@ -525,13 +575,13 @@ function renderSched(){
   // also list series that use a picked track even without the car, so the missing car is visible
   const list=[...yours,...inCat().filter(s=>allowed(s)&&!yours.includes(s)&&s.weeks.some(picked))].sort(byReady);
   const weeks=[...Array(12).keys()];
-  const open=weeks.map(w=>list.filter(s=>hasCar(s)&&s.weeks[w]!=null&&hasTrack(s.weeks[w])).length);
+  const open=weeks.map(w=>list.filter(s=>canRace(s,w)&&s.weeks[w]!=null&&hasTrack(s.weeks[w])).length);
   $('#sched').innerHTML=`<h2>Weekly schedule</h2>
   <p class="dim"><span class="free">Green</span> = you can race it. <span class="warn">Amber</span> = you have the track but need a car. Grey = track not picked. Click a week to add or remove its track. You have a race in ${open.filter(Boolean).length} of 12 weeks.</p>
-  <div class="scroll"><table class="sched"><tr><th>Series</th>${weeks.map(w=>`<th>Week ${w+1}<div class="dim">${open[w]} open</div></th>`).join('')}</tr>
+  <div class="scroll"><table class="sched"><tr><th>Series</th>${weeks.map(w=>`<th>Week ${w+1}<div class="dim">${weekDate(w)}</div><div class="dim">${open[w]} open</div></th>`).join('')}</tr>
   ${list.map(s=>`<tr><td><span class="lic ${s.lic}">${s.lic}</span>${s.name}${carCell(s)}<div class="dim">${s.weeks.filter(t=>t!=null&&hasTrack(t)).length} of ${s.weeks.filter(t=>t!=null).length} tracks</div></td>
-  ${weeks.map(w=>{const t=s.weeks[w];if(t==null)return'<td class="dim">–</td>';const has=hasTrack(t),car=hasCar(s),T=TRACKS[t];
-    return `<td class="wk ${!has?'no':car?'yes':'need'}" data-track="${t}">${photo(T)}${T.name}<br>${has?(car?'✓':'need car'):T.price&&t!==NCOMBINED?money(T.price):'GP + Nordschleife'}</td>`}).join('')}</tr>`).join('')}</table></div>`;
+  ${weeks.map(w=>{const t=s.weeks[w];if(t==null)return'<td class="dim">–</td>';const has=hasTrack(t),car=canRace(s,w),T=TRACKS[t];
+    return `<td class="wk ${!has?'no':car?'yes':'need'}" data-track="${t}">${photo(T)}${T.name}<br>${has?(car?'✓':'need car'):T.price&&t!==NCOMBINED?money(T.price):'GP + Nordschleife'}${s.byWeek?`<div>${needs({cars:s.byWeek[w]})}</div>`:''}</td>`}).join('')}</tr>`).join('')}</table></div>`;
 }
 
 function render(){
@@ -570,7 +620,11 @@ document.addEventListener('click',e=>{
   if(el.id==='save')return save();
   if(d.cat){state.cat=d.cat}
   else if(d.tab)state.tab=d.tab;
-  else if(d.car)toggle(state.cars,d.car);
+  else if(d.car){
+    toggle(state.cars,d.car);
+    // follow a newly picked car to its category, or its series would not show
+    if(state.cars.has(d.car)&&!inCat().some(s=>s.cars.includes(d.car)))state.cat=state.cat==='s'?'f':'s';
+  }
   else if(d.track){
     const t=+d.track;
     if(t===NCOMBINED){state.tracks.add(NGP);state.tracks.add(NORD)}
@@ -603,13 +657,15 @@ $('#planName').addEventListener('input',()=>{say('');render()});
 $('#planName').addEventListener('keydown',e=>{if(e.key==='Enter')save()});
 
 // self-check: data transcription and price maths
-console.assert(RAW.reduce((a,s)=>a+s.weeks.reduce((x,t)=>x+(t||0),0),0)===31134,'schedule data changed');
+console.assert(RAW.reduce((a,s)=>a+s.weeks.reduce((x,t)=>x+(t||0),0),0)===31727,'schedule data changed');
 console.assert(SETS.flat().every(c=>CARS[c]),'unknown car id');
 console.assert(RAW.every(s=>s.weeks.every(t=>t===null||TRACKS[t])),'unknown track id');
 console.assert(money(cost(['amg3'],[61,66,30,73,17]).total)==='$73.70','price maths');
 console.assert([...Object.values(CARS),...TRACKS].every(o=>o.img.startsWith('data:')),'photo not stored in file');
 console.assert(JSON.stringify(clean({name:'x',cars:['amg3','nope','mx5'],tracks:[17,9999]}))==='{"name":"x","cat":"s","cars":["amg3"],"tracks":[17]}','saved plan cleanup');
 console.assert(esc('<img>')==='&#60;img&#62;','name escaping');
+console.assert(weekDate(0)==='15 Dec'&&weekDate(11)==='2 Mar','week dates');
+console.assert(RING.flat().every(c=>CARS[c])&&PLANS.every(p=>p.cars.every(c=>CARS[c])&&p.tracks.every(t=>TRACKS[t]?.price)),'bad Ring Meister car or ready plan');
 
 const last=storage.get('iracing.current',null);
 if(last){
