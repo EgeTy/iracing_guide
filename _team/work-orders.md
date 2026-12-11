@@ -71,3 +71,32 @@ Also: hosted sessions and leagues, team and endurance racing, FFB basics, how to
 5. Critique "wow" 5: "Share this plan" button that encodes picked ids in the hash.
 6. C15 short-term photo treatment, C17 licence colours only where they mean a licence, C18 vary section openings, C24 mobile hero, C27/C28/C30/C33/C34/C36/C37/C40.
 Owner photography (C15 real fix, C27, C38) waits for the user's own screenshots.
+
+---
+
+## WO7: the setups page as a key page (started 2026-12-12; from `TODO.md`, section "Setups page")
+
+Goal: `setups/` becomes one of the main pages: a detailed car setup guide with animations that teach. Follow Hallmark and `CLAUDE.md` (animate only `transform` and `opacity`, `prefers-reduced-motion` fallback with a still version, content readable without JS). Nothing is pushed until the human says so; two people work in this repo, so pull before you start and don't touch other pages beyond the wiring listed here.
+
+### WO7a: structure, animations, wiring (builder, now; needs no new facts)
+
+1. **Page shape.** Keep the page's existing tools (fixed or open, symptom checker, tyre reader, six steps, sources) but reorganise into a guide with a sticky in-page contents list (6 to 8 anchors). Sections, in order:
+   1. Fixed or open (keep).
+   2. How a setup works: the four things a setup changes (grip, balance, stability, tyre life), the loop "change one thing, run five laps, compare".
+   3. The settings, one block each: **tyres** (pressure, camber, toe), **aero** (wing, balance), **suspension** (springs, anti-roll bars, ride height, dampers), **brakes** (bias, pressure), **differential**, **gearing**.
+   4. Fix a handling problem (the symptom checker, deepened in WO7b).
+   5. Read your tyres (the tyre reader).
+   6. By discipline: road, formula, oval, dirt (cards linking to the matching guide page where one exists).
+   7. Load and find setups (keep).
+2. **A reusable "setting" block** (`.setting`, new component in `site.css`, documented in `_team/builder-notes.md`): name, one-line "what it does", an animated demo slot (16:10), "Turn it up / Turn it down" two-column effect list, a "Careful" line, and a source link. The facts come from WO7b: build with the existing six-step and symptom facts for now and leave clearly marked `data-todo` placeholders only where no verified fact exists (they must not show on the page).
+3. **Animations that teach** (CSS or inline SVG, `transform` and `opacity` only, started by a visible Play/Reset button and by scroll into view once; reduced motion shows the end state as a still with a two-state toggle instead). Build at least: **camber** (tyre tilts, contact patch moves), **tyre pressure** (contact patch grows or shrinks), **ride height** (car body moves, ground gap), **aero balance** (front and rear downforce arrows, car understeers or oversteers in a corner), **anti-roll bar** (body roll in a corner). Each has a slider or two-state control that works by keyboard and has a text equivalent (`aria-live` sentence: "More negative camber: more grip in corners, less in a straight line, inside edge heats up").
+4. **Prominence.** A setups entry on the home page (a bento or ladder-adjacent block, in the existing system), "Setups" earlier in `NAV` in `assets/site.js` and the static headers, search topic index entries for every new anchor (camber, tyre pressure, ride height, aero balance, anti-roll bar, differential, brake bias, gearing, fixed vs open, tyre temperatures), `sitemap.xml` unchanged unless a page is added, README pages table updated.
+5. Checks as always. Log in `_team/build-log.md` as WO7a. Don't start WO7b.
+
+### WO7b: content depth (builder, after the researcher's "Setups research" section is in `_team/content-gaps.md`; the coordinator sends it)
+
+- Fill every `.setting` block with the researcher's verified facts and sources.
+- Deepen the symptom checker (more symptoms, per-corner-phase: entry, mid, exit; per-discipline fixes) and the tyre reader (bands per discipline if sourced).
+- Per-discipline cards and, for the main open-setup cars, a short "start here" setup note, only where the researcher found a source.
+- A "where setups live" block: in-garage setup screen, importing and exporting `.sto` files, the baseline and default setups, setup folders.
+- Every fact has a source; UNCONFIRMED items do not appear on the page.
