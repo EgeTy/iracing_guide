@@ -35,13 +35,28 @@ human: approves every commit and push
 
 ## Tools the agents use
 
+### For Claude: check your skills when you pull this repo
+
+At the start of a session in this repo, before the first task, check that the skills below are available to you. For each **Required** skill that is missing:
+1. If its "Where it comes from" is a command, tell the human the exact command to run (plugin installs are the human's to approve), or run it if they said you may.
+2. If it is a folder to copy (UI UX Pro Max), tell the human it is missing and where it goes. Do not search for it elsewhere or recreate it.
+3. Do not start UI work until Hallmark is available. Without a required skill, say so at the top of your first reply, and work only on non-UI tasks.
+
+### The UI skill: Hallmark
+
+**Hallmark is the UI skill for this project.** Every agent that touches how the site looks or behaves (builder, critic, coordinator) follows it:
+- **Builder:** read the Hallmark Floor (`.claude/skills/hallmark/SKILL.md`) before any UI change. Keep the tokens, the stamp and the critique line in `assets/site.css`. Run `sloplint` before calling UI work done.
+- **Critic:** run `/hallmark audit <page>` on every page and `sloplint` on the changed files.
+- **Coordinator:** a new page or section starts with Hallmark's Step 1 to 5 (shape, direction, Picks block) and is logged in `_team/build-log.md`. A full redesign of an existing page runs only when the human types `/hallmark redesign <page>`; everything else is a small change in the existing system.
+- **UI UX Pro Max** is the second opinion on usability and accessibility. When the two disagree, Hallmark's Floor wins on look and token rules; accessibility fixes (focus, contrast, reduced motion) always win.
+
 ### Skills we used
 
 Taken from the session transcripts of the first cycle (10–11 Dec 2026). Required means every developer needs it to run the process the same way.
 
 | Skill | Used by | What for | How it is used | Where it comes from | Required |
 |---|---|---|---|---|---|
-| **Hallmark** v2.0.0 | coordinator, critic, builder | The design system and its rules (the Floor), the design direction of the site, the `audit` verb, and the `sloplint` design linter | Coordinator: `/hallmark` built the site (custom direction, licence-stripe idea). Critic: `/hallmark audit <page>`. Everyone: `node .claude/skills/hallmark/scripts/sloplint.mjs <files> --genre atmospheric` before calling work done | In this repo: `.claude/skills/hallmark/` (MIT licence). Claude Code loads it automatically | Yes |
+| **Hallmark** v2.0.0 (the UI skill) | coordinator, critic, builder | The design system and its rules (the Floor), the design direction of the site, the `audit` verb, and the `sloplint` design linter | Coordinator: `/hallmark` built the site (custom direction, licence-stripe idea). Critic: `/hallmark audit <page>`. Everyone: `node .claude/skills/hallmark/scripts/sloplint.mjs <files> --genre atmospheric` before calling work done | In this repo: `.claude/skills/hallmark/` (MIT licence). Claude Code loads it automatically | Yes |
 | **UI UX Pro Max** | critic, builder | UI/UX review: accessibility, carousel controls, sticky headers, chips, search, contrast | Critic invoked it for the review. Both ran its search script, for example `python ~/.claude/skills/ui-ux-pro-max/scripts/search.py "<topic>"` | Not in the repo (no licence file). Install as a personal skill in `~/.claude/skills/ui-ux-pro-max/`; get the copy from Ege | Yes (critic) |
 | **ponytail** (level full) | all four agents | Smallest-change discipline: no extra features, finish every part, name what was skipped | Runs on its own from a session-start hook once the plugin is installed. Say "stop ponytail" to turn it off | Plugin: `/plugin marketplace add DietrichGebert/ponytail`, then `/plugin install ponytail@ponytail` | Yes |
 | mattpocock-skills | none so far | Bug diagnosis, research notes, code review | Installed on Ege's machine but not used in the first cycle | `/plugin install mattpocock-skills@claude-plugins-official` | Optional |
@@ -71,3 +86,4 @@ Add a line for every agent added, changed or retired, and for any one-off agent 
 | 2026-12-10 | Ege | builder | Created; built work orders WO1 to WO6 (see `_team/build-log.md`) |
 | 2026-12-11 | Ege | all | Briefs saved to `.claude/agents/` and registered here |
 | 2026-12-11 | Ege | all | Skills and tools each agent used recorded under "Skills we used" |
+| 2026-12-11 | Ege | all | Hallmark named as the UI skill; "check your skills when you pull" instructions added to AGENTS.md and CLAUDE.md |

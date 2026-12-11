@@ -39,6 +39,8 @@ The critic and researcher never edit site files. Only one session edits site fil
 
 ## Rule 4: design system
 
+Hallmark is this project's UI skill (`.claude/skills/hallmark/`, details in `AGENTS.md` under "The UI skill"). Any UI change follows it. At the start of a session, check that the skills listed in `AGENTS.md` are available; if a required one is missing, say so and don't start UI work.
+
 - Every colour and font goes through a token in `assets/tokens.css`. No literal colours past the token block.
 - Reuse the components in `assets/site.css` before adding new ones. Keep the Hallmark stamp and critique line at the top of `site.css`.
 - Licence colours (R D C B A) mean a licence. Don't use them as decoration.
