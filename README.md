@@ -22,6 +22,15 @@ Unofficial fan project. Not affiliated with or endorsed by iRacing.com Motorspor
 
 Search anything with `Ctrl+K` (or `/`).
 
+## Working on this project
+
+We develop with Claude Code and a small team of agents (coordinator, critic, researcher, builder). Read these before changing anything:
+
+- `docs/DEVELOPING.md`: setup, the process, working together.
+- `CLAUDE.md`: the rules Claude follows in every session, including the rule that every agent is registered and pushed.
+- `AGENTS.md`: the agents, how to run them, the tools they need, the agent log.
+- `_team/`: the shared record: critique, content gaps, work orders, build log.
+
 ## Run locally
 
 No build step. Any static file server works:
@@ -56,5 +65,5 @@ Open http://localhost:8765/
 
 - Plans are stored in `localStorage` (`iracing.plans`, `iracing.current`) per address. A plan saved on `localhost` is not visible on the live site: use Export plans, then Import plans.
 - Photos are loaded from iRacing's own servers (`s100.iracing.com`) and not copied into this repo. If a photo fails the page falls back to the small version or hides it.
-- Track prices added for 2027 Season 1 are assumed $14.95.
+- Track prices come from iracing.com where it lists them, otherwise from optimal-lap.gg (community, marked in `_team/content-gaps.md`).
 - Prices and rules were checked on 10 December 2026 against the iRacing website and Sporting Code V.2026.12.08. They change; confirm before you buy.

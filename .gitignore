@@ -1,0 +1,5 @@
+# Screenshots and source PDFs used by the agents: local only
+_team/shots/
+_team/sources/
+# Personal Claude Code settings
+.claude/settings.local.json
