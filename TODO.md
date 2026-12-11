@@ -10,6 +10,15 @@ Open work for the iRacing Guide. Add new items under "Open", and move an item to
 - [ ] 2027 Season 2 data update when iRacing publishes the schedule PDF (README, "Updating for a new season").
 - [ ] After 21 Dec 2026: update or remove `OFFER` in `assets/data.js` (the 40% offer ends).
 
+### Setups page (`setups/`): key page of the site
+Make the car setup page detailed and one of the main pages. Follow Hallmark and the Floor rules in `CLAUDE.md` (animate only `transform` and `opacity`, `prefers-reduced-motion` fallback, content visible without JS).
+- [ ] Expand the page into a detailed car setup guide: fixed vs open setups, what each setting does (tyres, aero, suspension, brakes, differential, gearing), and how to change it step by step.
+- [ ] Animations that teach, for example how a setting changes the car's behaviour (camber, tyre pressure, ride height, aero balance).
+- [ ] Deepen the existing handling-symptom checker and the tyre temperature reader.
+- [ ] Setup guidance per discipline (road, formula, oval, dirt) and for the main cars.
+- [ ] Give the page a prominent place: home page entry, header and search topics.
+- [ ] Every fact with a source (UNCONFIRMED marked in `_team/content-gaps.md`); update `README.md` and `sitemap.xml` if files or pages change.
+
 ### Later
 - [ ] Test with a screen reader (only ARIA attributes were checked).
 - [ ] Check the social cards in a real Discord, Reddit and Facebook preview.
