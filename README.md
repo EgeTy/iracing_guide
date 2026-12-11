@@ -13,11 +13,12 @@ Unofficial fan project. Not affiliated with or endorsed by iRacing.com Motorspor
 | `/` | Home: season countdown, licence ladder, pricing plans, handling diagnoser |
 | `/start/` | How iRacing works, from signup to the first race: licences, safety rating, incidents, glossary, first-week checklist |
 | `/buy/` | Membership prices, what is already free, a discount calculator, six rules for spending less |
-| `/planner/` | Pick cars and tracks, see which series you can race, week by week, with the total price. Plans save in the browser and export or import as JSON |
+| `/planner/` | Answer one question (GT3, Formula, Oval, Cheapest) for a ready plan with its price and the weeks it covers, or pick cars and tracks and see which series you can race, week by week, with the total price. Plans save in the browser and export or import as JSON. The Share this plan button copies a link: `planner/#cat=s&lic=B&cars=amg3&tracks=6,17`. The car and track dialogs link to `planner/#car=<id>` and `planner/#track=<id>`, and the home page to `planner/#plan=<index>` |
 | `/cars/`, `/tracks/` | Every car and track with photos, prices and the series that use them |
 | `/series/` | All series with 4 or more weeks, 12 weeks each, current week highlighted |
+| `/oval/`, `/dirt/` | Starter guides: the free cars, rookie series, licence path and etiquette for oval and for dirt (filled in from the data by `assets/discipline.js`) |
 | `/setups/` | Fixed vs open setups, a handling-symptom checker, a tyre temperature reader |
-| `/gear/` | PC requirements, wheels and pedals, what to upgrade first |
+| `/gear/` | PC requirements, wheels and pedals by budget, force-feedback settings, what to upgrade first |
 
 Search anything with `Ctrl+K` (or `/`).
 
@@ -34,11 +35,13 @@ Open http://localhost:8765/
 ## How it is built
 
 - Plain HTML, CSS and JavaScript. No framework, no dependencies except Google Fonts (Teko, Archivo).
-- `assets/data.js`: all cars, tracks, series and prices, shared by every page.
+- `assets/data.js`: all cars, tracks, series and prices, shared by every page. A series line is `cat|licence|name|carSet|weeks|setup`; `cat` is `s` sports car, `f` formula, `o` oval, `do` dirt oval, `dr` dirt road, `u` unranked, and the licence runs R D C B A.
 - `assets/site.js`: header, footer, search palette, scroll progress, photo fallbacks.
 - `assets/tokens.css`, `assets/base.css`, `assets/site.css`: the design system (colour tokens follow the iRacing licence colours).
-- `planner/planner.js`: the planner logic.
+- `assets/times.js`: how often each series races and how long (series page only). `assets/trackphotos.js`: racing photographs per track (tracks page and the page headers). `assets/discipline.js`: fills the oval and dirt guide pages (free cars, rookie and D series, free tracks) from the data. `assets/specs.js`: power, weight and drivetrain for 81 cars and length, corners, type and layouts for 154 tracks (cars and tracks pages only; values with no source are left empty and not shown).
+- `planner/planner.js`: the planner logic (the cheapest-plan function `plan()` lives in `assets/data.js` because the series page prices rows with it).
 - `assets/setups.js`: the setups symptom data and diagnoser.
+- `site.webmanifest`, `robots.txt`, `sitemap.xml`, `assets/og.jpg` (social card, source in `_team/og-card.html`), `assets/apple-touch-icon.png`: sharing and install files. Each page's `<head>` has an absolute `canonical` and `og:url` for `https://egety.github.io/iracing_guide/`; a new page needs both plus a line in `sitemap.xml`.
 - Pages use relative paths, so the site works from `/iracing_guide/` on GitHub Pages and from the root locally.
 - `archive/2026s4.html` is the old Season 4 planner.
 
@@ -46,7 +49,7 @@ Open http://localhost:8765/
 
 1. Replace the track, car and series data in `assets/data.js`. Append new ids at the end, never reorder: saved plans point at ids. A track line takes an optional 4th field, its price (default $14.95).
 2. Update `SEASON` (label, start date, weeks) and `OFFER` (any new-member offer and its end date) at the bottom of `assets/data.js`. Text marked `data-offer` hides itself once the offer ends.
-3. Update the schedule checksum in `planner/planner.js` (`console.assert(... === 31727 ...)`).
+3. Update the schedule checksum in `planner/planner.js` (`console.assert(... === 114841 ...`, the sum of every week's track id) and the size assert next to it.
 4. Check prices on https://www.iracing.com/membership/ and the "checked" date in the footer (`assets/site.js`).
 
 ## Notes

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://egety.github.io/iracing_guide/sitemap.xml

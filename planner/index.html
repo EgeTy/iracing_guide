@@ -5,15 +5,29 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>iRacing buy planner: what each series needs and what it costs</title>
 <meta name="description" content="Pick cars and tracks and see which iRacing series you can race, week by week, and what the plan costs after discounts. Free, unofficial, saved in your browser.">
+<link rel="canonical" href="https://egety.github.io/iracing_guide/planner/">
+<meta name="theme-color" content="#10131a">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<meta property="og:site_name" content="iRacing Guide">
+<meta property="og:type" content="website">
+<meta property="og:title" content="iRacing buy planner: what each series needs and what it costs">
+<meta property="og:description" content="Pick cars and tracks and see which iRacing series you can race, week by week, and what the plan costs after discounts. Free, unofficial, saved in your browser.">
+<meta property="og:url" content="https://egety.github.io/iracing_guide/planner/">
+<meta property="og:image" content="https://egety.github.io/iracing_guide/assets/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="iRacing Guide: start on red, finish on blue, under the five licence colours">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Teko:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Teko:wght@600;700&display=swap" rel="stylesheet">
 <script>document.documentElement.classList.add('js')</script>
-<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/base.css"><link rel="stylesheet" href="../assets/site.css">
 </head>
 <body data-root="../" data-page="planner">
 <a class="skip" href="#main">Skip to content</a>
-<header class="top" id="top"><div class="container top__in"><a class="brand" href="../">iRacing Guide</a><nav class="nav" aria-label="Main"><ul><li><a href="../start/">Start here</a></li><li><a href="../buy/">Buying guide</a></li><li><a href="./">Planner</a></li><li><a href="../cars/">Cars</a></li><li><a href="../tracks/">Tracks</a></li><li><a href="../series/">Series</a></li><li><a href="../setups/">Setups</a></li><li><a href="../gear/">Gear</a></li></ul></nav></div></header>
+<header class="top" id="top"><div class="container top__in"><a class="brand" href="../">iRacing Guide</a><nav class="nav" aria-label="Main"><ul><li><a href="../start/">Start here</a></li><li><a href="../buy/">Buying guide</a></li><li><a href="./">Planner</a></li><li><a href="../cars/">Cars</a></li><li><a href="../tracks/">Tracks</a></li><li><a href="../series/">Series</a></li><li><a href="../oval/">Oval</a></li><li><a href="../dirt/">Dirt</a></li><li><a href="../setups/">Setups</a></li><li><a href="../gear/">Gear</a></li></ul></nav></div></header>
 <main id="main">
   <section class="pagehead" data-photo="car:amg3">
     <div class="container pagehead__in">
@@ -22,26 +36,33 @@
       <i class="stripe stripe--s" aria-hidden="true"></i>
     </div>
   </section>
-  <div class="tools"><div class="container row" style="gap:var(--space-sm) var(--space-lg)">
-    <div class="chips" role="group" aria-label="Category"><button class="chip" data-cat="s">Sports Car</button><button class="chip" data-cat="f">Formula</button></div>
-    <div class="chips" role="group" aria-label="View"><button class="chip" data-tab="plans">Plans</button><button class="chip" data-tab="all">All combinations</button><button class="chip" data-tab="cars">Pick cars</button><button class="chip" data-tab="tracks">Pick tracks</button><button class="chip" data-tab="sched">Weekly schedule</button></div>
-    <div class="pbar" style="padding:0;margin-left:auto"><div class="sum" id="sum" aria-live="polite"></div></div>
+  <ol class="container howto" aria-label="How the planner works"><li>Pick a ready plan, or choose your cars.</li><li>Add the tracks you would buy.</li><li>Check the weeks you can race.</li></ol>
+  <div class="tools tools--scroll"><div class="container row" style="gap:var(--space-sm) var(--space-lg)">
+    <span class="small muted">Racing</span>
+    <div class="chips" role="group" aria-label="Category"><button class="chip" data-cat="s">Sports Car</button><button class="chip" data-cat="f">Formula</button><button class="chip" data-cat="o">Oval</button><button class="chip" data-cat="do">Dirt oval</button><button class="chip" data-cat="dr">Dirt road</button></div>
+    <span class="small muted">View</span>
+    <div class="chips" role="group" aria-label="View"><button class="chip" data-tab="plans">Plans</button><button class="chip" data-tab="all">Every series, priced</button><button class="chip" data-tab="cars">Pick cars</button><button class="chip" data-tab="tracks">Pick tracks</button><button class="chip" data-tab="sched">Weekly schedule</button></div>
+    <div class="sum" data-sum aria-live="polite"></div>
   </div></div>
   <div class="container app" style="padding-block:var(--space-lg) 0">
-    <div class="row" style="gap:var(--space-sm) var(--space-lg)">
-      <label class="row" style="gap:var(--space-xs)"><input type="checkbox" id="canB" checked> I can enter B-class series</label>
+    <div class="row" style="gap:var(--space-xs) var(--space-md)">
+      <span class="small muted">My licence</span>
+      <div class="chips" role="group" aria-label="My licence"><button class="chip" data-lic="R">Rookie</button><button class="chip" data-lic="D">D</button><button class="chip" data-lic="C">C</button><button class="chip" data-lic="B">B</button><button class="chip" data-lic="A">A</button></div>
+      <span class="small muted">Shows the series you can enter.</span>
     </div>
-    <div class="row" style="gap:var(--space-xs);margin-top:var(--space-sm)">
+    <div class="row" style="gap:var(--space-xs) var(--space-md);margin-top:var(--space-sm)">
       <label class="row" style="gap:var(--space-xs)">Plan name <input type="text" id="planName" maxlength="60" placeholder="My plan"></label>
-      <button id="save">Save new plan</button><button id="clear">New plan (clear picks)</button>
-      <button id="exportPlans" type="button">Export plans</button><label class="filebtn">Import plans<input type="file" id="importPlans" accept="application/json,.json"></label>
+      <button class="btn btn--primary" id="save">Save new plan</button><button class="btn" id="clear">New plan (clear picks)</button>
+      <button class="btn" id="share" type="button">Share this plan</button>
+      <button class="btn" id="exportPlans" type="button">Export plans</button><label class="btn filebtn">Import plans<input type="file" id="importPlans" accept="application/json,.json"></label>
       <span class="free" id="saveMsg" aria-live="polite"></span>
     </div>
   </div>
   <div class="container app section" style="padding-top:var(--space-lg)">
     <section id="plans"></section><section id="all"></section><section id="cars"></section><section id="tracks"></section><section id="sched"></section>
-    <p class="small muted" style="margin-top:var(--space-xl);max-width:80ch">Prices in USD: car $11.95, track $14.95, old “legacy” cars $2.95. 10% off 3 or more items bought together, 15% off 6 or more (items under $5 do not count). Check the store before paying. Not listed: A class series, and series with fewer than 4 race weeks. The Lamborghini Temerario replaces the Huracán. “Free” content comes with your membership. Track prices added for 2027 are assumed to be $14.95. Plans are saved in this browser only: use Export to move them.</p>
+    <p class="small muted" style="margin-top:var(--space-xl);max-width:80ch">Prices in USD: car $11.95, track $11.95 or $14.95, old “legacy” cars and tracks $2.95 to $4.95. 10% off 3 or more items bought together, 15% off 6 or more (items under $5 do not count). Check the store before paying. Series with fewer than 4 race weeks are not listed. Some cars may be sold together as one purchase (the Caterham 420R and Academy, for example), so a total here can be higher than the store’s: check before paying. The Huracán GT3 EVO is not raced in 2027 Season 1. “Free” content comes with your membership. Track and legacy prices come from community sources: check the store. Plans are saved in this browser only: use Export to move them.</p>
   </div>
+  <div class="pbar"><div class="container"><div class="sum" data-sum aria-live="polite"></div></div></div>
 </main>
 <footer class="foot" id="foot"></footer>
 <script src="../assets/data.js"></script>

@@ -5,28 +5,44 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>iRacing Guide: what to buy, what it costs, how to set it up</title>
 <meta name="description" content="A free, unofficial iRacing guide: how licences work, what to buy and what it costs, a season planner, every car and track with photos, and setup help.">
+<link rel="canonical" href="https://egety.github.io/iracing_guide/">
+<meta name="theme-color" content="#10131a">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta property="og:site_name" content="iRacing Guide">
+<meta property="og:type" content="website">
+<meta property="og:title" content="iRacing Guide: what to buy, what it costs, how to set it up">
+<meta property="og:description" content="A free, unofficial iRacing guide: how licences work, what to buy and what it costs, a season planner, every car and track with photos, and setup help.">
+<meta property="og:url" content="https://egety.github.io/iracing_guide/">
+<meta property="og:image" content="https://egety.github.io/iracing_guide/assets/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="iRacing Guide: start on red, finish on blue, under the five licence colours">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Teko:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Teko:wght@600;700&display=swap" rel="stylesheet">
 <script>document.documentElement.classList.add('js')</script>
-<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="assets/tokens.css"><link rel="stylesheet" href="assets/base.css"><link rel="stylesheet" href="assets/site.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"iRacing Guide","url":"https://egety.github.io/iracing_guide/","inLanguage":"en","description":"A free, unofficial guide to starting, buying and setting up in iRacing."}</script>
 </head>
 <body data-root="./" data-page="home">
 <a class="skip" href="#main">Skip to content</a>
-<header class="top" id="top"><div class="container top__in"><a class="brand" href="./">iRacing Guide</a><nav class="nav" aria-label="Main"><ul><li><a href="start/">Start here</a></li><li><a href="buy/">Buying guide</a></li><li><a href="planner/">Planner</a></li><li><a href="cars/">Cars</a></li><li><a href="tracks/">Tracks</a></li><li><a href="series/">Series</a></li><li><a href="setups/">Setups</a></li><li><a href="gear/">Gear</a></li></ul></nav></div></header>
+<header class="top" id="top"><div class="container top__in"><a class="brand" href="./">iRacing Guide</a><nav class="nav" aria-label="Main"><ul><li><a href="start/">Start here</a></li><li><a href="buy/">Buying guide</a></li><li><a href="planner/">Planner</a></li><li><a href="cars/">Cars</a></li><li><a href="tracks/">Tracks</a></li><li><a href="series/">Series</a></li><li><a href="oval/">Oval</a></li><li><a href="dirt/">Dirt</a></li><li><a href="setups/">Setups</a></li><li><a href="gear/">Gear</a></li></ul></nav></div></header>
 
 <main id="main">
   <section class="hero" aria-label="Welcome">
-    <div class="hero__stack" id="stack" aria-hidden="true"><img class="on" alt="" src="https://s100.iracing.com/wp-content/uploads/2025/12/porsche-963-gtp-feature.jpg" referrerpolicy="no-referrer"></div>
-    <p class="hero__cap" id="cap">Porsche 963 GTP</p>
+    <div class="hero__stack" id="stack" aria-hidden="true"><img class="on" alt="" src="https://s100.iracing.com/wp-content/uploads/2022/05/Mercedes-AMG-GT3-2020.jpg" referrerpolicy="no-referrer" fetchpriority="high"></div>
+    <div class="hero__ctl"><p class="hero__cap" id="cap">Mercedes-AMG GT3 2020</p><button class="chip hero__pause" id="pause" type="button" aria-pressed="false">Pause motion</button></div>
     <div class="container hero__in">
       <div class="hero__copy">
-        <h1>Start on red. Finish on blue.</h1>
-        <p class="lead">What to buy, what it costs, how to set it up.</p>
+        <h1>Start on <span class="c-r">red</span>. Finish on <span class="c-a">blue</span>.</h1>
+        <i class="stripe stripe--hero" aria-hidden="true"></i>
+        <p class="lead">New to iRacing? What to buy, what it costs, how to race clean.</p>
         <div class="row"><a class="btn btn--primary" href="planner/">Plan my purchases</a><a class="btn" href="start/">Start here</a></div>
       </div>
       <nav aria-label="Sections"><ol class="tower" id="tower">
-        <li><a href="start/">Start here</a></li><li><a href="buy/">Buying guide</a></li><li><a href="planner/">Planner</a></li><li><a href="cars/">Cars</a></li><li><a href="tracks/">Tracks</a></li><li><a href="series/">Series</a></li><li><a href="setups/">Setups</a></li><li><a href="gear/">Gear</a></li>
+        <li><a href="start/">Start here</a></li><li><a href="buy/">Buying guide</a></li><li><a href="planner/">Planner</a></li><li><a href="cars/">Cars</a></li><li><a href="tracks/">Tracks</a></li><li><a href="series/">Series</a></li><li><a href="oval/">Oval</a></li><li><a href="dirt/">Dirt</a></li><li><a href="setups/">Setups</a></li><li><a href="gear/">Gear</a></li>
       </ol></nav>
     </div>
   </section>
@@ -47,21 +63,23 @@
         <h2>Five stripes. One ladder.</h2><i class="stripe stripe--s" aria-hidden="true"></i>
         <p class="lead">Safety Rating decides when you move up. iRating decides who you race against.</p>
       </div>
-      <div class="ladder" id="rungs" data-reveal></div>
+      <div class="sim" id="sim" data-reveal hidden></div>
+      <div class="ladder" id="rungs" data-reveal><noscript><p>You start in Rookie class at Safety Rating 2.50. Reach 3.00 and you move up to D. The full promotion rules are on the Start here page.</p></noscript></div>
       <p style="margin-top:var(--space-lg)"><a class="btn" href="start/">How promotion works</a></p>
     </div>
   </section>
 
   <section class="section band" id="spend">
     <div class="container">
-      <div class="sechead" data-reveal>
-        <h2>Pay for what you race.</h2><i class="stripe stripe--s" aria-hidden="true"></i>
-        <p class="lead">Membership includes 32 cars and 29 tracks. Everything else is à la carte, and buying in batches is discounted.</p>
+      <div class="sechead sechead--split" data-reveal>
+        <p class="sechead__fig"><span class="fig free">$0</span><span>extra to start. Membership includes 32 cars and 29 tracks.</span></p>
+        <div class="stack"><h2>Pay for what you race.</h2><i class="stripe stripe--s" aria-hidden="true"></i>
+        <p class="lead">Everything else is à la carte, and buying in batches is discounted.</p></div>
       </div>
       <div class="pricing" id="plans" data-reveal></div>
       <div class="facts" style="margin-top:var(--space-sm)" data-reveal>
-        <div class="fact" style="--c:var(--lic-c)"><span class="fig price">$11.95</span><span>Every full-price car</span></div>
-        <div class="fact" style="--c:var(--lic-c)"><span class="fig price">$14.95</span><span>Most full-price tracks; some are $11.95</span></div>
+        <div class="fact"><span class="fig price">$11.95</span><span>Every full-price car</span></div>
+        <div class="fact"><span class="fig price">$14.95</span><span>Most full-price tracks; some are $11.95</span></div>
         <div class="fact" style="--c:var(--color-best)"><span class="fig best">15%</span><span>Off when you buy 6 or more items together (10% off 3 to 5)</span></div>
       </div>
       <p style="margin-top:var(--space-lg)" class="row"><a class="btn btn--primary" href="planner/">Open the planner</a><a class="btn" href="buy/">Read the buying guide</a></p>
@@ -70,8 +88,8 @@
 
   <section class="section" id="diag">
     <div class="container">
-      <div class="sechead" data-reveal>
-        <h2>Car fighting you?</h2><i class="stripe stripe--s" aria-hidden="true"></i>
+      <div class="sechead sechead--row" data-reveal>
+        <h2>Car fighting you?</h2>
         <p class="lead">Say what it does. Get the first changes to try.</p>
       </div>
       <div class="diag" data-reveal><div class="chips" id="chips" role="group" aria-label="What is the car doing"></div><div class="diag__out" id="fixOut" aria-live="polite"></div></div>
@@ -97,15 +115,17 @@
   // ----- hero: the tower swaps the photograph -----
   const ROWS = [
     [car('mx5'), '5 licences'], [car('p963'), '32 free cars'], [car('amg3'), `${PLANS.length} plans`], [car('fer3'), `${Object.keys(CARS).length} cars`],
-    [trk('Spa'), `${TRACKS.length} tracks`], [trk('Road America'), `${SERIES.length} series`], [car('bmw3'), `${SYMPTOMS.length} symptoms`], [car('sf23'), 'PC and wheels'],
+    [trk('Spa'), `${TRACKS.length} tracks`], [trk('Road America'), `${SERIES.length} series`],
+    [car('ngc'), `${RAW.filter(s => s.cat === 'o').length} series`], [car('dss'), `${RAW.filter(s => s.cat === 'do' || s.cat === 'dr').length} series`],
+    [car('bmw3'), `${SYMPTOMS.length} symptoms`], [car('sf23'), '3 budgets'],
   ];
   const links = [...$('#tower').children];
   links.forEach((li, i) => { const a = li.firstElementChild; a.innerHTML = `<span class="pos">${i + 1}</span><span>${a.textContent}</span><small>${esc(ROWS[i][1])}</small>`; });
   const stack = $('#stack'), cap = $('#cap');
-  stack.firstElementChild.remove(); // replaced by the same photo, built from the data so every row has one
-  const imgs = ROWS.map(([o], i) => { const im = new Image(); im.alt = ''; im.referrerPolicy = 'no-referrer'; im.decoding = 'async'; im.dataset.fallback = o.img; im.addEventListener('error', () => { if (im.src !== o.img) im.src = o.img; }); stack.append(im); return im; });
+  const first = stack.firstElementChild; // the static AMG photo is already loading: it becomes row 3, not thrown away
+  const imgs = ROWS.map(([o], i) => { const im = i === 2 ? first : new Image(); im.alt = ''; im.referrerPolicy = 'no-referrer'; im.decoding = 'async'; im.dataset.fallback = o.img; im.addEventListener('error', () => { if (im.src !== o.img) im.src = o.img; }); stack.append(im); return im; });
   const load = i => { const im = imgs[i]; if (!im.src) im.src = ROWS[i][0].big; };
-  let cur = -1, timer = null, paused = false;
+  let cur = -1, timer = null, manual = false, over = false; // manual: the Pause button. over: pointer or focus is in the hero
   const go = i => {
     load(i); load((i + 1) % ROWS.length);
     imgs.forEach((im, n) => im.classList.toggle('on', n === i));
@@ -114,13 +134,17 @@
   };
   go(2);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const run = () => { clearInterval(timer); if (!reduce) timer = setInterval(() => { if (!paused && !document.hidden) go((cur + 1) % ROWS.length); }, 5200); };
+  const run = () => { clearInterval(timer); if (!reduce) timer = setInterval(() => { if (!manual && !over && !document.hidden) go((cur + 1) % ROWS.length); }, 5200); };
   run();
   const tower = $('#tower');
-  tower.addEventListener('pointerover', e => { const li = e.target.closest('li'); if (li) { paused = true; go(links.indexOf(li)); } });
-  tower.addEventListener('focusin', e => { const li = e.target.closest('li'); if (li) { paused = true; go(links.indexOf(li)); } });
-  tower.addEventListener('pointerleave', () => { paused = false; });
-  tower.addEventListener('focusout', () => { paused = false; });
+  tower.addEventListener('pointerover', e => { const li = e.target.closest('li'); if (li) go(links.indexOf(li)); });
+  tower.addEventListener('focusin', e => { const li = e.target.closest('li'); if (li) go(links.indexOf(li)); });
+  const hero = $('.hero');
+  [['pointerenter', true], ['pointerleave', false], ['focusin', true], ['focusout', false]].forEach(([ev, v]) => hero.addEventListener(ev, () => { over = v; }));
+  $('#pause').addEventListener('click', e => {
+    manual = !manual; e.currentTarget.setAttribute('aria-pressed', manual);
+    document.documentElement.classList.toggle('paused', manual); // also stops the car lane
+  });
 
   // ----- season strip -----
   const w = $('#weeks'); w.innerHTML = '<span></span>'.repeat(12);
@@ -143,6 +167,40 @@
     ['A', 'Class A', 'Then Pro, which is limited to the top rated drivers in the world. The planner stops at B.'],
   ];
   $('#rungs').innerHTML = RUNGS.map(([k, n, t]) => { const c = SERIES.filter(s => s.lic === k).length; return `<article class="rung ${k}"><span class="fig" aria-hidden="true">${k}</span><div><h3>${n}</h3><p>${t}</p>${c ? `<p class="small" style="margin-top:var(--space-xs)"><b>${c} series</b> this season</p>` : ''}</div></article>`; }).join('');
+
+  // ----- Safety Rating simulator: the promotion rules from the Sporting Code, shown on the ladder -----
+  const sim = $('#sim'), CLS = ['R', 'D', 'C', 'B', 'A'], NAME = ['Rookie', 'D', 'C', 'B', 'A'], rungs = [...$('#rungs').children];
+  let simK = 0, simSr = 2.5;
+  sim.innerHTML = `<div class="sim__row"><span class="small muted" id="simK">Your class</span><div class="chips" role="group" aria-labelledby="simK">${CLS.map((k, i) => `<button class="chip" type="button" data-k="${i}">${NAME[i]}</button>`).join('')}</div></div>
+    <div class="sim__row"><label for="sr">Safety Rating</label><output for="sr" id="srOut">2.50</output><input id="sr" type="range" min="0" max="4.99" step="0.01" value="2.5"></div>
+    <p class="sim__msg" id="simMsg" aria-live="polite"></p>`;
+  sim.hidden = false;
+  const drawSim = () => {
+    const i = simK, sr = simSr, f = n => n.toFixed(2);
+    let to = -1, when = '', msg;
+    if (i === 0) {
+      if (sr >= 3) { to = 1; when = 'now'; msg = 'You move up to D as soon as you have done your 2 ranked races or 4 time trials.'; }
+      else msg = `${f(3 - sr)} to go. At 3.00 you move up to D. Rookies are never demoted.`;
+    } else {
+      if (i < 4 && sr >= 4) { to = i + 1; when = 'now'; msg = `4.00 or more: you move up to ${NAME[i + 1]} at once, mid-season, after your 4 ranked races or time trials.`; }
+      else if (i < 4 && sr >= 3) { to = i + 1; when = 'season'; msg = `3.00 or more at the end of the season moves you up to ${NAME[i + 1]}. 4.00 would do it at once.`; }
+      else if (i >= 2 && sr < 1) { to = i - 1; when = 'now'; msg = `Below 1.00 sends you down to ${NAME[i - 1]} at once.`; }
+      else if (i >= 2 && sr < 2) { to = i - 1; when = 'season'; msg = `Below 2.00 at the end of the season sends you down to ${NAME[i - 1]}. Below 1.00 would do it at once.`; }
+      else if (i < 4) msg = `${f(3 - sr)} short of the 3.00 that moves you up at the end of the season.${i === 1 ? ' D drivers are never demoted.' : ' Between 2.00 and 3.00 you stay where you are.'}`;
+      else msg = `Class A. Promotion to Pro is not covered here. Below 2.00 at the end of the season sends you down to B.`;
+    }
+    $('#srOut').textContent = f(sr);
+    $('#simMsg').textContent = msg;
+    sim.querySelectorAll('[data-k]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.k === i));
+    rungs.forEach((r, n) => {
+      r.classList.toggle('here', n === i); r.classList.toggle('moves', n === to);
+      let st = r.querySelector('.rung__state'); if (!st) { st = document.createElement('p'); st.className = 'rung__state'; r.lastElementChild.prepend(st); }
+      st.textContent = n === to ? (n > i ? `You move up here${when === 'now' ? ' at once' : ' at season end'}` : `You drop here${when === 'now' ? ' at once' : ' at season end'}`) : n === i ? 'You are here' : '';
+    });
+  };
+  sim.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) { simK = +b.dataset.k; drawSim(); } });
+  sim.addEventListener('input', e => { if (e.target.id === 'sr') { simSr = +e.target.value; drawSim(); } });
+  drawSim();
 
   // ----- plans, priced from the planner's own data -----
   $('#plans').innerHTML = [0, 1, 2].map(i => GUIDE.pcard(i, i === 1)).join('');

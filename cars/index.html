@@ -5,15 +5,29 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>iRacing cars: photos, prices and the series that race them</title>
 <meta name="description" content="Every car in the guide with photos, prices and which iRacing series race it this season. Free cars marked.">
+<link rel="canonical" href="https://egety.github.io/iracing_guide/cars/">
+<meta name="theme-color" content="#10131a">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<meta property="og:site_name" content="iRacing Guide">
+<meta property="og:type" content="website">
+<meta property="og:title" content="iRacing cars: photos, prices and the series that race them">
+<meta property="og:description" content="Every car in the guide with photos, prices and which iRacing series race it this season. Free cars marked.">
+<meta property="og:url" content="https://egety.github.io/iracing_guide/cars/">
+<meta property="og:image" content="https://egety.github.io/iracing_guide/assets/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="iRacing Guide: start on red, finish on blue, under the five licence colours">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Teko:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Teko:wght@600;700&display=swap" rel="stylesheet">
 <script>document.documentElement.classList.add('js')</script>
-<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/base.css"><link rel="stylesheet" href="../assets/site.css">
 </head>
 <body data-root="../" data-page="cars">
 <a class="skip" href="#main">Skip to content</a>
-<header class="top" id="top"><div class="container top__in"><a class="brand" href="../">iRacing Guide</a><nav class="nav" aria-label="Main"><ul><li><a href="../start/">Start here</a></li><li><a href="../buy/">Buying guide</a></li><li><a href="../planner/">Planner</a></li><li><a href="../cars/">Cars</a></li><li><a href="../tracks/">Tracks</a></li><li><a href="../series/">Series</a></li><li><a href="../setups/">Setups</a></li><li><a href="../gear/">Gear</a></li></ul></nav></div></header>
+<header class="top" id="top"><div class="container top__in"><a class="brand" href="../">iRacing Guide</a><nav class="nav" aria-label="Main"><ul><li><a href="../start/">Start here</a></li><li><a href="../buy/">Buying guide</a></li><li><a href="../planner/">Planner</a></li><li><a href="../cars/">Cars</a></li><li><a href="../tracks/">Tracks</a></li><li><a href="../series/">Series</a></li><li><a href="../oval/">Oval</a></li><li><a href="../dirt/">Dirt</a></li><li><a href="../setups/">Setups</a></li><li><a href="../gear/">Gear</a></li></ul></nav></div></header>
 <main id="main">
   <section class="pagehead" data-photo="car:fer3">
     <div class="container pagehead__in">
@@ -29,11 +43,12 @@
     <span class="count" id="count" aria-live="polite"></span>
   </div></div>
   <div class="container section" style="padding-top:var(--space-lg)"><div class="grid" id="grid"></div>
-  <p class="small muted" style="margin-top:var(--space-xl);max-width:80ch">The guide covers the cars used by the series listed on the series page (class B and below). Photographs belong to iRacing.com.</p></div>
-  <dialog id="dlg" aria-label="Car details"><button class="chip dlg__x" id="x" type="button">Close</button><div id="dlgBody"></div></dialog>
+  <p class="small muted" style="margin-top:var(--space-xl);max-width:80ch">The guide covers every car a 2027 Season 1 series uses, Rookie to class A, road, oval and dirt. Older retired cars are not listed yet. Photographs belong to iRacing.com.</p></div>
+  <dialog id="dlg" aria-label="Car details"><button class="btn dlg__x" id="x" type="button" aria-label="Close"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg></button><div id="dlgBody"></div></dialog>
 </main>
 <footer class="foot" id="foot"></footer>
 <script src="../assets/data.js"></script>
+<script src="../assets/specs.js"></script>
 <script src="../assets/site.js"></script>
 <script>
 
@@ -46,7 +61,7 @@ $('#groups').innerHTML = groups.map(g => `<button class="chip" data-g="${esc(g)}
 function draw() {
   const q = state.q.toLowerCase();
   const list = cars.filter(c => (state.group === 'All' || c.group === state.group) && (state.price === 'all' || (state.price === 'free') === (c.price === 0)) && (!q || (c.name + ' ' + c.group).toLowerCase().includes(q)));
-  $('#grid').innerHTML = list.map(c => `<button class="tile" type="button" data-id="${c.id}" id="${c.id}">${photo(c)}<span class="tile__cap"><b>${esc(c.name)}</b><span>${tag(c.price)} <span class="muted">${using(c.id).length} series</span></span></span></button>`).join('');
+  $('#grid').innerHTML = list.map(c => `<button class="tile" type="button" data-id="${c.id}" id="${c.id}">${photo(c, '', false, true)}<span class="tile__cap"><b>${esc(c.name)}</b><span>${tag(c.price)} <span class="muted">${using(c.id).length ? using(c.id).length + ' series' : 'not raced this season'}</span></span></span></button>`).join('');
   $('#count').textContent = `${list.length} of ${cars.length} cars`;
   document.querySelectorAll('#groups .chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.g === state.group));
   document.querySelectorAll('[data-price]').forEach(b => b.setAttribute('aria-pressed', b.dataset.price === state.price));
@@ -54,12 +69,14 @@ function draw() {
 const dlg = $('#dlg');
 function show(id) {
   const c = CARS[id]; if (!c) return;
-  const u = using(id);
-  $('#dlgBody').innerHTML = `${photo(c, '', true)}<div class="dlg__body"><h2>${esc(c.name)}</h2>
+  const u = using(id), sp = SPECS[id] || {}, low = u.length && LIC[Math.min(...u.map(([s]) => LIC.indexOf(s.lic)))];
+  const specs = [['Class', sp.cls], ['Power', sp.hp && `${sp.hp} hp`], ['Weight', sp.kg && `${sp.kg.toLocaleString('en-US')} kg`], ['Drive', sp.drive], ['Lowest licence', low && (low === 'R' ? 'Rookie' : 'Class ' + low)]].filter(([, v]) => v);
+  $('#dlgBody').innerHTML = `${photo(c, '', true, true)}<div class="dlg__body"><h2>${esc(c.name)}</h2>
     <p class="row" style="gap:var(--space-md)"><span class="muted">${esc(c.group)}</span>${tag(c.price)}${c.price ? '<span class="muted">Full price, before bundle discounts</span>' : '<span class="muted">Comes with your membership</span>'}</p>
-    <h3>${u.length ? `Raced in ${u.length} series this season` : 'No series in this guide use it this season'}</h3>
+    ${specs.length ? `<dl class="specs">${specs.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>${sp.hp || sp.kg ? '<p class="small muted">Power and weight come from iRacing’s car pages and the community iRacing wiki, and change with Balance of Performance.</p>' : ''}` : ''}
+    <h3>${u.length ? `Raced in ${u.length} series this season` : 'Not raced in 2027 Season 1'}</h3>${u.length ? '' : '<p class="muted">No series in the official schedule uses it this season.</p>'}
     <ul class="list">${u.map(([s, i]) => `<li><span class="lic ${s.lic}">${s.lic}</span><a href="../series/#s${i}">${esc(s.name)}</a></li>`).join('')}</ul>
-    <p class="row"><a class="btn btn--primary" href="../planner/">Plan a purchase</a></p></div>`;
+    <p class="row"><a class="btn btn--primary" href="../planner/#car=${c.id}">${c.price ? 'Plan a purchase' : 'See what you can race'}</a></p></div>`;
   if (!dlg.open) dlg.showModal();
   history.replaceState(null, '', '#' + id);
 }

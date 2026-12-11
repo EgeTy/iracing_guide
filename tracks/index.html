@@ -5,15 +5,29 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>iRacing tracks: photos, prices and which series race there</title>
 <meta name="description" content="Every track in the guide with photos, price, country and the iRacing series that race there this season. Free tracks marked.">
+<link rel="canonical" href="https://egety.github.io/iracing_guide/tracks/">
+<meta name="theme-color" content="#10131a">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<meta property="og:site_name" content="iRacing Guide">
+<meta property="og:type" content="website">
+<meta property="og:title" content="iRacing tracks: photos, prices and which series race there">
+<meta property="og:description" content="Every track in the guide with photos, price, country and the iRacing series that race there this season. Free tracks marked.">
+<meta property="og:url" content="https://egety.github.io/iracing_guide/tracks/">
+<meta property="og:image" content="https://egety.github.io/iracing_guide/assets/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="iRacing Guide: start on red, finish on blue, under the five licence colours">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Teko:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Teko:wght@600;700&display=swap" rel="stylesheet">
 <script>document.documentElement.classList.add('js')</script>
-<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/base.css"><link rel="stylesheet" href="../assets/site.css">
 </head>
 <body data-root="../" data-page="tracks">
 <a class="skip" href="#main">Skip to content</a>
-<header class="top" id="top"><div class="container top__in"><a class="brand" href="../">iRacing Guide</a><nav class="nav" aria-label="Main"><ul><li><a href="../start/">Start here</a></li><li><a href="../buy/">Buying guide</a></li><li><a href="../planner/">Planner</a></li><li><a href="../cars/">Cars</a></li><li><a href="../tracks/">Tracks</a></li><li><a href="../series/">Series</a></li><li><a href="../setups/">Setups</a></li><li><a href="../gear/">Gear</a></li></ul></nav></div></header>
+<header class="top" id="top"><div class="container top__in"><a class="brand" href="../">iRacing Guide</a><nav class="nav" aria-label="Main"><ul><li><a href="../start/">Start here</a></li><li><a href="../buy/">Buying guide</a></li><li><a href="../planner/">Planner</a></li><li><a href="../cars/">Cars</a></li><li><a href="../tracks/">Tracks</a></li><li><a href="../series/">Series</a></li><li><a href="../oval/">Oval</a></li><li><a href="../dirt/">Dirt</a></li><li><a href="../setups/">Setups</a></li><li><a href="../gear/">Gear</a></li></ul></nav></div></header>
 <main id="main">
   <section class="pagehead" data-photo="track:Spa">
     <div class="container pagehead__in">
@@ -24,42 +38,54 @@
   </section>
   <div class="tools"><div class="container row">
     <input type="search" id="q" class="grow" placeholder="Search tracks or countries" aria-label="Search tracks" autocomplete="off">
+    <div class="chips" id="kinds" role="group" aria-label="Type"></div>
     <div class="chips" id="regions" role="group" aria-label="Region"></div>
     <div class="chips" role="group" aria-label="Price"><button class="chip" data-price="all" aria-pressed="true">All</button><button class="chip" data-price="free" aria-pressed="false">Free</button><button class="chip" data-price="paid" aria-pressed="false">Paid</button></div>
     <span class="count" id="count" aria-live="polite"></span>
   </div></div>
   <div class="container section" style="padding-top:var(--space-lg)"><div class="grid" id="grid"></div>
-  <p class="small muted" style="margin-top:var(--space-xl);max-width:80ch">Track prices added for 2027 are assumed to be $14.95. Photographs belong to iRacing.com.</p></div>
-  <dialog id="dlg" aria-label="Track details"><button class="chip dlg__x" id="x" type="button">Close</button><div id="dlgBody"></div></dialog>
+  <p class="small muted" style="margin-top:var(--space-xl);max-width:80ch">Most tracks cost $14.95, many dirt and oval tracks $11.95 and legacy tracks $4.95. These prices come from community sources: check the store. Photographs belong to iRacing.com.</p></div>
+  <dialog id="dlg" aria-label="Track details"><button class="btn dlg__x" id="x" type="button" aria-label="Close"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg></button><div id="dlgBody"></div></dialog>
 </main>
 <footer class="foot" id="foot"></footer>
 <script src="../assets/data.js"></script>
+<script src="../assets/trackphotos.js"></script>
+<script src="../assets/specs.js"></script>
 <script src="../assets/site.js"></script>
 <script>
 
 const $ = s => document.querySelector(s);
 const tracks = TRACKS.filter(t => t.id !== NCOMBINED).concat(TRACKS[NCOMBINED]).sort((a, b) => a.name.localeCompare(b.name));
 const racing = id => RAW.map((s, i) => [s, i]).filter(([s]) => s.weeks.includes(id));
-const state = { q: '', region: 'All', price: 'all' };
+const state = { q: '', region: 'All', price: 'all', kind: 'all' };
+// a track counts under every type a series races it in: Daytona is an oval, and a road course for the GT series
+const KINDS = [['all', 'All types'], ['road', 'Road'], ['oval', 'Oval'], ['dirt oval', 'Dirt oval'], ['dirt road', 'Dirt road']];
+const CAT_KIND = { s: 'road', f: 'road', o: 'oval', do: 'dirt oval', dr: 'dirt road' };
+tracks.forEach(t => { t.kinds = new Set([t.kind, ...racing(t.id).map(([s]) => CAT_KIND[s.cat])].filter(Boolean)); });
+$('#kinds').innerHTML = KINDS.map(([k, n]) => `<button class="chip" data-k="${k}" aria-pressed="${k === 'all'}">${n}</button>`).join('');
 const regions = ['All', 'Europe', 'North America', 'Asia', 'Oceania', 'South America'];
 $('#regions').innerHTML = regions.map(g => `<button class="chip" data-r="${g}" aria-pressed="${g === 'All'}">${g}</button>`).join('');
 function draw() {
   const q = state.q.toLowerCase();
-  const list = tracks.filter(t => (state.region === 'All' || t.region === state.region) && (state.price === 'all' || (state.price === 'free') === (t.price === 0)) && (!q || (t.name + ' ' + t.country).toLowerCase().includes(q)));
-  $('#grid').innerHTML = list.map(t => `<button class="tile" type="button" data-id="${t.id}" id="t${t.id}">${photo(t, '', true)}<span class="tile__cap"><b>${esc(t.name)}</b><span>${tag(t.price)} <span class="muted">${esc(t.country)}</span></span></span></button>`).join('');
+  const list = tracks.filter(t => (state.region === 'All' || t.region === state.region) && (state.kind === 'all' || t.kinds.has(state.kind)) && (state.price === 'all' || (state.price === 'free') === (t.price === 0)) && (!q || (t.name + ' ' + t.country).toLowerCase().includes(q)));
+  $('#grid').innerHTML = list.map(t => `<button class="tile tile--below" type="button" data-id="${t.id}" id="t${t.id}">${t.pic ? photo({ name: t.name, img: t.img, big: t.pic }, '', true, true) : photo(t, '', false, true)}<span class="tile__cap"><b>${esc(t.name)}</b><span>${tag(t.price)} <span class="muted">${esc(t.country)}</span></span></span></button>`).join('');
   $('#count').textContent = `${list.length} of ${tracks.length} tracks`;
   document.querySelectorAll('[data-r]').forEach(b => b.setAttribute('aria-pressed', b.dataset.r === state.region));
+  document.querySelectorAll('[data-k]').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === state.kind));
   document.querySelectorAll('[data-price]').forEach(b => b.setAttribute('aria-pressed', b.dataset.price === state.price));
 }
 const dlg = $('#dlg');
 function show(id) {
   const t = TRACKS[id]; if (!t) return;
   const u = racing(id);
-  $('#dlgBody').innerHTML = `${photo(t, '', true)}<div class="dlg__body"><h2>${esc(t.name)}</h2>
+  const pics = t.pics || [], f = TRACK_FACTS[t.name] || {};
+  const facts = [['Type', f.type && f.type[0].toUpperCase() + f.type.slice(1)], ['Longest layout', f.km && `${f.km} km`], ['Corners', f.corners && `${f.corners}`], ['Layouts', f.layouts]].filter(([, v]) => v);
+  $('#dlgBody').innerHTML = `${pics.length ? photo({ name: t.name, img: t.img, big: pics[0] }, '', true, true) : photo(t, '', true, true)}${pics.length > 1 ? `<div class="gallery">${pics.slice(1).map(u => photo({ name: t.name, img: t.img, big: u }, '', true, true)).join('')}</div>` : ''}<div class="dlg__body"><h2>${esc(t.name)}</h2>
     <p class="row" style="gap:var(--space-md)"><span class="muted">${esc(t.country)}, ${esc(t.region)}</span>${tag(t.price)}${t.price ? '<span class="muted">Full price, before bundle discounts</span>' : '<span class="muted">Comes with your membership</span>'}</p>
+    ${facts.length ? `<dl class="specs">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl><p class="small muted">From the community iRacing wiki, read 10 December 2026. Corners vary by layout.</p>` : ''}
     <h3>${u.length ? `Raced in ${u.length} series this season` : 'No series in this guide race here this season'}</h3>
     <ul class="list">${u.map(([s, i]) => { const w = s.weeks.flatMap((x, n) => x === id ? [n + 1] : []); return `<li><span class="lic ${s.lic}">${s.lic}</span><span><a href="../series/#s${i}">${esc(s.name)}</a> <span class="muted">${w.length === 12 ? 'every week' : 'week ' + w.join(', ')}</span></span></li>`; }).join('')}</ul>
-    <p class="row"><a class="btn btn--primary" href="../planner/">Plan a purchase</a></p></div>`;
+    <p class="row"><a class="btn btn--primary" href="../planner/#track=${id}">${t.price ? 'Plan a purchase' : 'See what races here'}</a></p></div>`;
   if (!dlg.open) dlg.showModal();
   history.replaceState(null, '', '#t' + id);
 }
@@ -69,8 +95,8 @@ dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
 dlg.addEventListener('close', () => history.replaceState(null, '', location.pathname));
 $('#q').addEventListener('input', e => { state.q = e.target.value; draw(); });
 document.addEventListener('click', e => {
-  const g = e.target.closest('[data-r]'), p = e.target.closest('[data-price]');
-  if (g) { state.region = g.dataset.r; draw(); } else if (p) { state.price = p.dataset.price; draw(); }
+  const g = e.target.closest('[data-r]'), p = e.target.closest('[data-price]'), k = e.target.closest('[data-k]');
+  if (k) { state.kind = k.dataset.k; draw(); } else if (g) { state.region = g.dataset.r; draw(); } else if (p) { state.price = p.dataset.price; draw(); }
 });
 draw();
 const open = () => { const m = /^t(\d+)$/.exec(GUIDE.hash()); if (m) show(+m[1]); };

@@ -5,15 +5,29 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>iRacing setups: fixed vs open, fixing handling, tyre temperatures</title>
 <meta name="description" content="What an iRacing setup is, which series are fixed or open, how to load one, and a symptom checker for understeer, oversteer and tyre problems.">
+<link rel="canonical" href="https://egety.github.io/iracing_guide/setups/">
+<meta name="theme-color" content="#10131a">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<meta property="og:site_name" content="iRacing Guide">
+<meta property="og:type" content="website">
+<meta property="og:title" content="iRacing setups: fixed vs open, fixing handling, tyre temperatures">
+<meta property="og:description" content="What an iRacing setup is, which series are fixed or open, how to load one, and a symptom checker for understeer, oversteer and tyre problems.">
+<meta property="og:url" content="https://egety.github.io/iracing_guide/setups/">
+<meta property="og:image" content="https://egety.github.io/iracing_guide/assets/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="iRacing Guide: start on red, finish on blue, under the five licence colours">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Teko:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Teko:wght@600;700&display=swap" rel="stylesheet">
 <script>document.documentElement.classList.add('js')</script>
-<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/base.css"><link rel="stylesheet" href="../assets/site.css">
 </head>
 <body data-root="../" data-page="setups">
 <a class="skip" href="#main">Skip to content</a>
-<header class="top" id="top"><div class="container top__in"><a class="brand" href="../">iRacing Guide</a><nav class="nav" aria-label="Main"><ul><li><a href="../start/">Start here</a></li><li><a href="../buy/">Buying guide</a></li><li><a href="../planner/">Planner</a></li><li><a href="../cars/">Cars</a></li><li><a href="../tracks/">Tracks</a></li><li><a href="../series/">Series</a></li><li><a href="../setups/">Setups</a></li><li><a href="../gear/">Gear</a></li></ul></nav></div></header>
+<header class="top" id="top"><div class="container top__in"><a class="brand" href="../">iRacing Guide</a><nav class="nav" aria-label="Main"><ul><li><a href="../start/">Start here</a></li><li><a href="../buy/">Buying guide</a></li><li><a href="../planner/">Planner</a></li><li><a href="../cars/">Cars</a></li><li><a href="../tracks/">Tracks</a></li><li><a href="../series/">Series</a></li><li><a href="../oval/">Oval</a></li><li><a href="../dirt/">Dirt</a></li><li><a href="../setups/">Setups</a></li><li><a href="../gear/">Gear</a></li></ul></nav></div></header>
 <main id="main">
   <section class="pagehead" data-photo="car:bmw3">
     <div class="container pagehead__in">
@@ -22,26 +36,27 @@
       <i class="stripe stripe--s" aria-hidden="true"></i>
     </div>
   </section>
-  <section class="section"><div class="container">
+  <section class="section" id="fixed"><div class="container">
     <div class="sechead" data-reveal><h2>Fixed or open.</h2><i class="stripe stripe--s" aria-hidden="true"></i><p class="lead">The series decides whether you may tune the car at all.</p></div>
     <div class="cols" data-reveal>
       <div class="callout"><b>Fixed setup</b><p>Everyone drives the same baseline setup and custom setups are not allowed. The best place to learn a car, because the only difference is you.</p></div>
-      <div class="callout" style="--c:var(--lic-a)"><b>Open setup</b><p>Any setup is allowed. Tune it yourself, load one a coach shared, or start from iRacing’s own. Open series tend to be more competitive, because many drivers use tuned setups.</p></div>
+      <div class="callout"><b>Open setup</b><p>Any setup is allowed. Tune it yourself, load one a coach shared, or start from iRacing’s own. Open series tend to be more competitive, because many drivers use tuned setups.</p></div>
     </div>
     <div class="facts" id="split" style="margin-top:var(--space-sm)" data-reveal></div>
   </div></section>
 
-  <section class="section band"><div class="container">
+  <section class="section band" id="diagnose"><div class="container">
     <div class="sechead" data-reveal><h2>Car fighting you?</h2><i class="stripe stripe--s" aria-hidden="true"></i><p class="lead">Say what it does. Get the changes to try, in order.</p></div>
     <div class="diag" data-reveal><div class="chips" id="chips" role="group" aria-label="What is the car doing"></div><div class="diag__out" id="fixOut" aria-live="polite"></div></div>
   </div></section>
 
-  <section class="section"><div class="container">
+  <section class="section" id="tyres"><div class="container">
     <div class="sechead" data-reveal><h2>Read your tyres.</h2><i class="stripe stripe--s" aria-hidden="true"></i><p class="lead">Enter the inside, middle and outside temperature of one tyre after a hot run.</p></div>
     <div class="diag" data-reveal>
-      <div class="stack"><div class="chips" role="group" aria-label="Temperature unit"><button class="chip" type="button" data-unit="C" aria-pressed="true">°C</button><button class="chip" type="button" data-unit="F" aria-pressed="false">°F</button></div><div class="temps"><label>Inside<input type="number" id="ti" inputmode="decimal" placeholder="85"></label><label>Middle<input type="number" id="tm" inputmode="decimal" placeholder="80"></label><label>Outside<input type="number" id="to" inputmode="decimal" placeholder="75"></label></div>
-        <p class="small muted">Pick °C or °F. Read the tyre black box in the sim or your telemetry after several laps, not on the first.</p></div>
-      <div class="diag__out" id="tyreOut" aria-live="polite"><p class="muted">Fill in the three numbers. Example: 85, 80, 75 °C reads as pressure and camber about right.</p></div>
+      <div class="stack"><div class="chips" role="group" aria-label="Temperature unit"><button class="chip" type="button" data-unit="C" aria-pressed="true">°C</button><button class="chip" type="button" data-unit="F" aria-pressed="false">°F</button></div><div class="temps"><label>Inside<input type="number" id="ti" inputmode="decimal" placeholder="83"></label><label>Middle<input type="number" id="tm" inputmode="decimal" placeholder="80"></label><label>Outside<input type="number" id="to" inputmode="decimal" placeholder="77"></label></div>
+        <p class="small muted">Pick °C or °F. Read the tyre black box in the sim or your telemetry after several laps, not on the first.</p>
+        <p class="small muted">The camber band is a starting point. iRacing’s tyre article suggests the inside a little hotter than the outside, a 10 to 15 degree difference with wear close to even across the tyre, and says the best camber is the one that gives the fastest laps. It is written for stock cars on ovals and does not give a unit, so treat 5 to 8 °C as a rough guide. <a href="https://www.iracing.com/commodores-garage-12-tire-data/" rel="noopener">The article</a>.</p></div>
+      <div class="diag__out" id="tyreOut" aria-live="polite"><p class="muted">Fill in the three numbers. Example: 83, 80, 77 °C reads as pressure and camber about right.</p></div>
     </div>
   </div></section>
 
@@ -57,7 +72,7 @@
     </ol>
   </div></section>
 
-  <section class="section"><div class="container">
+  <section class="section" id="sources"><div class="container">
     <div class="sechead" data-reveal><h2>Load and find setups.</h2><i class="stripe stripe--s" aria-hidden="true"></i></div>
     <div class="cols" data-reveal>
       <div class="stack"><h3>Load one in iRacing</h3><ol class="notes">
@@ -81,9 +96,9 @@ const only = k => SERIES.filter(s => s.setup === k).length;
 $('#split').innerHTML = [['Fixed series', only('F'), 'var(--lic-b)'], ['Open series', only('O'), 'var(--lic-a)'], ['Both versions', only('OF'), 'var(--lic-c)']]
   .map(([n, v, c]) => `<div class="fact" style="--c:${c}"><span class="fig">${v}</span><span>${n} among this season’s ${SERIES.length} series</span></div>`).join('');
 // tyre temperatures: the middle against the edges tells pressure, inside against outside tells camber.
-// Fixed bands in °C: pressure off when |middle - mean(edges)| > 3; camber fine when inside - outside is 3 to 10.
+// Fixed bands in °C: pressure off when |middle - mean(edges)| > 3; camber fine when inside - outside is 5 to 8 (10 to 15 °F, iRacing's tyre article).
 let unit = 'C';
-const EX = [85, 80, 75], toF = c => c * 9 / 5 + 32, toC = f => (f - 32) * 5 / 9;
+const EX = [83, 80, 77], toF = c => c * 9 / 5 + 32, toC = f => (f - 32) * 5 / 9;
 const band = c => unit === 'F' ? `${Math.round(c * 9 / 5)} °F` : `${c} °C`;
 function tyres() {
   const raw = ['#ti', '#tm', '#to'].map(s => $(s).value.trim()), out = $('#tyreOut'), ex = raw.every(v => v === '');
@@ -93,9 +108,9 @@ function tyres() {
   if (d > 3) notes.push(['Pressure', `The middle is more than ${band(3)} hotter than the edges: over-inflated. Lower the pressure a little.`]);
   else if (d < -3) notes.push(['Pressure', `The edges are more than ${band(3)} hotter than the middle: under-inflated. Raise the pressure a little.`]);
   else notes.push(['Pressure', `Middle and edges are within ${band(3)}. Pressure looks about right.`]);
-  if (cam > 10) notes.push(['Camber', `The inside is more than ${band(10)} hotter than the outside: too much negative camber. Reduce it.`]);
-  else if (cam < 3) notes.push(['Camber', o > i ? 'The outside is hotter than the inside: not enough negative camber. Add some.' : `The inside is less than ${band(3)} hotter than the outside: not enough negative camber. Add a little.`]);
-  else notes.push(['Camber', `The inside is ${band(3)} to ${band(10)} hotter than the outside. Camber looks fine.`]);
+  if (cam > 8) notes.push(['Camber', `The inside is more than ${band(8)} hotter than the outside: too much negative camber. Reduce it.`]);
+  else if (cam < 5) notes.push(['Camber', o > i ? 'The outside is hotter than the inside: not enough negative camber. Add some.' : `The inside is less than ${band(5)} hotter than the outside: not enough negative camber. Add a little.`]);
+  else notes.push(['Camber', `The inside is ${band(5)} to ${band(8)} hotter than the outside. Camber looks fine as a starting point.`]);
   const shown = EX.map(c => Math.round(unit === 'F' ? toF(c) : c)).join(', ');
   out.innerHTML = `<h3>${ex ? `Example: ${shown} °${unit}` : 'What it says'}</h3><ul class="fixes">${notes.map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join('')}</ul><p class="small muted">${ex ? 'Type your own three numbers to read your tyre. ' : ''}Change one thing, then read again after a fresh run. Front and rear tyres are separate problems.</p>`;
 }

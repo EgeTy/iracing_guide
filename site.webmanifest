@@ -1,0 +1,14 @@
+{
+  "name": "iRacing Guide",
+  "short_name": "iRacing Guide",
+  "description": "A free, unofficial guide to starting, buying and setting up in iRacing.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#10131a",
+  "theme_color": "#10131a",
+  "icons": [
+    { "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "assets/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}

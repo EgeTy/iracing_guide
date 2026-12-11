@@ -5,15 +5,29 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Start here: how iRacing works, from signup to your first race</title>
 <meta name="description" content="A plain guide to starting iRacing: system requirements, membership, test drives, your first race, Safety Rating, iRating and licence promotion.">
+<link rel="canonical" href="https://egety.github.io/iracing_guide/start/">
+<meta name="theme-color" content="#10131a">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<meta property="og:site_name" content="iRacing Guide">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Start here: how iRacing works, from signup to your first race">
+<meta property="og:description" content="A plain guide to starting iRacing: system requirements, membership, test drives, your first race, Safety Rating, iRating and licence promotion.">
+<meta property="og:url" content="https://egety.github.io/iracing_guide/start/">
+<meta property="og:image" content="https://egety.github.io/iracing_guide/assets/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="iRacing Guide: start on red, finish on blue, under the five licence colours">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Teko:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Teko:wght@600;700&display=swap" rel="stylesheet">
 <script>document.documentElement.classList.add('js')</script>
-<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/base.css"><link rel="stylesheet" href="../assets/site.css">
 </head>
 <body data-root="../" data-page="start">
 <a class="skip" href="#main">Skip to content</a>
-<header class="top" id="top"><div class="container top__in"><a class="brand" href="../">iRacing Guide</a><nav class="nav" aria-label="Main"><ul><li><a href="../start/">Start here</a></li><li><a href="../buy/">Buying guide</a></li><li><a href="../planner/">Planner</a></li><li><a href="../cars/">Cars</a></li><li><a href="../tracks/">Tracks</a></li><li><a href="../series/">Series</a></li><li><a href="../setups/">Setups</a></li><li><a href="../gear/">Gear</a></li></ul></nav></div></header>
+<header class="top" id="top"><div class="container top__in"><a class="brand" href="../">iRacing Guide</a><nav class="nav" aria-label="Main"><ul><li><a href="../start/">Start here</a></li><li><a href="../buy/">Buying guide</a></li><li><a href="../planner/">Planner</a></li><li><a href="../cars/">Cars</a></li><li><a href="../tracks/">Tracks</a></li><li><a href="../series/">Series</a></li><li><a href="../oval/">Oval</a></li><li><a href="../dirt/">Dirt</a></li><li><a href="../setups/">Setups</a></li><li><a href="../gear/">Gear</a></li></ul></nav></div></header>
 <main id="main">
   <section class="pagehead" data-photo="car:mx5">
     <div class="container pagehead__in">
@@ -22,7 +36,7 @@
       <i class="stripe stripe--s" aria-hidden="true"></i>
     </div>
   </section>
-  <section class="section"><div class="container">
+  <section class="section" id="steps"><div class="container">
     <h2 class="visually-hidden">Six steps</h2>
     <ol class="steps" data-reveal>
       <li><div><h3>Check your PC</h3><p>iRacing runs on Windows 11. Mac, Linux and virtual machines are not supported. You need 4 CPU cores, a gaming graphics card with 6 GB of video memory, 16 GB of RAM and 40 GB of disk, or 225 GB for every car and track. A gamepad works, but iRacing recommends a force-feedback wheel and pedals.</p><p style="margin-top:var(--space-sm)"><a href="../gear/">The gear guide</a> has the full table.</p></div></li>
@@ -34,16 +48,31 @@
     </ol>
   </div></section>
 
-  <section class="section band"><div class="container">
+  <section class="section band" id="career"><div class="container">
+    <div class="sechead" data-reveal><h2>Career Mode.</h2><i class="stripe stripe--s" aria-hidden="true"></i><p class="lead">New in 2027 Season 1. It is free, and it gives you the cars and tracks of the path you choose.</p></div>
+    <div class="cols" data-reveal>
+      <div class="callout"><b>What iRacing says</b><p>Career Mode is new this season. You pick a path, and you can use the cars and tracks that belong to it. It is not a series, so you will not find it on the series page.</p></div>
+      <div class="callout warn-box"><b>What this guide does not cover</b><p>This guide has only that summary, so it does not list the paths or what each one gives you. Read iRacing’s page before you buy a car or track a path may give you.</p></div>
+    </div>
+    <p style="margin-top:var(--space-xl)" class="row"><a class="btn btn--primary" href="https://www.iracing.com/career-mode/" rel="noopener">iRacing’s Career Mode page</a></p>
+  </div></section>
+
+  <section class="section" id="first-car"><div class="container">
+    <div class="sechead" data-reveal><h2>Your first car.</h2><i class="stripe stripe--s" aria-hidden="true"></i><p class="lead">For each kind of racing, a free car and the rookie series that uses it.</p></div>
+    <div class="scroll" data-reveal><table id="first"><tr><th>Racing</th><th>Free car</th><th>Rookie series</th><th></th></tr></table></div>
+    <p class="small muted" style="margin-top:var(--space-md);max-width:80ch">Each kind of racing has its own licence class and Safety Rating, so you start every one at Rookie. Series with fewer than 4 race weeks are not counted.</p>
+  </div></section>
+
+  <section class="section band" id="ratings"><div class="container">
     <div class="sechead" data-reveal><h2>The numbers that move you up.</h2><i class="stripe stripe--s" aria-hidden="true"></i><p class="lead">Safety Rating and the season calendar decide almost everything in your first months.</p></div>
     <div class="facts" data-reveal>
-      <div class="fact" style="--c:var(--lic-r)"><span class="fig">2.50</span><span>The Safety Rating every new driver starts with</span></div>
-      <div class="fact" style="--c:var(--lic-d)"><span class="fig">3.00</span><span>Needed at the end of a season to be promoted</span></div>
-      <div class="fact" style="--c:var(--lic-b)"><span class="fig">4.00</span><span>Fast track: promoted straight away, mid-season</span></div>
-      <div class="fact" style="--c:var(--lic-a)"><span class="fig">8 of 12</span><span>Race weeks that count towards the championship</span></div>
+      <div class="fact"><span class="fig">2.50</span><span>The Safety Rating every new driver starts with</span></div>
+      <div class="fact"><span class="fig">3.00</span><span>Needed at the end of a season to be promoted</span></div>
+      <div class="fact"><span class="fig">4.00</span><span>Fast track: promoted straight away, mid-season</span></div>
+      <div class="fact"><span class="fig">8 of 12</span><span>Race weeks that count towards the championship</span></div>
     </div>
     <div class="cols" style="margin-top:var(--space-2xl)">
-      <div class="stack"><h3>What costs you Safety Rating</h3>
+      <div class="stack" id="incidents"><h3>What costs you Safety Rating</h3>
         <p class="muted">Incident points on a paved track. Only the most serious of several at once counts.</p>
         <div class="scroll"><table><tr><th>What happened</th><th class="num">Points</th></tr>
           <tr><td>Light contact with another driver</td><td class="num">0x</td></tr>
@@ -54,17 +83,67 @@
         <p class="small muted">Incidents count until everyone has crossed the line after the chequered flag.</p></div>
       <div class="stack"><h3>Two ratings, two jobs</h3>
         <div class="callout"><b>Safety Rating</b><p>How cleanly you race, from 0.00 to 4.99, kept separately for each licence class. It decides promotion and demotion.</p></div>
-        <div class="callout" style="--c:var(--lic-a)"><b>iRating</b><p>How fast you race against the field. It is hidden in Rookie class, appears when you reach D, and only official ranked races change it. It decides your split.</p></div>
+        <div class="callout"><b>iRating</b><p>How fast you race against the field. It is hidden in Rookie class, appears when you reach D, and only official ranked races change it. It decides your split.</p></div>
         <div class="callout warn-box"><b>Demotion</b><p>Below 2.00 at season end sends you down a class, and below 1.00 at any time does it at once. Rookie and D drivers are never demoted.</p></div></div>
+    </div>
+    <div class="stack" id="rules" style="margin-top:var(--space-2xl)"><h3>Promotion and demotion, class by class</h3>
+      <div class="scroll" data-reveal><table><tr><th>Class</th><th>Promoted when</th><th>Demoted when</th></tr>
+        <tr><td style="white-space:nowrap"><span class="lic R">R</span>Rookie</td><td>2 ranked races or 4 time trials in the category, then Safety Rating 3.00 at any time</td><td>Never</td></tr>
+        <tr><td style="white-space:nowrap"><span class="lic D">D</span>D</td><td>4 ranked races or 4 time trials in the category, then 3.00 at the end of the season, or 4.00 at any time</td><td>Never</td></tr>
+        <tr><td style="white-space:nowrap"><span class="lic C">C</span>C</td><td>The same as D, to class B</td><td>Below 2.00 at the end of the season, or below 1.00 at any time</td></tr>
+        <tr><td style="white-space:nowrap"><span class="lic B">B</span>B</td><td>The same as D, to class A</td><td>The same as C</td></tr>
+        <tr><td style="white-space:nowrap"><span class="lic A">A</span>A</td><td>Not covered here: see the Sporting Code</td><td>The same as C</td></tr></table></div>
+      <p class="small muted">Sporting Code V.2026.12.08, sections 3.8 to 3.10. The race count is the minimum participation (MPR), and it resets when you are promoted.</p></div>
+    <div class="cols" style="margin-top:var(--space-2xl)">
+      <div class="stack"><h3>How a season is scored</h3>
+        <p>In each series your championship counts your best 8 race weeks out of 12; the other 4 are drops (section 5.6.1.3). A stronger field is worth more points to everyone in it.</p>
+        <p>At the start of each season drivers in a ranked series are placed by iRating in 10 divisions, and rookies have an 11th (section 5.4). You race everyone, and the standings compare you with your division.</p></div>
+      <div class="stack"><h3>How iRating works</h3>
+        <p>iRating moves only in official ranked races, and it decides your split. It is hidden in Rookie class (section 4.1.5).</p>
+        <p>iRacing publishes no starting iRating, and community sources disagree (1,250 and 1,350 are both quoted), so this guide gives no number.</p></div>
     </div>
   </div></section>
 
-  <section class="section"><div class="container">
-    <div class="sechead" data-reveal><h2>Rookie series this season.</h2><i class="stripe stripe--s" aria-hidden="true"></i><p class="lead">How many weeks fall on tracks that cost nothing.</p></div>
-    <div class="scroll" data-reveal><table id="rookie"><tr><th>Series</th><th>Car</th><th class="num">Weeks on free tracks</th></tr></table></div>
+  <section class="section" id="schedule"><div class="container">
+    <div class="sechead" data-reveal><h2>How to read the schedule.</h2><i class="stripe stripe--s" aria-hidden="true"></i><p class="lead">Every series in iRacing’s schedule lists the same few numbers.</p></div>
+    <div class="scroll" data-reveal><table><tr><th>It says</th><th>It means</th></tr>
+      <tr><td>Races every</td><td>How often a race starts, for example every 30 minutes or every 2 hours. Choose a series that races when you are free. The series page shows it for each series.</td></tr>
+      <tr><td>Race length</td><td>Laps or minutes. Dirt and rallycross series race in heats, written here as “Heat 8 laps, consolation 10, feature 30”.</td></tr>
+      <tr><td>Min entries for official</td><td>The fewest drivers that make a race official. With fewer it runs but does not count for iRating or MPR.</td></tr>
+      <tr><td>Split at</td><td>The field size at which iRacing starts to divide the drivers who registered into more than one race.</td></tr>
+      <tr><td>Drops</td><td>The weeks that do not count for your championship. 4 drops means your best 8 of 12 weeks count.</td></tr>
+      <tr><td>Incident limits</td><td>Each series sets its own: for example the rookie oval series disqualify you at 17 incidents, and Draft Master adds a penalty every 17 incidents and a disqualification at 25.</td></tr>
+      <tr><td>Fixed in the title</td><td>The series uses a fixed setup. Many series run an open and a Fixed version of the same races.</td></tr>
+      <tr><td>Race week</td><td>Weeks start on Tuesday, and week 1 starts on 15 December 2026. The two Winter NASCAR series are titled 2026 Season and keep their own dates.</td></tr></table></div>
+    <p class="muted" style="margin-top:var(--space-lg);max-width:80ch">Example: the Mini Stock Rookie Series is official from 6 entries, splits at 14, has 4 drops and disqualifies at 17 incidents.</p>
+    <p class="small muted" style="margin-top:var(--space-sm);max-width:80ch">From iRacing’s 2027 Season 1 schedule (PDF, read 11 December 2026) and Sporting Code section 5.6.1.3. <a href="../series/">The series page</a> shows each series’ frequency and length.</p>
   </div></section>
 
-  <section class="section band"><div class="container">
+
+  <section class="section band" id="rookie-series"><div class="container">
+    <div class="sechead" data-reveal><h2>Rookie series this season.</h2><i class="stripe stripe--s" aria-hidden="true"></i><p class="lead">Free cars, free tracks, and the few that are not.</p></div>
+    <div class="scroll" data-reveal><table id="rookie"></table></div>
+    <p class="small muted" id="rookieNote" style="margin-top:var(--space-lg)" hidden></p>
+  </div></section>
+
+  <section class="section" id="more"><div class="container">
+    <div class="sechead" data-reveal><h2>Other ways to race.</h2><i class="stripe stripe--s" aria-hidden="true"></i></div>
+    <div class="cols" data-reveal>
+      <div class="stack">
+        <div class="callout"><b>Hosted sessions and leagues</b><p>Anyone can host a private session or run a league. Hosting costs $0.50 an hour, and only the host pays. The results are unofficial (Sporting Code section 11.1.1).</p></div>
+        <div class="callout"><b>Team and endurance racing</b><p>A team shares one car and swaps drivers, and iRacing has a fair-share rule for the drivers. The setup is explained in the article “Team Driving” on <a href="https://support.iracing.com/" rel="noopener">iRacing’s support site</a>.</p></div></div>
+      <div class="stack">
+        <div class="callout"><b>AI racing</b><p>Adaptive AI V2 is new in 2027 Season 1. AI races never touch your ratings, so they are a safe way to practise racing around other cars. <a href="https://support.iracing.com/support/solutions/articles/31000153530" rel="noopener">iRacing’s article</a>.</p></div></div>
+    </div>
+  </div></section>
+
+  <section class="section band" id="events"><div class="container">
+    <div class="sechead" data-reveal><h2>Special events.</h2><i class="stripe stripe--s" aria-hidden="true"></i><p class="lead">The 2027 calendar is not published yet.</p></div>
+    <div class="callout" data-reveal><b>What is known</b><p>On 10 December 2026 iRacing had not published its 2027 special events calendar. Season 1 includes “THE Production Car Challenge @VIR”, and its date is not confirmed. For comparison, the 2026 Daytona 24 ran 16 to 18 January and the Bathurst 12 Hour ran 20 to 22 February.</p></div>
+    <p style="margin-top:var(--space-xl)" class="row"><a class="btn btn--primary" href="https://www.iracing.com/specialevents/" rel="noopener">iRacing’s special events page</a></p>
+  </div></section>
+
+  <section class="section" id="glossary"><div class="container">
     <div class="sechead" data-reveal><h2>Words you will meet.</h2><i class="stripe stripe--s" aria-hidden="true"></i></div>
     <div class="cols" data-reveal><div>
       <details><summary>MPR</summary><p>Minimum participation requirement: the ranked races or time trials you must complete before a promotion. It resets to zero when you are promoted.</p></details>
@@ -79,7 +158,7 @@
       <details><summary>Licence stripe</summary><p>Rookie is red, D orange, C yellow, B green, A blue and Pro black. The stripe appears on your car, helmet and licence.</p></details></div></div>
   </div></section>
 
-  <section class="section"><div class="container">
+  <section class="section band" id="first-week"><div class="container">
     <div class="sechead" data-reveal><h2>Your first week.</h2><i class="stripe stripe--s" aria-hidden="true"></i><p class="lead">Tick them off. Your ticks are saved in this browser.</p></div>
     <div class="stack" id="todo" style="max-width:760px" data-reveal></div>
     <p style="margin-top:var(--space-xl)" class="row"><a class="btn btn--primary" href="../buy/">What to buy first</a><a class="btn" href="../planner/">Open the planner</a></p>
@@ -92,12 +171,25 @@
 <script>
 
 const $ = s => document.querySelector(s);
-// rookie series from this season’s data
-$('#rookie').insertAdjacentHTML('beforeend', SERIES.filter(s => s.lic === 'R').map(s => {
-  const w = s.weeks.filter(t => t != null), free = w.filter(t => TRACKS[t].price === 0).length;
-  const c = CARS[s.cars.find(c => !CARS[c].price) || s.cars[0]];
-  return `<tr><td><span class="lic R">R</span>${esc(s.name)}</td><td>${photo(c, 'mini')}${esc(c.name)} ${tag(c.price)}</td><td class="num">${free} of ${w.length}</td></tr>`;
+// rookie series from this season’s data. Series that race every week on free tracks share one table; the few that do not get the week count.
+const rookie = SERIES.filter(s => s.lic === 'R').map(s => {
+  const w = s.weeks.filter(t => t != null), free = w.filter(t => TRACKS[t].price === 0).length, c = CARS[s.cars.find(c => !CARS[c].price) || s.cars[0]];
+  return { s, c, free, n: w.length };
+});
+const row = ({ s, c }, extra = '') => `<tr><td><span class="lic R">R</span>${esc(s.name)}</td><td>${photo(c, 'mini', false, true)}${esc(c.name)} ${tag(c.price)}</td>${extra}</tr>`;
+$('#rookie').innerHTML = '<thead><tr><th scope="col">Series</th><th scope="col">Car</th></tr></thead><tbody>' + rookie.filter(r => r.free === r.n).map(r => row(r)).join('') + '</tbody>';
+const part = rookie.filter(r => r.free < r.n);
+$('#rookieNote').innerHTML = `Every week of these ${rookie.length - part.length} series races on a track that costs nothing.` + (part.length ? ` ${part.length} more do not:` : '');
+$('#rookieNote').hidden = false;
+if (part.length) $('#rookieNote').insertAdjacentHTML('afterend', `<div class="scroll"><table><thead><tr><th scope="col">Series</th><th scope="col">Car</th><th scope="col" class="num">Weeks on free tracks</th></tr></thead><tbody>${part.map(r => row(r, `<td class="num">${r.free} of ${r.n}</td>`)).join('')}</tbody></table></div>`);
+// your first car: for each kind of racing the free car and the rookie series that use it
+const FIRST = [['s', 'Sports Car', '../buy/#free', 'Free cars'], ['f', 'Formula', '../buy/#free', 'Free cars'], ['o', 'Oval', '../oval/', 'Oval guide'], ['do', 'Dirt oval', '../dirt/', 'Dirt guide'], ['dr', 'Dirt road and rallycross', '../dirt/', 'Dirt guide']];
+$('#first').insertAdjacentHTML('beforeend', FIRST.map(([cat, name, href, label]) => {
+  const rs = SERIES.filter(s => s.cat === cat && s.lic === 'R'), ids = [...new Set(rs.flatMap(s => s.cars))].filter(c => !CARS[c].price);
+  return `<tr><td>${name}</td><td>${photo(CARS[ids[0]], 'mini', false, true)}${ids.map(c => esc(CARS[c].name)).join(', ')} ${tag(0)}</td><td>${rs.map(s => esc(s.name)).join('<br>')}</td><td><a href="${href}">${label}</a></td></tr>`;
 }).join(''));
+$('#first').createTHead().append($('#first').rows[0]);
+document.querySelectorAll('thead th').forEach(th => th.scope = 'col');
 // first-week checklist
 const TODO = ['Install iRacing and check it against the system requirements', 'Look at auto-renew in your account', 'Map your controls and force feedback in a Test Drive', 'Find the F1 lap timing box and the Tab delta in the sim', 'Run a time trial with clean laps', 'Ghost race in a live session once', 'Register for your first ranked race', 'Find your promotion progress on your Profile page, under Licenses'];
 let done = [];

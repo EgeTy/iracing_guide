@@ -93,7 +93,70 @@ Milwaukee Mile|0|2026/09/milwaukeemile-feature-350x197.jpg
 Gateway|0|2020/08/worldwidetechnologyraceway-feature-350x197.jpg|11.95
 Phoenix|0|2025/09/phoenix-feature-350x197.jpg
 iRacing Superspeedway|0|2020/12/track-feature-350x197.png
-Silverstone 2008 (legacy)|0|2020/05/legacy_SilverstoneCircuit_2008-350x197.jpg|4.95`.split('\n').map((l,id)=>{const [name,free,img,p]=l.split('|');return{id,name,price:free==='1'?0:(+p||14.95),img:pic(img),big:pic(img.replace('-350x197',''))}});
+Silverstone 2008 (legacy)|0|2020/05/legacy_SilverstoneCircuit_2008-350x197.jpg|4.95
+Winchester|0|2026/12/winchester-feature-350x197.jpg|11.95
+Huset's|0|2024/12/husets-feature-350x197.jpg|11.95
+Oswego|0|2024/05/oswego-feature-350x197.jpg|11.95
+Millbridge|0|2024/03/millbridgespeedway-feature-350x197.jpg|11.95
+Slinger|0|2023/11/SlingerSpeedway-feature-350x197.jpg|11.95
+Kern|0|2024/07/Kern-feature-350x197.jpg|11.95
+Lincoln Speedway|0|2022/12/lincolnspeedway-feature-350x197.jpg|11.95
+Lucas Oil Speedway|0|2022/08/lucasoilspeedway-feature-350x197.jpg|11.95
+Port Royal|0|2022/05/Port-Royal-Speedway-350x197.jpg|11.95
+I-55|0|2022/03/federated-auto-parts-raceway-at-i-55-feature-350x197.jpg|11.95
+LA Coliseum|0|2022/01/LA-Coliseum-350x197.jpg|14.95
+Bark River|0|2021/03/Bark-River-328x197.jpg|14.95
+Cedar Lake|0|2020/12/CedarLakeSpeedway-350x197.jpg|11.95
+Crandon|0|2020/09/CrandonInternationalRaceway-feature-350x197.jpg|14.95
+Fairbury|0|2020/08/update_FairburySpeedway-350x197.jpg|11.95
+Hickory|0|2021/09/Hickory-Motor-Speedwa-350x197.jpg|14.95
+Lånkebanen (Hell RX)|0|2020/08/update_HellRXLaankebanen-350x197.jpg|11.95
+Mount Washington|0|2021/08/Mount-Washington-Auto-Road-1-350x197.png|14.95
+Nashville Fairgrounds|0|2020/08/NashvilleFairgroundsSpeedway-350x197.jpg|14.95
+Nashville Superspeedway|0|2025/06/nashvilless-feature-350x197.jpg|14.95
+North Wilkesboro|0|2025/09/northwilkesborospeedway-feature-350x197.jpg|14.95
+Texas 2009 (legacy)|0|2020/08/legacy_TexasMotorSpeedway-350x197.jpg|4.95
+Weedsport|0|2020/08/Weedsport_speedway-350x197.jpg|11.95
+Lernerville|0|2019/12/Lerner-main-1-350x197.png|11.95
+Firebird|0|2024/04/firebird-motorsports-park-feature-350x197.jpg|11.95
+Wild West|1|2019/06/wild-west-motorsports-park-featured-350x197.jpg|0
+Chili Bowl|0|2024/04/chilibowl-feature-350x197.jpg|14.95
+Kokomo|0|2018/08/Kokomo-Tile.jpg|11.95
+Eldora|0|2016/04/Eldora-Tile1-350x197.jpg|11.95
+Knoxville|0|2017/04/Knoxville-tile.jpg|11.95
+Myrtle Beach|0|2017/05/Mrytle-beach-tile.jpg|11.95
+Southern National|1|2015/12/included_SouthernNationalMotorsportsPark-350x197.jpg|0
+Williams Grove|0|2016/04/Williams-Grove-Tile6.jpg|11.95
+Talladega|0|2025/09/talladega-feature-350x197.jpg|14.95
+The Bullring|0|2017/03/Bullring-tile-350x197.jpg|11.95
+Volusia|0|2017/03/Volusia-tile-350x197.jpg|11.95
+Limaland|1|2018/03/included_LimalandMotorsportsPark-350x197.jpg|0
+Michigan|0|2025/06/michigan-feature-350x197.jpg|14.95
+Lanier (dirt)|1|2020/05/included_LanierNationalSpeedway_dirtconfig-350x197.jpg|0
+South Boston|1|2012/10/southbostonspeedway-included-feature-350x197.jpg|0
+Charlotte Dirt Track|0|2018/03/update_theDirtTrackatCharlotte-350x197.jpg|11.95
+Kansas|0|2024/03/kansasspeedway-feature-1-350x197.jpg|14.95
+Indianapolis Raceway Park|0|2025/06/irp-feature-350x197.jpg|11.95
+Darlington|0|2012/10/update_DarlingtonRaceway-350x197.jpg|14.95
+New Smyrna|0|2012/10/newsmyrnaspeedway-sm-350x197.jpg|11.95
+Richmond|0|2025/09/richmond-feature-350x197.jpg|14.95
+Las Vegas|0|2012/10/lasvegasmotorspeedway-sm-350x197.jpg|14.95
+Martinsville|0|2025/06/martinsville-feature-350x197.jpg|14.95
+Concord|1|2020/05/included_concordSpeedway-350x197.jpg|0
+Chicagoland|0|2012/10/update_ChicagolandSpeedway-350x197.jpg|14.95
+Stafford|0|2012/10/staffordmotorspeedway-sm-350x197.jpg|11.95
+Lanier|1|2020/05/included_LanierNationalSpeedway-350x197.jpg|0
+USA International|1|2017/03/included_USAinternationalSpeedway_dirtconfig-350x197.jpg|0
+Irwindale|0|2012/10/irwindalespeedway-sm-350x197.jpg|11.95
+Langley|1|2012/10/included_LangleySpeedway-350x197.jpg|0
+Five Flags|0|2015/03/Five-Flags.jpg|11.95
+USA International (dirt)|1|2012/10/included_USAinternationalSpeedway-350x197.jpg|0
+Daytona Rallycross|1|2015/11/DaytonaInternationalSpeedway-RX-350x197.jpg|0
+Centripetal Circuit|1|2020/05/included_CentripetalCircuit-350x197.jpg|0
+Pocono 2009 (legacy)|0|2020/05/legacy_PoconoRaceway_2009-350x197.jpg|4.95
+Michigan 2009 (legacy)|0|2020/05/legacy_MichiganInternationalSpeedway_2009-350x197.jpg|4.95
+New Jersey Motorsports Park|0|2013/10/newjerseymotorsportspark-sm-350x197.jpg|14.95
+Kentucky 2011 (legacy)|0|2012/10/kentuckyspeedway-sm-350x197.jpg|4.95`.split('\n').map((l,id)=>{const [name,free,img,p]=l.split('|');return{id,name,price:free==='1'?0:(+p||14.95),img:pic(img),big:pic(img.replace('-350x197',''))}});
 // where each track is, by name: region|country
 const WHERE=Object.fromEntries(`Adelaide|Oceania|Australia
 Algarve|Europe|Portugal
@@ -157,7 +220,7 @@ Coronado|North America|United States
 Red Bull Ring|Europe|Austria
 Road America|North America|United States
 Road Atlanta|North America|United States
-Rockingham|Europe|United Kingdom
+Rockingham|North America|United States
 Rudskogen|Europe|Norway
 Sachsenring|Europe|Germany
 Sandown|Oceania|Australia
@@ -185,8 +248,74 @@ Milwaukee Mile|North America|United States
 Gateway|North America|United States
 Phoenix|North America|United States
 iRacing Superspeedway|North America|United States
-Silverstone 2008 (legacy)|Europe|United Kingdom`.split('\n').map(l=>{const [n,r,c]=l.split('|');return[n,{region:r,country:c}]}));
+Silverstone 2008 (legacy)|Europe|United Kingdom
+Winchester|North America|United States
+Huset's|North America|United States
+Oswego|North America|United States
+Millbridge|North America|United States
+Slinger|North America|United States
+Kern|North America|United States
+Lincoln Speedway|North America|United States
+Lucas Oil Speedway|North America|United States
+Port Royal|North America|United States
+I-55|North America|United States
+LA Coliseum|North America|United States
+Bark River|North America|United States
+Cedar Lake|North America|United States
+Crandon|North America|United States
+Fairbury|North America|United States
+Hickory|North America|United States
+Lånkebanen (Hell RX)|Europe|Norway
+Mount Washington|North America|United States
+Nashville Fairgrounds|North America|United States
+Nashville Superspeedway|North America|United States
+North Wilkesboro|North America|United States
+Texas 2009 (legacy)|North America|United States
+Weedsport|North America|United States
+Lernerville|North America|United States
+Firebird|North America|United States
+Wild West|North America|United States
+Chili Bowl|North America|United States
+Kokomo|North America|United States
+Eldora|North America|United States
+Knoxville|North America|United States
+Myrtle Beach|North America|United States
+Southern National|North America|United States
+Williams Grove|North America|United States
+Talladega|North America|United States
+The Bullring|North America|United States
+Volusia|North America|United States
+Limaland|North America|United States
+Michigan|North America|United States
+Lanier (dirt)|North America|United States
+South Boston|North America|United States
+Charlotte Dirt Track|North America|United States
+Kansas|North America|United States
+Indianapolis Raceway Park|North America|United States
+Darlington|North America|United States
+New Smyrna|North America|United States
+Richmond|North America|United States
+Las Vegas|North America|United States
+Martinsville|North America|United States
+Concord|North America|United States
+Chicagoland|North America|United States
+Stafford|North America|United States
+Lanier|North America|United States
+USA International|North America|United States
+Irwindale|North America|United States
+Langley|North America|United States
+Five Flags|North America|United States
+USA International (dirt)|North America|United States
+Daytona Rallycross|North America|United States
+Centripetal Circuit|North America|United States
+Pocono 2009 (legacy)|North America|United States
+Michigan 2009 (legacy)|North America|United States
+New Jersey Motorsports Park|North America|United States
+Kentucky 2011 (legacy)|North America|United States`.split('\n').map(l=>{const [n,r,c]=l.split('|');return[n,{region:r,country:c}]}));
 TRACKS.forEach(t=>Object.assign(t,WHERE[t.name]));
+// the kind of track, from the iRacing wiki (community): the main layout of the venue. Anything not listed is a road course (road, street, hillclimb).
+const KIND={};[['oval',`Bristol|Charlotte|Daytona|Dover|Atlanta (EchoPark)|Homestead|Indianapolis|Iowa|Phoenix (legacy)|New Hampshire|Oxford Plains|Pocono|Rockingham|Texas|Thompson|Auto Club|Kentucky|Milwaukee Mile|Gateway|Phoenix|iRacing Superspeedway|Winchester|Oswego|Slinger|Kern|LA Coliseum|Hickory|Nashville Fairgrounds|Nashville Superspeedway|North Wilkesboro|Texas 2009 (legacy)|Myrtle Beach|Southern National|Talladega|The Bullring|Michigan|South Boston|Kansas|Indianapolis Raceway Park|Darlington|New Smyrna|Richmond|Las Vegas|Martinsville|Concord|Chicagoland|Stafford|Lanier|USA International|Irwindale|Langley|Five Flags|Centripetal Circuit|Pocono 2009 (legacy)|Michigan 2009 (legacy)|Kentucky 2011 (legacy)`],['dirt oval',`Huset's|Millbridge|Lincoln Speedway|Lucas Oil Speedway|Port Royal|I-55|Cedar Lake|Fairbury|Weedsport|Lernerville|Chili Bowl|Kokomo|Eldora|Knoxville|Williams Grove|Volusia|Limaland|Lanier (dirt)|Charlotte Dirt Track|USA International (dirt)`],['dirt road',`Bark River|Crandon|Lånkebanen (Hell RX)|Firebird|Wild West|Daytona Rallycross`]].forEach(([k,l])=>l.split('|').forEach(n=>KIND[n]=k));
+TRACKS.forEach(t=>t.kind=KIND[t.name]||'road');
 const NCOMBINED=48,NGP=49,NORD=50; // Combined is free once you own both
 
 // group, then id|name|price|photo  (1024x576 suffix added unless the photo has its own extension)
@@ -263,6 +392,10 @@ lgd|Legends '34 Coupe|0|2012/10/legends-asphalt-feature
 m10c|Mazda MX-5 Cup 2010|0|2026/09/mazda-mx-5-cup-2010-feature
 m10r|Mazda MX-5 Roadster 2010|0|2025/07/mazda-mx-5-roadster-2010-feature
 sstk|Street Stock Panther|0|2020/05/included_StreetStock
+m2cs|BMW M2 CS Racing|0|2024/12/bmw-m2-csr-feature
+jetta|Volkswagen Jetta TDI|0|2012/11/included_VWJettaTDI
+sol|Pontiac Solstice Club Sport|0|2012/10/PontiacSolstice-feature
+solr|Pontiac Solstice Club Sport Rookie|0|2012/10/PontiacSolstice_Rookie-feature
 #Formula
 sf23|Super Formula SF23 (Honda + Toyota)|11.95|2023/09/SuperformulaSF23-feature
 sfl|Super Formula Lights|11.95|2024/03/SuperFormulaLight_feature
@@ -278,10 +411,80 @@ l49|Lotus 49|11.95|2012/11/Lotus-49-1
 l79|Lotus 79|11.95|2012/11/Lotus-79
 veex|Formula Vee Sabre + Conqueror|11.95|2026/06/formulavee2-feature
 ff16|Ray FF1600|0|2023/02/ray-ff-1600-feature
-vee|Formula Vee Classic|0|2021/05/Formula-Vee`.split('\n').reduce((group,l)=>{
+vee|Formula Vee Classic|0|2021/05/Formula-Vee
+ip2k|Indy Pro 2000|11.95|2020/06/Indy_Pro_PM_18
+dw12|Dallara DW12 (legacy)|0|2020/05/included_DallaraDW12
+#Oval
+ngc|NASCAR Next Gen Cup Chevrolet Camaro ZL1|11.95|2026/09/nascar-nextgen-camaro2026-feature
+ngf|NASCAR Next Gen Cup Ford Mustang|11.95|2026/09/nascar-nextgen-fordmustangdarkhorse-feature
+ngt|NASCAR Next Gen Cup Toyota Camry|11.95|2026/09/nascar-nextgen-toyotacamry-feature
+orc|NASCAR O'Reilly Chevrolet Camaro|11.95|2026/09/nascar-oreilly-chevroletcamaro-feature
+orf|NASCAR O'Reilly Ford Mustang|11.95|2026/09/nascar-oreilly-fordmustang-feature
+ors|NASCAR O'Reilly Toyota Supra|11.95|2026/09/nascar-oreilly-toyotasupra-feature
+trr|NASCAR Truck RAM|11.95|2026/09/nascar-truck-ram-feature
+trc|NASCAR Truck Chevrolet Silverado|11.95|2026/09/nascar-truck-silverado-feature
+trf|NASCAR Truck Ford F-150|11.95|2026/09/nascar-truck-f150-feature
+trt|NASCAR Truck Toyota Tundra TRD Pro|11.95|2026/09/nascar-truck-toyotatundratrd-feature
+arc|ARCA Chevrolet SS|11.95|2026/03/arca-chevy-ss-feature
+arf|ARCA Ford Mustang|11.95|2026/03/arca-ford-mustang-feature
+art|ARCA Toyota Camry|11.95|2025/03/arca-toyota-camry-feature
+wmod|NASCAR Whelen Tour Modified|11.95|2019/05/Whelen-Mod-tile
+skm|SK Modified|11.95|2012/11/SK-Mod-tile
+g4c|Gen 4 Chevrolet Monte Carlo (2003)|11.95|2026/03/nascargen4chevy-feature
+g4f|Gen 4 Ford Taurus (2003)|11.95|2026/03/nascargen4ford-feature
+g4gn|NASCAR Gen 4 Grand National|11.95|2026/09/nascar-gen-4-grand-national-feature
+g4cup|NASCAR Gen 4 Cup|11.95|2026/09/nascar-gen-4-cup-feature
+n87b|NASCAR Legends Buick LeSabre (1987)|11.95|2022/03/NASCAR_Buick_LeSabre_1987
+n87f|NASCAR Legends Ford Thunderbird (1987)|11.95|2020/06/Ford_Thunderbird_1987
+n87p|NASCAR Legends Pontiac Grand Prix (1987)|11.95|2023/09/87PontiacGrandPrix-feature
+n87c|NASCAR Legends Chevrolet Monte Carlo (1987)|11.95|2020/06/Chevrolet_MonteCarlo_1987
+lms|Late Model Stock|11.95|2023/03/latemodelstock-feature
+slm|Super Late Model|11.95|2013/08/Super-Late-Model-3
+srx|SRX|11.95|2024/03/SRX_feature
+sse|Street Stock Eagle|11.95|2024/05/street-stock-eagle-feature
+ssc|Street Stock Casino|11.95|2024/05/street-stock-casino-feature
+mini|Mini Stock|0|2024/09/mini-stock-asphalt-feature
+slvc|Silver Crown|11.95|2012/11/Silver-Crown
+spc|Sprint Car|11.95|2026/09/sprint-car-feature
+tr08|NASCAR Truck Silverado 2008 (legacy)|0|2020/05/included_ChevroletSilverado2008_legacy
+cot|NASCAR Chevrolet Impala SS COT (legacy)|11.95|2012/11/NASCAR-Chevrolet-Impala-SS-COT_Feature-
+#Dirt oval
+dmini|Dirt Mini Stock|0|2024/09/mini-stock-dirt-feature
+d358|DIRTcar 358 Modified|11.95|2020/12/358-modified-1
+dbbm|Super DIRTcar Big Block Modified|11.95|2020/12/big-block-modified-1
+s410|World of Outlaws 410 Sprint Car|11.95|2017/03/Dirt-Sprint-410-Winged
+s360|DIRTcar 360 Sprint Car|11.95|2017/03/Dirt-Sprint-360-Winged
+s305|DIRTcar 305 Sprint Car|11.95|2017/03/Dirt-Sprint-305-Winged
+mic|Dirt Micro Sprint (winged)|0|2025/07/micro-sprint-feature
+omic|Dirt Outlaw Micro Sprint (winged)|0|2025/07/dirt-outlaw-micro-sprint-feature
+micn|Dirt Micro Sprint (non-winged)|0|2025/07/micro-sprint-non-winged-feature
+omicn|Dirt Outlaw Micro Sprint (non-winged)|0|2025/07/dirt-outlaw-micro-sprint-non-winged-feature
+dmid|Dirt Midget|11.95|2017/11/Dirt-Midget
+dslm|World of Outlaws Super Late Model|11.95|2017/03/Dirt-SLM
+dplm|DIRTcar Pro Late Model|11.95|2017/03/D%E2%80%8Firt-Pro-Late-Model
+dllm|DIRTcar Limited Late Model|11.95|2017/03/D%E2%80%8Firt-Late-Model-Limited
+u410|USAC 410 Sprint Car (non-winged)|11.95|2017/04/USAC-410-SC
+u360|USAC 360 Sprint Car (non-winged)|11.95|2017/04/USAC-360-SC
+ump|DIRTcar UMP Modified|0|2017/08/included_UMPModified
+dtrc|NASCAR Truck Dirt Chevrolet Silverado|11.95|2017/03/chevroletsilverado-feature-1024x576-1.jpg
+dtrt|NASCAR Truck Dirt Toyota Tundra TRD|11.95|2017/03/NASCARToyotaTundraTRD
+dtrf|NASCAR Truck Dirt Ford F-150|11.95|2020/06/NASCAR-Craftsman-Ford-F150-2022-1
+dlgd|Dirt Legends '34 Coupe|0|2012/10/legends-dirt-feature
+dss|Dirt Street Stock|0|2020/05/included_DirtStreetStock
+#Dirt road and rallycross
+xcar|FIA Cross Car|0|2025/12/fia-cross-car-feature
+wrx|Subaru WRX STI|11.95|2018/06/Subaru-WRX
+fies|Ford Fiesta RS WRC|11.95|2016/04/Ford-Fiesta
+beet|VW Beetle|0|2025/07/vwbeetle-feature
+beel|VW Beetle Lite|0|2025/07/vwbeetlelite-feature
+pro2|Lucas Oil Pro 2 Truck|11.95|2025/07/pro2-feature
+pro4|Lucas Oil Pro 4 Truck|11.95|2019/05/Pro-4-Truck-Tile-1
+p2l|Lucas Oil Pro 2 Lite Truck|0|2025/07/pro2lite-feature
+#GTE, classic and other
+hur3|Lamborghini Huracán GT3 EVO (not in the 2027 S1 GT3 class)|11.95|2026/12/lamborghini-huracan-gt3-evo-feature`.split('\n').reduce((group,l)=>{
   if(l[0]==='#')return l.slice(1);
-  const [id,name,price,img]=l.split('|');
-  CARS[id]={id,name,price:+price,group,img:pic(img+'-1024x576.jpg'),big:pic(img+'.jpg')};
+  const [id,name,price,img]=l.split('|'),own=/\.jpg$/.test(img); // own: a full file name with no size copies (the dirt Silverado)
+  CARS[id]={id,name,price:+price,group,img:pic(own?img:img+'-1024x576.jpg'),big:pic(own?img:img+'.jpg'),small:pic(own?img:img+'-350x197.jpg')}; // small: 17 KB, all 81 checked
   return group;
 },'');
 
@@ -334,11 +537,61 @@ const SETS=[
 'l79',
 'l49',
 'sf23',
-'ir18'].map(s=>s.split(' '));
+'ir18',
+'mini',
+'lgd',
+'sstk ssc sse',
+'arc arf art',
+'lms',
+'ngc ngf ngt cot sstk ssc sse trc trf trt trr g4c g4f n87c n87f n87b n87p',
+'ip2k',
+'skm',
+'srx',
+'nxt',
+'trc trf trt trr',
+'g4c g4f',
+'g4gn',
+'wmod',
+'slm',
+'n87c n87f n87b n87p',
+'ir18',
+'orc orf ors',
+'slvc',
+'spc',
+'ngc ngf ngt',
+'bmwh cadg acug p963 f499 valk lmp2 bmw3 amg3 por3 fer3 cor3 mus3 mcl3 acu3 ast3 lam3',
+'w13',
+'dmini',
+'dss',
+'micn',
+'mic',
+'dlgd',
+'s305',
+'d358',
+'dllm',
+'dbbm',
+'dmid',
+'s360',
+'dplm',
+'ump',
+'omic omicn',
+'u360',
+'u410',
+'dslm',
+'s410',
+'xcar',
+'p2l',
+'beel',
+'pro4',
+'pro2',
+'fies beet wrx',
+'dw12',
+'tr08'].map(s=>s.split(' '));
 
-// category|license|name|car set|track id per week|F=fixed setup O=open
-// source: F/O flags from optimal-lap.gg (community) until the official 2027 S1 PDF; rookie series fixed per iRacing support "Graduating from Rookie Class".
-// UNCONFIRMED: optimal-lap says the three GT3 Regional Tours are fixed; left as O until the PDF confirms it.
+// category (s sports car, f formula, o oval, do dirt oval, dr dirt road, u unranked)|license|name|car set|track id per week|F=fixed setup O=open
+// source: official 2027 S1 schedule PDF marks fixed series only in the title ("- Fixed"); every F and OF here matches those titles.
+// The PDF has no setup field, so single-version series not titled Fixed take their flag from optimal-lap.gg (community); rookie series fixed per iRacing support "Graduating from Rookie Class".
+// UNCONFIRMED: optimal-lap says the three GT3 Regional Tours are fixed; the PDF does not say, so they stay O.
 const RAW=`s|R|BMW M2 Cup by Vero Motion|0|38.24.78.72.51.15.82.51.53.12.45.77|F
 s|R|Global Mazda MX-5 Cup by Fanatec|1|38.24.78.72.51.15.82.51.53.12.45.77|F
 s|D|BMW M Power Challenge|0|18.8.43.72.22.65.10.44.53.51.83.63|O
@@ -399,16 +652,94 @@ f|C|Indy NXT Road Series - Fixed|43|46.72.86.17.60.52.57.80.63.31.41.71|F
 f|C|iRacing Lotus 79 Grand Prix Series|44|19.90.49.31.14.73.33.60.78.6.66.17|O
 f|C|Lotus 49 Grand Prix Legends|45|50.4.38.42.44.25.41.58.30.66.52.68|O
 f|B|Formula B - Super Formula Series|46|68.83.51.6.49.5.20.14.3.60.21.17|OF
-f|B|INDYCAR Series|47|79.87.17.84.14.56.61.85.60.41.88.71|OF`.split('\n').map(l=>{
+f|B|INDYCAR Series|47|79.87.17.84.14.56.61.85.60.41.88.71|OF
+o|R|Mini Stock Rookie Series|48|12.145.143.122.130.139.54.142.75.12.145.143|F
+o|R|Rookie Legends Cup by Simshop|49|12.143.54.139.130.142.12.75.145.142.54.143|F
+o|R|Rookie Street Stock Series by Fanatec - Fixed|50|12.145.143.122.130.139.54.142.75.12.145.143|F
+o|D|ARCA Menards Series - Fixed|51|28.128.9.61.134.95.62.135.25.46.93.47|F
+o|D|CARS Tour Late Model Stocks - Fixed|52|109.143.125.111.144.106.146.130.121.138.122.142|F
+o|D|Draft Master Challenge by Simagic|53|124.124.124.124.124.124.25.25.25.25.25.25|F
+o|D|Jr Open Wheel Oval Challenge|54|12.47.91.134.54.136.37.87.139.130.143.12|F
+o|D|SK Modified Series - Fixed|55|142.91.54.144.75.141.130.106.122.135.12.121|F
+o|D|SK Modified Weekly Series|55|142.91.54.144.75.141.130.106.122.135.12.121|O
+o|D|SRX Series - Fixed|56|143.147.106.45.138.37.119.111.86.86.121.139|F
+o|C|CARS Tour Late Model Stocks|52|109.143.125.111.144.106.146.130.121.138.122.142|O
+o|C|Indy NXT Oval Series - Fixed|57|43.133.86.121.111.37.35.2.87.145.136.138|F
+o|C|Legends Cup|49|54.53.142.35.130.9.145.6.93.12.122.133|O
+o|C|NASCAR Class C Series - Fixed|58|110.124.62.11.128.140.146.85.29.25.29.71|F
+o|C|NASCAR Gen 4 Cup Series - Fixed|59|74.128.87.140.60.35.32.25.62.137.29.134|F
+o|C|NASCAR Gen 4 Grand National Series - Fixed|60|74.128.87.140.60.35.32.25.62.137.29.134|F
+o|C|NASCAR Tour Modified Series|61|145.91.95.130.125.138.109.146.135.2.141.75|O
+o|C|NASCAR Tour Modified Series - Fixed|61|145.91.95.130.125.138.109.146.135.2.141.75|F
+o|C|Street Stock Series by Next Level Racing|50|91.142.96.12.93.130.12.86.95.133.139.111|F
+o|C|Super Late Model Series|62|130.135.88.133.109.145.54.91.125.122.86.106|O
+o|C|Super Late Model Series - Fixed|62|130.135.88.133.109.145.54.91.125.122.86.106|F
+o|C|Winter iRacing NASCAR 87 Series|63|150.62.12.138.29.9.32.111....|F
+o|C|Winter iRacing NASCAR Gen 4 Cup Series|59|140.112.12.138.29.9.32.84.25...|F
+o|B|INDYCAR Series - Oval - Fixed|64|112.150.132.143.32.136.85.34.87.110.84.88|F
+o|B|NASCAR 1987 Legends Cup - Fixed|63|151.9.140.28.25.137.25.132.138.62.124.12|F
+o|B|NASCAR O'Reilly Auto Parts Series - Fixed|65|112.60.86.37.121.84.153.150.62.25.29.20|F
+o|B|Silver Crown Cup|66|43.128.145.91.56.34.143.86.74.87.121.133|O
+o|B|Sprint Car Cup|67|35.130.144.91.145.86.95.146.135.93.139.133|O
+o|A|NASCAR Class A Series|68|35.112.62.13.86.128.43.84.29.25.29.20|O
+o|A|NASCAR Class A Series - Fixed|68|35.112.62.13.86.128.43.84.29.25.29.20|F
+s|A|IMSA iRacing Series - Fixed by GO Fast|69|79.83.43.11.44.25.31.4.3.5.60.17|F
+s|A|IMSA iRacing Series by GO Fast|69|79.83.43.11.44.25.31.4.3.5.60.17|O
+f|A|Formula A - Cosworth Cup Grand Prix|70|14.6.83.68.73.4.19.5.59.21.20.17|O
+f|A|Formula A - Cosworth Cup Grand Prix - Fixed|70|14.6.83.68.73.4.19.5.59.21.20.17|F
+do|R|Dirt Mini Stock Rookie Series|71|147.129.127.147.129.127.147.129.127.147.129.127|F
+do|R|DIRTcar Street Stock Rookie by IMB Racewear|72|147.129.127.147.129.127.147.129.127.147.129.127|F
+do|R|Micro Non Wing Sprint Car Rookie Series|73|127.129.127.129.127.129.127.129.127.129.127.129|F
+do|R|Micro Winged Sprint Car Rookie|74|127.129.127.129.127.129.127.129.127.129.127.129|F
+do|D|Dirt Legends Cup|75|119.127.117.147.103.129.131.127.100.147.114.129|O
+do|D|DIRTcar 305 Sprint Car Series by Fanatec - Fixed|76|120.100.119.113.131.147.126.98.129.105.114.127|F
+do|D|DIRTcar 358 Modified Series|77|114.147.123.103.129.131.99.127.126.113.119.98|F
+do|D|DIRTcar Limited Late Model Series - Fixed|78|129.118.131.127.123.114.119.126.103.147.92.120|F
+do|C|Big Block Modified Series|79|126.131.129.127.119.120.114.103.93.98.100.147|O
+do|C|Big Block Modified Series - Fixed|79|126.131.129.127.119.120.114.103.93.98.100.147|F
+do|C|Dirt Midget Cup|80|105.129.119.103.117.127.98.113.92.118.100.114|O
+do|C|Dirt Midget Cup - Fixed|80|105.129.119.103.117.127.98.113.92.118.100.114|F
+do|C|DIRTcar 360 Sprint Car Series|81|127.147.96.119.120.113.103.126.98.97.131.129|O
+do|C|DIRTcar 360 Sprint Car Series - Fixed|81|127.147.96.119.120.113.103.126.98.97.131.129|F
+do|C|DIRTcar Class C Dirt Street Stock Series - Fixed|72|98.123.100.103.119.105.131.126.114.120.129.9|F
+do|C|DIRTcar Pro Late Model Series|82|119.129.99.127.147.126.120.114.92.131.118.98|O
+do|C|DIRTcar Pro Late Model Series - Fixed|82|119.129.99.127.147.126.120.114.92.131.118.98|F
+do|C|DIRTcar UMP Modified Series - Fixed|83|147.119.100.127.103.120.98.93.114.126.131.129|F
+do|C|Outlaw Micro Showdown|84|94.94.117.117.127.127.96.96.117.117.129.129|O
+do|C|USAC 360 Sprint Car Series|85|127.114.123.98.105.100.96.119.131.126.118.129|O
+do|B|AMSOIL USAC Sprint Car|86|127.114.123.98.105.100.96.119.131.126.118.129|F
+do|B|DIRTcar UMP Modified Series|83|147.119.100.127.103.120.98.93.114.126.131.129|O
+do|B|World of Outlaws Late Model Series|87|98.123.100.103.119.105.131.126.114.120.129.9|O
+do|B|World of Outlaws Late Model Series - Fixed|87|98.123.100.103.119.105.131.126.114.120.129.9|F
+do|B|World of Outlaws Sprint Car Series|88|120.129.99.131.127.123.114.100.126.147.93.119|O
+do|B|World of Outlaws Sprint Car Series - Fixed|88|120.129.99.131.127.123.114.100.126.147.93.119|F
+dr|R|FIA Cross Car Championship|89|148.12.82.148.37.82.148.12.37.82.148.37|F
+dr|R|Pro 2 Lite Off-Road Rookie Series|90|116.147.148.116.12.116.37.116.129.116.148.116|F
+dr|R|VW Lite iRX Rookie Series|91|148.12.82.148.37.82.148.12.37.82.148.37|F
+dr|D|Advanced Pro2 Lite Off Road Series|90|104.116.98.102.115.104.116.102.98.115.116.104|F
+dr|D|iRX Volkswagen Beetle Lite Series|91|29.148.133.82.8.37.35.107.12.70.36.148|O
+dr|D|Pro 4 Off-Road Series - Fixed|92|98.104.116.115.147.102.104.115.116.104.98.102|F
+dr|C|Pro 2 Off-Road Series - Fixed|93|98.104.116.115.147.102.104.115.116.104.98.102|F
+dr|C|Rallycross Series - Fixed|94|14.35.12.70.148.29.8.148.36.37.82.133|F
+dr|B|Rallycross Series|94|133.14.35.12.70.148.29.8.148.107.37.82|O
+u|R|Dallara DW12 Dash|95|12.74.25.56.128.47.88.124.84.85.87.89|F
+u|R|NASCAR Carburetor Cup|68|124.12.29.128.25.84.124.12.29.128.89.25|F
+u|R|NASCAR Pickup Cup|96|25.12.37.25.150.37.25.12.37.150.12.37|F`.split('\n').map(l=>{
   const [cat,lic,name,set,weeks,setup]=l.split('|');
   const w=weeks.split('.').map(x=>x===''?null:+x);
   return{cat,lic,name,cars:SETS[+set],weeks:w,setup};
 });
 // Ring Meister: a different car each week
-const RING=['sr10','sstk','bmw3 amg3 por3 fer3 aud3 cor3 mus3 mcl3 acu3 ast3 lam3','elan civt velo audt','a90','caca','f3','mx5','ff16','cts','por4 mcl4 ast4 amg4 bmw4 mus4','lmp3'].map(s=>s.split(' '));
+const RING=['sr10','sstk ssc sse','bmw3 amg3 por3 fer3 aud3 cor3 mus3 mcl3 acu3 ast3 lam3','elan civt velo audt','a90','caca','f3','mx5','ff16','cts','por4 mcl4 ast4 amg4 bmw4 mus4','lmp3'].map(s=>s.split(' '));
 RAW.filter(s=>s.name.startsWith('Ring Meister')).forEach(s=>s.byWeek=RING);
+// Draft Master and Outlaw Micro Showdown change car every week too (official 2027 S1 PDF)
+const DRAFT=['ngc ngf ngt','cot','sstk ssc sse','trc trf trt trr','g4c g4f','n87c n87f n87b n87p'].map(s=>s.split(' '));
+RAW.filter(s=>s.name.startsWith('Draft Master')).forEach(s=>s.byWeek=DRAFT.concat(DRAFT));
+RAW.filter(s=>s.name==='Outlaw Micro Showdown').forEach(s=>s.byWeek=Array.from({length:12},(_,w)=>[w%2?'omicn':'omic']));
+// week 13 (9 Mar, after the 12 weeks counted here) of the three 13-week unranked series
+const WEEK13={'Dallara DW12 Dash':32,'NASCAR Carburetor Cup':6,'NASCAR Pickup Cup':25};
 const SERIES=RAW.filter(s=>s.weeks.filter(x=>x!==null).length>=4);
-const LIC='RDCB';
+const LIC='RDCBA'; // licence classes, lowest first
 
 
 
@@ -420,7 +751,8 @@ const money=n=>'$'+(Math.round(n*100+1e-6)/100).toFixed(2);
 // a price tag: amber price or green "Free"
 const tag=p=>p?`<span class="price">${money(p)}</span>`:'<span class="free">Free</span>';
 // photo tile image: hotlinked, lazy, falls back to a plain tile (assets/site.js listens for errors)
-const photo=(o,cls='',big=false)=>`<img class="ph${cls?' '+cls:''}" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${big?o.big:o.img}" ${big?`data-fallback="${o.img}" `:''}alt="${o.name}">`;
+// deco=true gives alt="" for a photo that sits next to its own caption, so a screen reader says the name once
+const photo=(o,cls='',big=false,deco=false)=>`<img class="ph${cls?' '+cls:''}" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${big?o.big:o.img}" ${big?`data-fallback="${o.img}" `:o.small?`srcset="${o.small} 350w, ${o.img} 1024w" sizes="${cls==='mini'?'112px':'(max-width: 35rem) calc(100vw - 32px), 280px'}" `:''}alt="${deco?'':esc(o.name)}">`;
 function cost(carIds,trackIds){
   const prices=[...carIds].map(c=>CARS[c].price).concat([...trackIds].map(t=>TRACKS[t].price)).filter(p=>p>0);
   const big=prices.filter(p=>p>5),sum=a=>a.reduce((x,y)=>x+y,0);
@@ -439,6 +771,10 @@ const PLANS=[
   {name:'SF23: every track of the season',why:'Series: Formula B - Super Formula (Open and Fixed), class B. All 12 weeks: these 11 tracks plus free Okayama (week 3), listed in week order.',cars:['sf23'],tracks:[68,83,6,49,5,20,14,3,60,21,17],cat:'f'},
   {name:'Formula C bridge: Super Formula Lights',why:'A C-class car, 7 weeks with its 2 free tracks.',cars:['sfl'],tracks:[6,60,68,17,18],cat:'f'},
   {name:'Sports + Formula, B ready',why:'GT3 and Super Formula SF23 sharing five tracks.',cars:['amg3','sf23'],tracks:[6,17,68,60,49],cat:''}, // shown under both
+  // new plans go last: the home page links planner/#plan=<index>
+  {name:'Oval free start: no purchase',why:'The free oval cars: Mini Stock, Legends and Street Stock.',cars:['mini','lgd','sstk'],tracks:[],cat:'o'},
+  {name:'Dirt oval free start: no purchase',why:'The free dirt cars: Mini Stock, Street Stock, Legends and the Micro sprint cars.',cars:['dmini','dss','dlgd','mic','micn'],tracks:[],cat:'do'},
+  {name:'Dirt road free start: no purchase',why:'The free off-road cars: Pro 2 Lite, VW Beetle Lite and the FIA Cross Car.',cars:['p2l','beel','xcar'],tracks:[],cat:'dr'},
 ];
 // the cars a series takes, with whole classes shortened to "any GT3"
 function carParts(s){
@@ -452,4 +788,23 @@ function carParts(s){
   return parts.concat(rest.map(c=>CARS[c].name));
 }
 const needs=s=>{const p=carParts(s);return p.length>3?`${p.slice(0,3).join(', ')} +${p.length-3} more`:p.join(' or ')};
+// cheapest way to reach `need` race weeks: free tracks first, then the paid track that fills most weeks
+function plan(s,need){
+  const count=new Map();
+  s.weeks.forEach(t=>t!==null&&count.set(t,(count.get(t)||0)+1));
+  const total=s.weeks.filter(t=>t!==null).length;
+  need=Math.min(need,total);
+  const popular=t=>SERIES.filter(x=>x.weeks.includes(t)).length;
+  let covered=0;
+  for(const [t,n] of count)if(TRACKS[t].price===0)covered+=n;
+  const free=covered,buy=new Set();
+  const paid=[...count.keys()].filter(t=>TRACKS[t].price>0).sort((a,b)=>count.get(b)-count.get(a)||popular(b)-popular(a));
+  for(const t of paid){
+    if(covered>=need)break;
+    (t===NCOMBINED?[NGP,NORD]:[t]).forEach(x=>buy.add(x));
+    covered+=count.get(t);
+  }
+  const car=s.cars.find(c=>CARS[c].price===0)||s.cars[0];
+  return{car,buy,free,need,total,price:cost([car],buy).total};
+}
 const weekDate=w=>new Date(Date.UTC(2026,11,15+7*w)).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
