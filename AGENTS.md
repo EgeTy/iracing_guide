@@ -35,14 +35,29 @@ human: approves every commit and push
 
 ## Tools the agents use
 
-| Tool | What for | Where it comes from |
-|---|---|---|
-| Hallmark skill | Design rules, audit, `sloplint` | In this repo: `.claude/skills/hallmark/` (MIT) |
-| UI UX Pro Max skill | UI/UX review (critic) | Not in the repo (no licence file). Install it as a personal skill in `~/.claude/skills/ui-ux-pro-max/`; ask Ege for the copy he uses |
-| ponytail plugin | Smallest-change discipline | `/plugin marketplace add DietrichGebert/ponytail`, then `/plugin install ponytail@ponytail` |
-| mattpocock-skills plugin | Diagnosing bugs, research, code review | `/plugin install mattpocock-skills@claude-plugins-official` |
-| A browser | Checking pages at 375 and 1280 px | Claude desktop app browser pane, or Claude in Chrome |
-| Python 3, Node 18+, `gh` CLI | Local server, `sloplint`, GitHub | Install locally |
+### Skills we used
+
+Taken from the session transcripts of the first cycle (10–11 Dec 2026). Required means every developer needs it to run the process the same way.
+
+| Skill | Used by | What for | How it is used | Where it comes from | Required |
+|---|---|---|---|---|---|
+| **Hallmark** v2.0.0 | coordinator, critic, builder | The design system and its rules (the Floor), the design direction of the site, the `audit` verb, and the `sloplint` design linter | Coordinator: `/hallmark` built the site (custom direction, licence-stripe idea). Critic: `/hallmark audit <page>`. Everyone: `node .claude/skills/hallmark/scripts/sloplint.mjs <files> --genre atmospheric` before calling work done | In this repo: `.claude/skills/hallmark/` (MIT licence). Claude Code loads it automatically | Yes |
+| **UI UX Pro Max** | critic, builder | UI/UX review: accessibility, carousel controls, sticky headers, chips, search, contrast | Critic invoked it for the review. Both ran its search script, for example `python ~/.claude/skills/ui-ux-pro-max/scripts/search.py "<topic>"` | Not in the repo (no licence file). Install as a personal skill in `~/.claude/skills/ui-ux-pro-max/`; get the copy from Ege | Yes (critic) |
+| **ponytail** (level full) | all four agents | Smallest-change discipline: no extra features, finish every part, name what was skipped | Runs on its own from a session-start hook once the plugin is installed. Say "stop ponytail" to turn it off | Plugin: `/plugin marketplace add DietrichGebert/ponytail`, then `/plugin install ponytail@ponytail` | Yes |
+| mattpocock-skills | none so far | Bug diagnosis, research notes, code review | Installed on Ege's machine but not used in the first cycle | `/plugin install mattpocock-skills@claude-plugins-official` | Optional |
+
+Add a row here when an agent starts relying on a new skill, and log it in the Agent log (Rule 1 in `CLAUDE.md`).
+
+### Other tools
+
+| Tool | Used by | What for | Where it comes from |
+|---|---|---|---|
+| A browser | coordinator, critic, builder | Checking pages at 375, 768, 1280 and 1920 px, clicking controls, reading the console | Claude desktop app browser pane, or Claude in Chrome |
+| Python 3 | everyone | Local server (`python -m http.server`) | Install locally |
+| PyMuPDF (`fitz`), `pypdf`, `pdftotext` | researcher, builder | Reading the official season schedule PDF and the Sporting Code | `pip install pymupdf pypdf`; `pdftotext` comes with Poppler |
+| Pillow (`PIL`) | builder | Rendering the social card `assets/og.jpg` from `_team/og-card.html` | `pip install pillow` |
+| Node 18+ | everyone | Running `sloplint` | Install locally |
+| `gh` CLI | coordinator | GitHub Pages build status, pushes | Install locally, then `gh auth login` |
 
 ## Agent log
 
@@ -55,3 +70,4 @@ Add a line for every agent added, changed or retired, and for any one-off agent 
 | 2026-12-10 | Ege | researcher | Created; wrote `_team/content-gaps.md`; on 11 Dec checked the data against the official 2027 S1 PDF and added gear tiers, specs and track photos |
 | 2026-12-10 | Ege | builder | Created; built work orders WO1 to WO6 (see `_team/build-log.md`) |
 | 2026-12-11 | Ege | all | Briefs saved to `.claude/agents/` and registered here |
+| 2026-12-11 | Ege | all | Skills and tools each agent used recorded under "Skills we used" |

@@ -21,8 +21,8 @@ How we build this site, so that everyone works the same way. The binding rules f
    ```
    /plugin marketplace add DietrichGebert/ponytail
    /plugin install ponytail@ponytail
-   /plugin install mattpocock-skills@claude-plugins-official
    ```
+   Optional: `/plugin install mattpocock-skills@claude-plugins-official`. Then install the Python libraries the agents use for PDFs and the social card: `pip install pymupdf pypdf pillow`. The full list of skills and tools, with who uses what, is in `AGENTS.md` under "Skills we used".
    - **Hallmark** (design rules and `sloplint`) is already in the repo at `.claude/skills/hallmark/`, and Claude Code loads it automatically.
    - **UI UX Pro Max** is not in the repo. Get Ege's copy and put it in `~/.claude/skills/ui-ux-pro-max/`.
 6. **Check it works:**
