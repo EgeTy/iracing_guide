@@ -3,7 +3,7 @@
 (() => {
   const root = document.body.dataset.root || './';
   const page = (document.body.dataset.page || '').toLowerCase();
-  const NAV = [['start', 'Start here'], ['buy', 'Buying guide'], ['planner', 'Planner'], ['cars', 'Cars'], ['tracks', 'Tracks'], ['series', 'Series'], ['oval', 'Oval'], ['dirt', 'Dirt'], ['setups', 'Setups'], ['gear', 'Gear']];
+  const NAV = [['start', 'Start here'], ['buy', 'Buying guide'], ['planner', 'Planner'], ['setups', 'Setups'], ['cars', 'Cars'], ['tracks', 'Tracks'], ['series', 'Series'], ['oval', 'Oval'], ['dirt', 'Dirt'], ['gear', 'Gear']];
   const h = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
   const stripe = '<i class="stripe" aria-hidden="true"></i>';
   const icon = d => `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">${d}</svg>`;
@@ -21,7 +21,7 @@
   if (foot) foot.innerHTML = `<div class="container foot__in">
     <div class="stack"><a class="brand" href="${root}">${stripe}<span>iRacing Guide</span></a>
       <p class="muted">A free, unofficial guide to starting, buying and setting up in iRacing. Made by a fan, for newcomers.</p></div>
-    <div><h2>Guides</h2><ul><li><a href="${root}start/">Start here</a></li><li><a href="${root}buy/">Buying guide</a></li><li><a href="${root}oval/">Oval</a></li><li><a href="${root}dirt/">Dirt</a></li><li><a href="${root}setups/">Setups</a></li><li><a href="${root}gear/">Gear</a></li></ul></div>
+    <div><h2>Guides</h2><ul><li><a href="${root}start/">Start here</a></li><li><a href="${root}buy/">Buying guide</a></li><li><a href="${root}setups/">Setups</a></li><li><a href="${root}oval/">Oval</a></li><li><a href="${root}dirt/">Dirt</a></li><li><a href="${root}gear/">Gear</a></li></ul></div>
     <div><h2>Tools</h2><ul><li><a href="${root}planner/">Buy planner</a></li><li><a href="${root}series/">Season series</a></li><li><a href="${root}cars/">Cars</a></li><li><a href="${root}tracks/">Tracks</a></li></ul></div>
     <div><h2>Sources</h2><ul><li><a href="https://ir-core-sites.iracing.com/members/pdfs/iRacing_Sporting_Code.pdf" rel="noopener">iRacing Sporting Code</a></li><li><a href="https://www.iracing.com/membership/" rel="noopener">iRacing membership page</a></li><li><a href="https://github.com/bgenerowicz/iracing_schedule" rel="noopener">Schedule data</a></li><li><a href="https://irpa.racestatcentral.com/buytracks.php" rel="noopener">iRPA prices</a></li><li><a href="https://github.com/EgeTy/iracing_guide" rel="noopener">This site on GitHub</a></li></ul></div></div>
     <div class="container foot__legal"><p>Unofficial fan guide. Not affiliated with or endorsed by iRacing.com Motorsport Simulations. Car and track photographs and series data belong to iRacing.com and are shown for reference.</p>
@@ -81,9 +81,17 @@
     ['Membership prices', 'buy/#membership', 'cost subscription plan month year auto renew'], ['Free cars and tracks', 'buy/#free', 'included membership'],
     ['Price calculator', 'buy/#basket', 'basket total cost bundle'], ['Discounts', 'buy/#basket', 'volume loyalty bulk 10% 15% 20% 30% first purchase'],
     ['Participation credits', 'buy/#membership', 'credit race 8 weeks refund'], ['Spend less', 'buy/#savings', 'save money cheap budget'],
-    ['Ready-made buying plans', 'buy/#plans', 'gt3 formula start cheap'], ['Fixed and open setups', 'setups/#fixed', 'fixed open setup series'],
-    ['Understeer and oversteer', 'setups/#diagnose', 'handling car fighting pushes loose rear symptoms'], ['Tyre temperatures', 'setups/#tyres', 'camber pressure tyre reader'],
-    ['Load a setup', 'setups/#sources', 'garage shared setups find'], ['PC requirements', 'gear/#pc', 'system requirements windows graphics card gpu ram'],
+    ['Ready-made buying plans', 'buy/#plans', 'gt3 formula start cheap'], ['Fixed and open setups', 'setups/#fixed', 'fixed open setup series fixed vs open'],
+    ['How a setup works', 'setups/#how', 'setup grip balance stability tyre life loop change one thing five laps'], ['Every setting, explained', 'setups/#settings', 'setup settings guide animations'],
+    ['Camber', 'setups/#camber', 'negative camber wheel tilt inside edge'], ['Tyre pressure', 'setups/#pressure', 'psi inflation cold hot pressure minimum'],
+    ['Toe', 'setups/#toe', 'toe in toe out alignment'], ['Aero balance and wings', 'setups/#aero-balance', 'wing downforce front rear understeer oversteer fast corners'],
+    ['Springs', 'setups/#springs', 'spring rate stiffer softer suspension perch offset'], ['Dampers', 'setups/#dampers', 'shocks bump rebound compression damping'],
+    ['Cross weight', 'setups/#cross-weight', 'crossweight bite wedge oval corner weight'], ['Gearing', 'setups/#gearing', 'gear ratio final drive top speed rev limiter'], ['Anti-roll bar', 'setups/#anti-roll', 'sway bar roll stabiliser body roll arb'],
+    ['Ride height', 'setups/#ride-height', 'bottoming out nose down rake floor kerb'], ['Brake bias', 'setups/#brake-bias', 'brakes front rear lock up balance'],
+    ['Brake pressure and ABS', 'setups/#brake-pressure', 'brakes anti-lock lockup'], ['Differential', 'setups/#differential', 'diff plates preload coast ramp lock traction'],
+    ['Understeer and oversteer', 'setups/#diagnose', 'handling car fighting pushes loose tight rear symptoms fix entry mid exit'], ['Tyre temperatures', 'setups/#tyres', 'camber pressure tyre reader inside middle outside'],
+    ['Setups by discipline', 'setups/#discipline', 'road formula oval dirt fixed open manuals start here'],
+    ['Where setups live', 'setups/#sources', 'load setup garage my setups shared sto file baseline black box telemetry import export folder'], ['PC requirements', 'gear/#pc', 'system requirements windows graphics card gpu ram'],
     ['Wheels and pedals', 'gear/#controls', 'steering wheel force feedback gamepad direct drive vr'], ['Upgrade order', 'gear/#upgrade', 'pedals first rig display'],
     ['Oval racing for beginners', 'oval/', 'nascar oval stock car speedway free mini stock legends street stock'], ['Free oval cars', 'oval/#cars', 'mini stock legends street stock free'],
     ['Oval rookie series', 'oval/#rookie', 'oval rookie licence'], ['Oval etiquette', 'oval/#etiquette', 'pack racing drafting wall'],

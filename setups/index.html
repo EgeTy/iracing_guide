@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>iRacing setups: fixed vs open, fixing handling, tyre temperatures</title>
-<meta name="description" content="What an iRacing setup is, which series are fixed or open, how to load one, and a symptom checker for understeer, oversteer and tyre problems.">
+<title>iRacing setups guide: what each setting does, with animations</title>
+<meta name="description" content="What each iRacing car setting does, with animations and sources: tyres, aero, suspension, brakes, differential and gearing. Fixed or open, a fixer for understeer and oversteer, and where setups live.">
 <link rel="canonical" href="https://egety.github.io/iracing_guide/setups/">
 <meta name="theme-color" content="#10131a">
 <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
 <link rel="manifest" href="../site.webmanifest">
 <meta property="og:site_name" content="iRacing Guide">
 <meta property="og:type" content="website">
-<meta property="og:title" content="iRacing setups: fixed vs open, fixing handling, tyre temperatures">
-<meta property="og:description" content="What an iRacing setup is, which series are fixed or open, how to load one, and a symptom checker for understeer, oversteer and tyre problems.">
+<meta property="og:title" content="iRacing setups guide: what each setting does, with animations">
+<meta property="og:description" content="What each iRacing car setting does, with animations and sources: tyres, aero, suspension, brakes, differential and gearing. Fixed or open, a fixer for understeer and oversteer, and where setups live.">
 <meta property="og:url" content="https://egety.github.io/iracing_guide/setups/">
 <meta property="og:image" content="https://egety.github.io/iracing_guide/assets/og.jpg">
 <meta property="og:image:width" content="1200">
@@ -27,76 +27,394 @@
 </head>
 <body data-root="../" data-page="setups">
 <a class="skip" href="#main">Skip to content</a>
-<header class="top" id="top"><div class="container top__in"><a class="brand" href="../">iRacing Guide</a><nav class="nav" aria-label="Main"><ul><li><a href="../start/">Start here</a></li><li><a href="../buy/">Buying guide</a></li><li><a href="../planner/">Planner</a></li><li><a href="../cars/">Cars</a></li><li><a href="../tracks/">Tracks</a></li><li><a href="../series/">Series</a></li><li><a href="../oval/">Oval</a></li><li><a href="../dirt/">Dirt</a></li><li><a href="../setups/">Setups</a></li><li><a href="../gear/">Gear</a></li></ul></nav></div></header>
+<header class="top" id="top"><div class="container top__in"><a class="brand" href="../">iRacing Guide</a><nav class="nav" aria-label="Main"><ul><li><a href="../start/">Start here</a></li><li><a href="../buy/">Buying guide</a></li><li><a href="../planner/">Planner</a></li><li><a href="../setups/">Setups</a></li><li><a href="../cars/">Cars</a></li><li><a href="../tracks/">Tracks</a></li><li><a href="../series/">Series</a></li><li><a href="../oval/">Oval</a></li><li><a href="../dirt/">Dirt</a></li><li><a href="../gear/">Gear</a></li></ul></nav></div></header>
 <main id="main">
   <section class="pagehead" data-photo="car:bmw3">
     <div class="container pagehead__in">
       <h1>Setups</h1>
-      <p class="lead">Fix a car that fights you, one change at a time.</p>
+      <p class="lead">What every setting does, shown moving, and how to fix a car that fights you.</p>
       <i class="stripe stripe--s" aria-hidden="true"></i>
     </div>
   </section>
+  <nav class="toc" aria-label="On this page"><div class="container"><span class="toc__label">On this page</span><ol>
+    <li><a href="#fixed">Fixed or open</a></li><li><a href="#how">How a setup works</a></li><li><a href="#settings">The settings</a></li><li><a href="#diagnose">Fix a problem</a></li><li><a href="#tyres">Read your tyres</a></li><li><a href="#discipline">By discipline</a></li><li><a href="#sources">Where setups live</a></li>
+  </ol></div></nav>
+
   <section class="section" id="fixed"><div class="container">
     <div class="sechead" data-reveal><h2>Fixed or open.</h2><i class="stripe stripe--s" aria-hidden="true"></i><p class="lead">The series decides whether you may tune the car at all.</p></div>
     <div class="cols" data-reveal>
-      <div class="callout"><b>Fixed setup</b><p>Everyone drives the same baseline setup and custom setups are not allowed. The best place to learn a car, because the only difference is you.</p></div>
-      <div class="callout"><b>Open setup</b><p>Any setup is allowed. Tune it yourself, load one a coach shared, or start from iRacing’s own. Open series tend to be more competitive, because many drivers use tuned setups.</p></div>
+      <div class="callout"><b>Fixed setup</b><p>Everyone uses an identical, pre-built package of the car’s settings. iRacing’s beginner article says no changes are possible in a fixed race, save for a few driver preference adjustments.</p><p class="small muted">Sources: <a href="https://ir-core-sites.iracing.com/members/pdfs/iRacing_Sporting_Code.pdf" rel="noopener">iRacing Sporting Code</a>, <a href="https://support.iracing.com/support/solutions/articles/31000168572-iracing-setup-a-beginner-s-guide-on-how-to-get-started" rel="noopener">iRacing support: setup, a beginner’s guide</a>.</p></div>
+      <div class="callout"><b>Open setup</b><p>You may freely adjust any of the settings the car has, so you can tune it yourself, load one you were given, or start from iRacing’s own.</p><p class="small muted">Source: <a href="https://ir-core-sites.iracing.com/members/pdfs/iRacing_Sporting_Code.pdf" rel="noopener">iRacing Sporting Code</a>.</p></div>
     </div>
-    <div class="facts" id="split" style="margin-top:var(--space-sm)" data-reveal></div>
+    <p class="small muted" style="margin-top:var(--space-lg);max-width:80ch" data-reveal>What a fixed race leaves free is small and depends on the car and the series. iRacing’s ARCA manual says steering ratio can be altered, and its fixed eNASCAR article names wheel pinion and brake cylinders, mostly for comfort. Open the garage of the car to see what is locked. The GT3 and BMW M2 CSR manuals each ship a setup named <code>fixed</code>, the one the fixed series use. Sources: <a href="https://s100.iracing.com/wp-content/uploads/2025/03/ARCA_25_Manual_V1.pdf" rel="noopener">ARCA manual</a>, <a href="https://www.iracing.com/the-fixed-setup-is-in-enascar-goes-fixed-setup-racing-again-at-talladega/" rel="noopener">iRacing: fixed setup in eNASCAR (2024)</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/07/BMW-M4-GT3-Manual_V3.pdf" rel="noopener">BMW M4 GT3 manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/06/Ferrari-296-GT3-V4.pdf" rel="noopener">Ferrari 296 GT3 manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/12/BMW-M2-CSR-Manual_V2.pdf" rel="noopener">BMW M2 CSR manual</a>.</p>
+    <div class="facts" id="split" style="margin-top:var(--space-md)" data-reveal></div>
+    <p class="small muted" style="margin-top:var(--space-sm);max-width:80ch">These counts follow the fixed and open flags in this site’s schedule data. iRacing’s schedule only writes “Fixed” in a series title when the series also has an open version, so for the other series the flag is our reading, and you should check the series in iRacing.</p>
+  </div></section>
+
+  <section class="section band" id="how"><div class="container">
+    <div class="sechead" data-reveal><h2>How a setup works.</h2><i class="stripe stripe--s" aria-hidden="true"></i><p class="lead">A setup changes four things about the car. Most changes move more than one, so change one thing at a time.</p></div>
+    <div class="facts" data-reveal>
+      <div class="fact fact--word"><span class="fig">Grip</span><span>How hard the tyres hold the road: in a corner, under braking and on the way out.</span></div>
+      <div class="fact fact--word"><span class="fig">Balance</span><span>Which end lets go first. The front is understeer, the rear is oversteer.</span></div>
+      <div class="fact fact--word"><span class="fig">Stability</span><span>How settled the car is when you lift, brake or get on the throttle.</span></div>
+      <div class="fact fact--word"><span class="fig">Tyre life</span><span>How evenly the tyres heat and wear. The temperatures across the tyre show it.</span></div>
+    </div>
+    <h3 style="margin-top:var(--space-2xl)" data-reveal>The loop: change one thing, run five laps, compare.</h3>
+    <ol class="steps" style="margin-top:var(--space-lg)" data-reveal>
+      <li><div><h4>Learn the car on the baseline</h4><p>When you enter a session the car loads iRacing’s own baseline setup. iRacing’s 2010 guide calls the baselines supplied with each car pretty good.</p></div></li>
+      <li><div><h4>Fix one problem</h4><p>Name it in a sentence: it pushes wide in slow corners, say. Use the fixer below to pick one setting.</p></div></li>
+      <li><div><h4>Change one thing</h4><p>One setting, in a small step. iRacing’s manuals say to adjust incrementally and only one variable at a time. iRacing publishes no typical step size: its ARCA manual says one or two clicks at a time if you are new, and that Shift-click in the garage is five clicks.</p></div></li>
+      <li><div><h4>Run five laps</h4><p>Drive the same repeatable lap again, in the same conditions. Compare your lap times and how the car feels, not one best lap. The manuals say to read the tyres after they have stabilised, about half of a full fuel run as a starting point.</p></div></li>
+      <li><div><h4>Keep or undo</h4><p>If it is not clearly better, put it back. Press Apply, then Save As, to keep each version under its own name.</p></div></li>
+      <li><div><h4>Repeat</h4><p>Setups are a loop. When the car stops fighting you, go back to driving.</p></div></li>
+    </ol>
+    <p class="small muted" style="margin-top:var(--space-lg);max-width:80ch">Sources: <a href="https://ir-core-sites.iracing.com/members/pdfs/iRacing_Car_Setup_Guide_20100910.pdf" rel="noopener">iRacing Car Setup Guide, 2010</a>, <a href="https://s100.iracing.com/wp-content/uploads/2025/02/Global-Mazda-MX5_Manual_V2.pdf" rel="noopener">Mazda MX-5 Cup manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/07/BMW-M4-GT3-Manual_V3.pdf" rel="noopener">BMW M4 GT3 manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/04/FIA-F4-Manual-V3.pdf" rel="noopener">FIA F4 manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2025/03/ARCA_25_Manual_V1.pdf" rel="noopener">ARCA manual</a>, <a href="https://support.iracing.com/support/solutions/articles/31000133513-load-custom-setups-onto-your-racecar-" rel="noopener">iRacing support: loading custom setups</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/03/NASCAR-NextGen-Cars-Manual-V2.pdf" rel="noopener">NASCAR Next Gen manual</a>. “Five laps” is our own rule of thumb, not iRacing’s.</p>
+  </div></section>
+
+  <section class="section" id="settings"><div class="container">
+    <div class="sechead" data-reveal><h2>The settings, one at a time.</h2><i class="stripe stripe--s" aria-hidden="true"></i><p class="lead">What each one does, and which way to turn it. Five of them move: press Play, or drag the slider.</p></div>
+    <p class="small muted" style="max-width:80ch;margin-bottom:var(--space-lg)">Every effect below is one iRacing’s own manuals, guides or articles state, and each block lists them. The manuals are per car: ranges and names differ, and the setting may not exist on yours. “Up” and “higher” mean the number in the garage goes up. The 2010 guide and the Commodore’s Garage articles are older than the current manuals; where they overlap their directions agree.</p>
+    <div class="chips" role="group" aria-label="Jump to a setting" style="margin-bottom:var(--space-xl)">
+      <a class="chip" href="#pressure">Tyre pressure</a><a class="chip" href="#camber">Camber</a><a class="chip" href="#toe">Toe</a><a class="chip" href="#aero-balance">Wing and aero balance</a><a class="chip" href="#anti-roll">Anti-roll bars</a><a class="chip" href="#ride-height">Ride height and rake</a><a class="chip" href="#springs">Springs</a><a class="chip" href="#dampers">Dampers</a><a class="chip" href="#cross-weight">Cross weight</a><a class="chip" href="#brake-bias">Brake bias</a><a class="chip" href="#brake-pressure">Brakes, ABS and traction control</a><a class="chip" href="#differential">Differential</a><a class="chip" href="#gearing">Gearing</a>
+    </div>
+
+    <div class="setgroup" id="set-tyres">
+      <h3>Tyres</h3>
+      <article class="setting" id="pressure" data-reveal>
+        <div class="setting__head"><h4 class="setting__name">Tyre pressure</h4><p class="setting__what">The air pressure in each tyre when you leave the pits, set at the outside temperature.</p></div>
+        <figure class="setting__demo demo" data-demo="pressure">
+          <svg viewBox="0 0 160 100" role="img" aria-label="Front view of a tyre on the road. With more pressure the tyre stands taller, the middle of the tyre heats up and grip falls. With less pressure the edges heat up and grip rises. The yellow bar under the tyre stands for grip.">
+            <line class="d-ground" x1="6" y1="88" x2="154" y2="88"/>
+            <g transform="translate(80 88)">
+              <g class="d-m" style="transform: scale(var(--sx, 1), var(--sy, 1))">
+                <rect class="d-tyre" x="-17" y="-58" width="34" height="58" rx="7"/>
+                <rect class="d-hot d-m" x="-4" y="-55" width="8" height="52" rx="3" style="opacity: var(--hm, 0)"/>
+                <rect class="d-hot d-m" x="-15" y="-55" width="5" height="52" rx="2" style="opacity: var(--he, 0)"/>
+                <rect class="d-hot d-m" x="10" y="-55" width="5" height="52" rx="2" style="opacity: var(--he, 0)"/>
+              </g>
+              <rect class="d-hi d-m d-c" x="-18" y="2" width="36" height="4" style="transform: scaleX(var(--ps, 1))"/>
+            </g>
+            <text class="d-label" x="80" y="98" text-anchor="middle">Seen from the front. Yellow: grip. Red: hot.</text>
+          </svg>
+        </figure>
+        <div class="setting__fx">
+          <div><h5>Turn it up</h5><ul class="notes"><li>Less grip.</li><li>Less rolling drag, and less heat build-up.</li><li>A stiffer sidewall: sharper response at turn-in, a less compliant tyre.</li><li>A hot or worn middle means the pressure is too high.</li></ul></div>
+          <div><h5>Turn it down</h5><ul class="notes"><li>More grip.</li><li>More rolling drag, and heat builds faster.</li><li>A cool or unworn middle means the pressure is too low.</li></ul></div>
+        </div>
+        <p class="setting__care"><b>Careful.</b> Every car has a minimum. The manuals say to start at the lower pressures and work upwards, and the BMW M2 CSR manual says its minimums give the most performance. Higher speeds and loads need higher pressures. Tyres that do similar work should build pressure at the same rate. Read them after the tyres have stabilised: the tyre reader below does it.</p>
+        <p class="setting__src small muted">Sources: <a href="https://s100.iracing.com/wp-content/uploads/2025/02/Global-Mazda-MX5_Manual_V2.pdf" rel="noopener">Mazda MX-5 Cup manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/07/BMW-M4-GT3-Manual_V3.pdf" rel="noopener">BMW M4 GT3 manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/12/BMW-M2-CSR-Manual_V2.pdf" rel="noopener">BMW M2 CSR manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/04/FIA-F4-Manual-V3.pdf" rel="noopener">FIA F4 manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/09/Late-Model-Stock-Manual_V6.pdf" rel="noopener">Late Model Stock manual</a>, <a href="https://ir-core-sites.iracing.com/members/pdfs/iRacing_Car_Setup_Guide_20100910.pdf" rel="noopener">iRacing Car Setup Guide, 2010</a>, <a href="https://www.iracing.com/commodores-garage-13-tire-pressures/" rel="noopener">Commodore’s Garage: tire pressures</a>.</p>
+      </article>
+
+      <article class="setting" id="camber" data-reveal>
+        <div class="setting__head"><h4 class="setting__name">Camber</h4><p class="setting__what">How far the tops of the wheels lean in. Negative camber leans the top of the wheel towards the car.</p></div>
+        <figure class="setting__demo demo" data-demo="camber">
+          <svg viewBox="0 0 160 100" role="img" aria-label="Front view of a wheel on the road, with the car to its right. More negative camber leans the top of the wheel towards the car and heats the inside edge. The yellow bar under the tyre stands for grip: on a straight it shrinks with more camber, in a corner it grows.">
+            <line class="d-ground" x1="6" y1="88" x2="154" y2="88"/>
+            <rect class="d-body" x="104" y="34" width="46" height="34" rx="3"/>
+            <text class="d-label" x="127" y="54" text-anchor="middle">Car</text>
+            <g transform="translate(62 88)">
+              <g class="d-m" style="transform: rotate(calc(var(--rot, 0) * 1deg))">
+                <rect class="d-tyre" x="-12" y="-56" width="24" height="56" rx="4"/>
+                <rect class="d-hot d-m" x="2" y="-53" width="9" height="50" rx="3" style="opacity: var(--heat, 0)"/>
+              </g>
+              <rect class="d-hi d-m d-c" x="-14" y="2" width="28" height="4" style="transform: scaleX(var(--ps, 1))"/>
+            </g>
+            <text class="d-label" x="62" y="98" text-anchor="middle">Seen from the front. Yellow: grip. Red: hot.</text>
+          </svg>
+        </figure>
+        <div class="setting__fx">
+          <div><h5>Turn it up (more negative)</h5><ul class="notes"><li>More cornering force.</li><li>Less grip in braking and traction.</li><li>Much more tyre wear if you overdo it, and the inside edge of the tyre runs hotter.</li><li>More negative front camber gives more front grip in medium and fast corners but costs braking, so move the brake bias rearward.</li></ul></div>
+          <div><h5>Turn it down (less negative)</h5><ul class="notes"><li>Less cornering force.</li><li>More grip in braking and traction.</li><li>Longer tyre life.</li></ul></div>
+        </div>
+        <p class="setting__care"><b>Careful.</b> On road cars all four wheels run negative, the rear usually a little less than the front. On a left-turn oval the left side runs positive and the right side negative. Camber also moves with ride height and body roll. Confirm every change with the temperatures across the tyre.</p>
+        <p class="setting__src small muted">Sources: <a href="https://s100.iracing.com/wp-content/uploads/2025/02/Global-Mazda-MX5_Manual_V2.pdf" rel="noopener">Mazda MX-5 Cup manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/07/BMW-M4-GT3-Manual_V3.pdf" rel="noopener">BMW M4 GT3 manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/09/Late-Model-Stock-Manual_V6.pdf" rel="noopener">Late Model Stock manual</a>, <a href="https://www.iracing.com/commodores-garage-23-camber/" rel="noopener">Commodore’s Garage: camber</a>, <a href="https://ir-core-sites.iracing.com/members/pdfs/iRacing_Car_Setup_Guide_20100910.pdf" rel="noopener">iRacing Car Setup Guide, 2010</a>.</p>
+      </article>
+
+      <article class="setting setting--plain" id="toe" data-reveal>
+        <div class="setting__head"><h4 class="setting__name">Toe</h4><p class="setting__what">Whether the fronts of the two wheels point towards each other (toe-in) or away from each other (toe-out).</p></div>
+        <div class="setting__fx">
+          <div><h5>More toe-out</h5><ul class="notes"><li>Front: quicker turn-in, less stability in a straight line, more tyre heat and wear.</li><li>Rear, on the front-wheel-drive Hyundai Elantra N TCR: more rotation on entry and mid-corner.</li></ul></div>
+          <div><h5>More toe-in</h5><ul class="notes"><li>Front: more stability, less heat, a more sluggish response. On the BMW M2 CSR it can improve mid-corner performance at the cost of entry stability and straight-line braking.</li><li>Rear: more stability under braking and on power, but it can cause mid-corner understeer and a slower response.</li></ul></div>
+        </div>
+        <p class="setting__care"><b>Careful.</b> Toe is a small setting. Cars show it per wheel or as one net figure. The BMW M4 GT3 manual’s front-toe paragraph contradicts itself, so this page does not use it.</p>
+        <p class="setting__src small muted">Sources: <a href="https://s100.iracing.com/wp-content/uploads/2025/02/Global-Mazda-MX5_Manual_V2.pdf" rel="noopener">Mazda MX-5 Cup manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/09/Late-Model-Stock-Manual_V6.pdf" rel="noopener">Late Model Stock manual</a>, <a href="https://ir-core-sites.iracing.com/members/pdfs/iRacing_Car_Setup_Guide_20100910.pdf" rel="noopener">iRacing Car Setup Guide, 2010</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/12/BMW-M2-CSR-Manual_V2.pdf" rel="noopener">BMW M2 CSR manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2025/03/Hyundai-Elantra-N-TCR_V3.pdf" rel="noopener">Hyundai Elantra N TCR manual</a>.</p>
+      </article>
+    </div>
+
+    <div class="setgroup" id="set-aero">
+      <h3>Aero</h3>
+      <article class="setting" id="aero-balance" data-reveal>
+        <div class="setting__head"><h4 class="setting__name">Wing angle and aero balance</h4><p class="setting__what">The angle of the wing sets how much downforce the car makes and how it is split between the front and the rear.</p></div>
+        <figure class="setting__demo demo" data-demo="aero">
+          <svg viewBox="0 0 160 100" role="img" aria-label="Left: a car from the side with a downforce arrow on the front wing and one on the rear wing. Right: the same car in a left-hand corner from above. With the downforce moved rearward the car slides wide of the line, which is understeer. With it moved forward the rear steps out and the car points further into the corner, which is oversteer.">
+            <line class="d-ground" x1="6" y1="88" x2="94" y2="88"/>
+            <path class="d-body" d="M12 80 L12 68 L24 64 L36 54 L62 54 L74 64 L88 68 L88 80 Z"/>
+            <rect class="d-body" x="9" y="49" width="14" height="3"/><rect class="d-body" x="14" y="52" width="2" height="12"/>
+            <rect class="d-body" x="82" y="74" width="10" height="3"/>
+            <circle class="d-tyre" cx="26" cy="80" r="8"/><circle class="d-tyre" cx="74" cy="80" r="8"/>
+            <g transform="translate(16 30)"><g class="d-m d-t" style="transform: scaleY(var(--ar, 1))"><path class="d-arrow" d="M-1.6 0 H1.6 V12 H5 L0 19 L-5 12 H-1.6 Z"/></g></g>
+            <g transform="translate(87 52)"><g class="d-m d-t" style="transform: scaleY(var(--af, 1))"><path class="d-arrow" d="M-1.6 0 H1.6 V8 H5 L0 15 L-5 8 H-1.6 Z"/></g></g>
+            <text class="d-label" x="16" y="98" text-anchor="middle">Rear</text><text class="d-label" x="86" y="98" text-anchor="middle">Front</text>
+            <rect x="102" y="8" width="52" height="84" fill="none" stroke="var(--color-rule-2)" stroke-width="1"/>
+            <path class="d-line" d="M108 84 Q138 84 148 18"/>
+            <g transform="translate(135 62) rotate(-54.9)"><g class="d-m" style="transform: translateY(calc(var(--sh, 0) * 1px)) rotate(calc(var(--rot, 0) * 1deg))">
+              <rect class="d-body" x="-9" y="-4" width="18" height="8" rx="2"/><path class="d-hi" d="M9 -3 L13 0 L9 3 Z"/></g></g>
+            <text class="d-label" x="128" y="88" text-anchor="middle">From above</text>
+          </svg>
+        </figure>
+        <div class="setting__fx">
+          <div><h5>More rear wing angle</h5><ul class="notes"><li>More total cornering grip in medium and fast corners.</li><li>More drag, so a lower top speed.</li><li>The aero balance moves rearward: more understeer.</li></ul></div>
+          <div><h5>Less rear wing angle</h5><ul class="notes"><li>The aero balance moves forward: more oversteer.</li><li>Less drag, so a higher top speed.</li></ul></div>
+        </div>
+        <p class="setting__care"><b>Careful.</b> Wing, ride heights and rake work together: a wing change without a rake change shifts the balance. On the BMW M4 GT3, each +1 of rear wing needs the front ride height 1.5 mm lower or the rear 4.5 mm higher to keep the balance (the reverse for −1). On the FIA F4, raising the front mainplane gives more cornering in medium and fast corners and a significant shift of the balance forward, so more oversteer. A bigger angle gives more downforce and drag until the wing stalls. The BMW M2 CSR has only two wing positions, −4 for long straights and −1.5 for many fast corners or hot weather.</p>
+        <p class="setting__src small muted">Sources: <a href="https://s100.iracing.com/wp-content/uploads/2024/07/BMW-M4-GT3-Manual_V3.pdf" rel="noopener">BMW M4 GT3 manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2025/03/Hyundai-Elantra-N-TCR_V3.pdf" rel="noopener">Hyundai Elantra N TCR manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/04/FIA-F4-Manual-V3.pdf" rel="noopener">FIA F4 manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/12/BMW-M2-CSR-Manual_V2.pdf" rel="noopener">BMW M2 CSR manual</a>, <a href="https://ir-core-sites.iracing.com/members/pdfs/iRacing_Car_Setup_Guide_20100910.pdf" rel="noopener">iRacing Car Setup Guide, 2010</a>.</p>
+      </article>
+    </div>
+
+    <div class="setgroup" id="set-suspension">
+      <h3>Suspension</h3>
+      <article class="setting" id="anti-roll" data-reveal>
+        <div class="setting__head"><h4 class="setting__name">Anti-roll bars</h4><p class="setting__what">The bar that links the left and right wheels of one end of the car, front or rear.</p></div>
+        <figure class="setting__demo demo" data-demo="roll">
+          <svg viewBox="0 0 160 100" role="img" aria-label="A car seen from the front in a left-hand corner. With a softer anti-roll bar the body leans further to the outside and the inside wheel lifts, and that end of the car has more grip. With a stiffer bar the body stays flatter and that end has less grip.">
+            <line class="d-ground" x1="6" y1="88" x2="154" y2="88"/>
+            <g transform="translate(80 88)">
+              <rect class="d-tyre d-m" x="-40" y="-18" width="9" height="18" rx="2" style="transform: translateY(calc(var(--lift, 0) * -1px))"/>
+              <rect class="d-tyre" x="31" y="-18" width="9" height="18" rx="2"/>
+              <g class="d-m" style="transform: rotate(calc(var(--roll, 0) * 1deg)); transform-origin: 0 -14px">
+                <path class="d-body" d="M-20 -46 L-14 -62 L14 -62 L20 -46 Z"/>
+                <rect class="d-body" x="-38" y="-46" width="76" height="27" rx="3"/>
+                <rect class="d-hi d-m d-c" x="-36" y="-17" width="72" height="3" style="transform: scaleY(var(--bar, 1))"/>
+              </g>
+            </g>
+            <text class="d-label" x="80" y="98" text-anchor="middle">Left-hand corner, seen from the front. Yellow: the bar.</text>
+          </svg>
+        </figure>
+        <div class="setting__fx">
+          <div><h5>Turn it up (stiffer)</h5><ul class="notes"><li>A stiffer front bar: more understeer. A stiffer rear bar: more oversteer.</li><li>Stiffer at both ends: better aero control and a sharper response, but less mechanical grip.</li></ul></div>
+          <div><h5>Turn it down (softer)</h5><ul class="notes"><li>A softer front bar: less understeer. A softer rear bar: less oversteer.</li><li>Softer at both ends: more mechanical grip, good for rough surfaces, but a slower response and worse aero control.</li></ul></div>
+        </div>
+        <p class="setting__care"><b>Careful.</b> Bars move in positions, not numbers: the BMW M4 GT3 has 11 combinations from D1-D1 (softest) to D6-D6 (stiffest), and the MX-5 Cup front bar has three positions with a rear bar that is either OEM or unhooked. On ovals keep the bar preload at zero while you change the cross weight. Not every car has adjustable bars.</p>
+        <p class="setting__src small muted">Sources: <a href="https://ir-core-sites.iracing.com/members/pdfs/Skippy_Tuning_Guide_2011_S3_080311.pdf" rel="noopener">Skip Barber tuning guide, 2011</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/07/BMW-M4-GT3-Manual_V3.pdf" rel="noopener">BMW M4 GT3 manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2025/02/Global-Mazda-MX5_Manual_V2.pdf" rel="noopener">Mazda MX-5 Cup manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2025/03/ARCA_25_Manual_V1.pdf" rel="noopener">ARCA manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/03/SRX_Manual_V3.pdf" rel="noopener">SRX manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/09/Late-Model-Stock-Manual_V6.pdf" rel="noopener">Late Model Stock manual</a>.</p>
+      </article>
+
+      <article class="setting" id="ride-height" data-reveal>
+        <div class="setting__head"><h4 class="setting__name">Ride height and rake</h4><p class="setting__what">How high the car sits, at the front and at the rear. Rake is the rear sitting higher than the front. The spring perch offset is the garage control that sets the height.</p></div>
+        <figure class="setting__demo demo" data-demo="ride">
+          <svg viewBox="0 0 160 100" role="img" aria-label="A car seen from the side, nose on the right, with the gap between its floor and the track marked at the front and at the rear. Raising the rear and lowering the front tilts the car nose-down, which is more rake: on cars with aero that moves the aero balance forward.">
+            <line class="d-ground" x1="6" y1="88" x2="154" y2="88"/>
+            <g transform="translate(80 80)"><g class="d-m" style="transform: translateY(calc(var(--dy, 0) * 1px)) rotate(calc(var(--pitch, 0) * 1deg))">
+              <path class="d-body" d="M-56 0 L-56 -14 L-40 -18 L-22 -30 L14 -30 L34 -18 L52 -14 L56 0 Z"/></g></g>
+            <circle class="d-tyre" cx="44" cy="79" r="9"/><circle class="d-tyre" cx="116" cy="79" r="9"/>
+            <rect class="d-hi d-m d-b" x="9" y="76" width="3" height="12" style="transform: scaleY(var(--gr, 1))"/>
+            <rect class="d-hi d-m d-b" x="148" y="76" width="3" height="12" style="transform: scaleY(var(--gf, 1))"/>
+            <text class="d-label" x="10" y="70">Rear</text><text class="d-label" x="150" y="70" text-anchor="end">Front</text>
+            <text class="d-label" x="80" y="98" text-anchor="middle">Yellow bars: the gap to the track</text>
+          </svg>
+        </figure>
+        <div class="setting__fx">
+          <div><h5>Turn it up (higher)</h5><ul class="notes"><li>On the MX-5 Cup: a higher front is usually less understeer but less responsive, and a higher rear is typically more oversteer.</li><li>On the BMW M4 GT3: a higher front means less front and total downforce, and a higher rear means less rear share, more total downforce and more weight transfer.</li></ul></div>
+          <div><h5>Turn it down (lower)</h5><ul class="notes"><li>The reverse of those: on the MX-5 Cup a lower rear means understeer.</li><li>On the BMW M4 GT3 a lower front raises front and total downforce.</li><li>Too low and the car can bottom out.</li></ul></div>
+        </div>
+        <p class="setting__care"><b>Careful.</b> More rake, with the rear higher than the front, moves the aero balance forward and gives more rotation; less rake moves it rearward. Increasing a spring perch offset lowers that corner and its corner weight, and decreasing it raises it. On road cars move the perches in left-right pairs; diagonal pairs change the cross weight. Stay legal: a failed tech inspection is usually ride heights, and the BMW M2 CSR manual says its best performance comes at the lowest height that passes, 125 mm.</p>
+        <p class="setting__src small muted">Sources: <a href="https://s100.iracing.com/wp-content/uploads/2025/02/Global-Mazda-MX5_Manual_V2.pdf" rel="noopener">Mazda MX-5 Cup manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/07/BMW-M4-GT3-Manual_V3.pdf" rel="noopener">BMW M4 GT3 manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2025/03/Hyundai-Elantra-N-TCR_V3.pdf" rel="noopener">Hyundai Elantra N TCR manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/04/FIA-F4-Manual-V3.pdf" rel="noopener">FIA F4 manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/12/BMW-M2-CSR-Manual_V2.pdf" rel="noopener">BMW M2 CSR manual</a>, <a href="https://ir-core-sites.iracing.com/members/pdfs/Skippy_Tuning_Guide_2011_S3_080311.pdf" rel="noopener">Skip Barber tuning guide, 2011</a>.</p>
+      </article>
+
+      <article class="setting setting--plain" id="springs" data-reveal>
+        <div class="setting__head"><h4 class="setting__name">Springs</h4><p class="setting__what">How stiff each corner’s spring is.</p></div>
+        <div class="setting__fx">
+          <div><h5>Turn it up (stiffer)</h5><ul class="notes"><li>Less ride-height change under load and a steadier platform for the aero.</li><li>More variation in tyre load: less mechanical grip, worse on rough tracks.</li><li>A stiffer front spring: more understeer. A stiffer rear spring: more oversteer.</li></ul></div>
+          <div><h5>Turn it down (softer)</h5><ul class="notes"><li>The reverse of those.</li></ul></div>
+        </div>
+        <p class="setting__care"><b>Careful.</b> After any spring change, set the spring perch offsets back to the old ride heights, and stiffen or soften the anti-roll bar to keep the roll stiffness. Rear springs that are too stiff react badly when you exit slow corners on aggressive throttle. The MX-5 Cup has perch offset only, no spring rate.</p>
+        <p class="setting__src small muted">Sources: <a href="https://s100.iracing.com/wp-content/uploads/2024/07/BMW-M4-GT3-Manual_V3.pdf" rel="noopener">BMW M4 GT3 manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/12/BMW-M2-CSR-Manual_V2.pdf" rel="noopener">BMW M2 CSR manual</a>, <a href="https://ir-core-sites.iracing.com/members/pdfs/iRacing_Car_Setup_Guide_20100910.pdf" rel="noopener">iRacing Car Setup Guide, 2010</a>, <a href="https://s100.iracing.com/wp-content/uploads/2025/02/Global-Mazda-MX5_Manual_V2.pdf" rel="noopener">Mazda MX-5 Cup manual</a>.</p>
+      </article>
+
+      <article class="setting setting--plain" id="dampers" data-reveal>
+        <div class="setting__head"><h4 class="setting__name">Dampers</h4><p class="setting__what">Bump, also called compression, slows the suspension squashing. Rebound slows it springing back. They change how fast the weight moves, not how much.</p></div>
+        <div class="setting__fx">
+          <div><h5>More compression (bump)</h5><ul class="notes"><li>Weight moves to that corner faster in braking and direction changes: usually a sharper turn-in, but less grip at the front.</li><li>Too much at the rear can lose traction on rough tracks.</li></ul></div>
+          <div><h5>More rebound</h5><ul class="notes"><li>Slower extension: better control of the platform and the aero.</li><li>Too high and the wheel cannot follow the road, and the car oscillates.</li></ul></div>
+        </div>
+        <p class="setting__care"><b>Careful.</b> Low speed means driver inputs, steering, brake and throttle. High speed means bumps and kerbs. iRacing’s shock guide says shocks can be set too stiff or too soft, losing grip at either extreme, and aims for low variation in tyre load. A damper changes the car much less than a spring change of 50 or 100 lb/in. Scales differ: 0 to 11 on the MX-5 Cup and the GT3, 1 to 10 on the FIA F4, clicks on ovals.</p>
+        <p class="setting__src small muted">Sources: <a href="https://s100.iracing.com/wp-content/uploads/2025/02/Global-Mazda-MX5_Manual_V2.pdf" rel="noopener">Mazda MX-5 Cup manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/07/BMW-M4-GT3-Manual_V3.pdf" rel="noopener">BMW M4 GT3 manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/04/FIA-F4-Manual-V3.pdf" rel="noopener">FIA F4 manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2021/08/Shock-Tuning-User-Guide.pdf" rel="noopener">iRacing Shock Tuning guide</a>, <a href="https://ir-core-sites.iracing.com/members/pdfs/iRacing_Car_Setup_Guide_20100910.pdf" rel="noopener">iRacing Car Setup Guide, 2010</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/09/Late-Model-Stock-Manual_V6.pdf" rel="noopener">Late Model Stock manual</a>.</p>
+      </article>
+
+      <article class="setting setting--plain" id="cross-weight" data-reveal>
+        <div class="setting__head"><h4 class="setting__name">Cross weight</h4><p class="setting__what">The share of the car’s weight on the right-front and left-rear tyres, set with the four spring perch offsets in diagonal pairs.</p></div>
+        <div class="setting__fx">
+          <div><h5>Road cars</h5><ul class="notes"><li>50.0% is generally optimal.</li><li>Above 50%: more understeer in left-hand corners and more oversteer in right-hand corners.</li></ul></div>
+          <div><h5>Ovals</h5><ul class="notes"><li>Higher: more stable on entry and a better drive off the corner.</li><li>Lower: helps the car rotate. Too low and entry and exit become unstable.</li><li>“More crossweight means tighter” is a guideline, not a law.</li></ul></div>
+        </div>
+        <p class="setting__care"><b>Careful.</b> On ovals the right amount varies wildly with the car and the track, and 50% is only the road reference. On the SRX 1 to 2% can change how the car drives completely. Keep the ride heights constant and the anti-roll bar preload at zero while you change it. If you are new, the ARCA manual says one or two clicks at a time.</p>
+        <p class="setting__src small muted">Sources: <a href="https://s100.iracing.com/wp-content/uploads/2025/02/Global-Mazda-MX5_Manual_V2.pdf" rel="noopener">Mazda MX-5 Cup manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/07/BMW-M4-GT3-Manual_V3.pdf" rel="noopener">BMW M4 GT3 manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/03/NASCAR-NextGen-Cars-Manual-V2.pdf" rel="noopener">NASCAR Next Gen manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/05/StreetStocks_Manual_V2.pdf" rel="noopener">Street Stock manual</a>, <a href="https://www.iracing.com/commodores-garage-19-crossweight/" rel="noopener">Commodore’s Garage: crossweight</a>, <a href="https://s100.iracing.com/wp-content/uploads/2025/03/ARCA_25_Manual_V1.pdf" rel="noopener">ARCA manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/03/SRX_Manual_V3.pdf" rel="noopener">SRX manual</a>.</p>
+      </article>
+    </div>
+
+    <div class="setgroup" id="set-brakes">
+      <h3>Brakes</h3>
+      <article class="setting setting--plain" id="brake-bias" data-reveal>
+        <div class="setting__head"><h4 class="setting__name">Brake bias</h4><p class="setting__what">How much of the braking goes to the front.</p></div>
+        <div class="setting__fx">
+          <div><h5>More to the front</h5><ul class="notes"><li>More stability, and more tendency to lock the front tyres.</li><li>More understeer under braking.</li></ul></div>
+          <div><h5>More to the rear</h5><ul class="notes"><li>Less front lock, and more oversteer under braking, until the rear locks.</li></ul></div>
+        </div>
+        <p class="setting__care"><b>Careful.</b> Leave the bias near the baseline until the handling problems are fixed, so it does not hide an entry problem. More negative front camber needs the bias moved rearward. On the BMW M4 GT3 the effective bias depends on the master-cylinder sizes. On the Hyundai Elantra N TCR set the bias first, then the rear proportioning valve: each step down from the maximum raises the effective front share by about 1%. The Toyota GR86’s bias is locked at 50%. In the car, the black box F8 page changes it.</p>
+        <p class="setting__src small muted">Sources: <a href="https://s100.iracing.com/wp-content/uploads/2024/07/BMW-M4-GT3-Manual_V3.pdf" rel="noopener">BMW M4 GT3 manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/09/Late-Model-Stock-Manual_V6.pdf" rel="noopener">Late Model Stock manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2026/01/Dallara-IR18-V3.pdf" rel="noopener">Dallara IR18 manual</a>, <a href="https://ir-core-sites.iracing.com/members/pdfs/iRacing_Car_Setup_Guide_20100910.pdf" rel="noopener">iRacing Car Setup Guide, 2010</a>, <a href="https://s100.iracing.com/wp-content/uploads/2025/02/Global-Mazda-MX5_Manual_V2.pdf" rel="noopener">Mazda MX-5 Cup manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2025/03/Hyundai-Elantra-N-TCR_V3.pdf" rel="noopener">Hyundai Elantra N TCR manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/09/Toyota_GR86_Manual_V2.pdf" rel="noopener">Toyota GR86 manual</a>, <a href="https://www.iracing.com/nascar-iracing-series-open-garage-indianapolis-motor-speedway/" rel="noopener">iRacing: Open Garage at Indianapolis (2014)</a>, <a href="https://support.iracing.com/support/solutions/articles/31000167257-black-box-screen-information-and-controls" rel="noopener">iRacing support: black box</a>.</p>
+      </article>
+      <article class="setting setting--plain" id="brake-pressure" data-reveal>
+        <div class="setting__head"><h4 class="setting__name">Brakes, ABS and traction control</h4><p class="setting__what">How hard the brakes bite, and how the driver aids behave. Not every car has these. This is the BMW M4 GT3 manual’s list.</p></div>
+        <div class="setting__fx">
+          <div><h5>Brakes</h5><ul class="notes"><li>Master cylinders run from 15.9 mm (the highest line pressure) to 23.8 mm (the lowest). A larger front cylinder moves the bias rearward and needs more pedal effort.</li><li>Pads, low, medium or high: more friction means more braking and more risk of locking.</li><li>On the Dallara IR18, more downforce can take more brake pressure without locking.</li></ul></div>
+          <div><h5>Driver aids</h5><ul class="notes"><li>ABS has 12 positions: 1 to 6 for dry, 7 to 11 for wet, 12 is off.</li><li>Traction control has 10 positions: 1 is least, 9 is most, 10 is off, and 6 is the recommended baseline.</li><li>More traction control means less wheelspin and less rear tyre wear, but it can stunt the exit.</li></ul></div>
+        </div>
+        <p class="setting__care"><b>Careful.</b> Other cars use other ranges. The MX-5 Cup manual lists no ABS and no traction control; the Toyota GR86 manual lists both.</p>
+        <p class="setting__src small muted">Sources: <a href="https://s100.iracing.com/wp-content/uploads/2024/07/BMW-M4-GT3-Manual_V3.pdf" rel="noopener">BMW M4 GT3 manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2026/01/Dallara-IR18-V3.pdf" rel="noopener">Dallara IR18 manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2025/02/Global-Mazda-MX5_Manual_V2.pdf" rel="noopener">Mazda MX-5 Cup manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/09/Toyota_GR86_Manual_V2.pdf" rel="noopener">Toyota GR86 manual</a>.</p>
+      </article>
+    </div>
+
+    <div class="setgroup" id="differential">
+      <h3>Differential</h3>
+      <article class="setting setting--plain" id="diff-plates" data-reveal>
+        <div class="setting__head"><h4 class="setting__name">Friction faces, plates and preload</h4><p class="setting__what">How firmly the two driven wheels are tied together. Preload is a constant locking torque, strongest when you lift and at the start of trail braking.</p></div>
+        <div class="setting__fx">
+          <div><h5>More friction faces, plates or preload</h5><ul class="notes"><li>More understeer off the throttle, and more oversteer on the throttle.</li><li>Preload: less lift-off oversteer and more stability on entry.</li><li>Less inside wheelspin.</li></ul></div>
+          <div><h5>Fewer, or less preload</h5><ul class="notes"><li>The opposite. The GT3 manuals add that fewer friction faces suit smooth tracks.</li></ul></div>
+        </div>
+        <p class="setting__care"><b>Careful.</b> On the Dallara IR18 each plate multiplies the locking force, so four plates lock four times as hard as one. The IR18’s differential is adjustable only on road and street courses; at ovals it runs a non-adjustable spool. Many cars have none: the MX-5 Cup, GR86, FIA F4 and Elantra N TCR manuals list no differential setting, and the Formula Vee has an open, non-adjustable differential.</p>
+        <p class="setting__src small muted">Sources: <a href="https://s100.iracing.com/wp-content/uploads/2024/07/BMW-M4-GT3-Manual_V3.pdf" rel="noopener">BMW M4 GT3 manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/06/Ferrari-296-GT3-V4.pdf" rel="noopener">Ferrari 296 GT3 manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2026/01/Dallara-IR18-V3.pdf" rel="noopener">Dallara IR18 manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2025/02/Global-Mazda-MX5_Manual_V2.pdf" rel="noopener">Mazda MX-5 Cup manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/09/Toyota_GR86_Manual_V2.pdf" rel="noopener">Toyota GR86 manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/04/FIA-F4-Manual-V3.pdf" rel="noopener">FIA F4 manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2025/03/Hyundai-Elantra-N-TCR_V3.pdf" rel="noopener">Hyundai Elantra N TCR manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2023/10/Formula-Vee-Manual.pdf" rel="noopener">Formula Vee manual</a>.</p>
+      </article>
+      <article class="setting setting--plain" id="diff-coast" data-reveal>
+        <div class="setting__head"><h4 class="setting__name">Coast ramp (open-wheel cars)</h4><p class="setting__what">On the Dallara iR-01 and IR18 the coast angle sets how much the differential locks when you are off the throttle. A lower angle means more locking.</p></div>
+        <div class="setting__fx">
+          <div><h5>More coast locking</h5><ul class="notes"><li>More understeer on entry.</li></ul></div>
+          <div><h5>Less coast locking</h5><ul class="notes"><li>Less understeer on entry.</li></ul></div>
+        </div>
+        <p class="setting__care"><b>Careful.</b> The two Dallara manuals word the power ramp differently, so this page gives no direction for it. Read the manual for your car.</p>
+        <p class="setting__src small muted">Sources: <a href="https://s100.iracing.com/wp-content/uploads/2026/01/Dallara-IR18-V3.pdf" rel="noopener">Dallara IR18 manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2023/10/UM-Dallara-iR01-Manual.pdf" rel="noopener">Dallara iR-01 manual</a>.</p>
+      </article>
+    </div>
+
+    <div class="setgroup" id="gearing">
+      <h3>Gearing</h3>
+      <article class="setting setting--plain" id="gearing-block" data-reveal>
+        <div class="setting__head"><h4 class="setting__name">Gear ratios and final drive</h4><p class="setting__what">Short gears accelerate harder and tall gears give more top speed. The final drive changes the whole speed profile without touching the individual gears.</p></div>
+        <div class="setting__fx">
+          <div><h5>Higher ratios (shorter gears)</h5><ul class="notes"><li>More acceleration.</li><li>Less top speed.</li></ul></div>
+          <div><h5>Lower ratios (taller gears)</h5><ul class="notes"><li>Less acceleration.</li><li>More top speed.</li></ul></div>
+        </div>
+        <p class="setting__care"><b>Careful.</b> The Dallara IR18 manual says to be close to the rev limiter at the end of the longest straight, and to allow extra revs in a draft or with push-to-pass. The Late Model Stock manual says to gear so the engine briefly hits the limiter before the braking zone. On the Dirt Micro Sprint a rear-end ratio that is too low leads to wheelspin and over-revving, and one that is too high bogs the throttle. Gearing is fixed on many spec cars. The garage updates the expected top speed after you press Apply.</p>
+        <p class="setting__src small muted">Sources: <a href="https://s100.iracing.com/wp-content/uploads/2026/01/Dallara-IR18-V3.pdf" rel="noopener">Dallara IR18 manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2023/10/UM-Dallara-iR01-Manual.pdf" rel="noopener">Dallara iR-01 manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/03/Dirt_Micro-Sprint_Manual.pdf" rel="noopener">Dirt Micro Sprint manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/09/Late-Model-Stock-Manual_V6.pdf" rel="noopener">Late Model Stock manual</a>, <a href="https://ir-core-sites.iracing.com/members/pdfs/iRacing_Car_Setup_Guide_20100910.pdf" rel="noopener">iRacing Car Setup Guide, 2010</a>.</p>
+      </article>
+    </div>
   </div></section>
 
   <section class="section band" id="diagnose"><div class="container">
-    <div class="sechead" data-reveal><h2>Car fighting you?</h2><i class="stripe stripe--s" aria-hidden="true"></i><p class="lead">Say what it does. Get the changes to try, in order.</p></div>
-    <div class="diag" data-reveal><div class="chips" id="chips" role="group" aria-label="What is the car doing"></div><div class="diag__out" id="fixOut" aria-live="polite"></div></div>
+    <div class="sechead" data-reveal><h2>Car fighting you?</h2><i class="stripe stripe--s" aria-hidden="true"></i><p class="lead">Pick the kind of car, then say what it does. You get the changes to try, in order.</p></div>
+    <div class="diag" data-reveal><div class="stack" id="chips"></div><div class="diag__out" id="fixOut" aria-live="polite"></div></div>
   </div></section>
 
   <section class="section" id="tyres"><div class="container">
     <div class="sechead" data-reveal><h2>Read your tyres.</h2><i class="stripe stripe--s" aria-hidden="true"></i><p class="lead">Enter the inside, middle and outside temperature of one tyre after a hot run.</p></div>
     <div class="diag" data-reveal>
       <div class="stack"><div class="chips" role="group" aria-label="Temperature unit"><button class="chip" type="button" data-unit="C" aria-pressed="true">°C</button><button class="chip" type="button" data-unit="F" aria-pressed="false">°F</button></div><div class="temps"><label>Inside<input type="number" id="ti" inputmode="decimal" placeholder="83"></label><label>Middle<input type="number" id="tm" inputmode="decimal" placeholder="80"></label><label>Outside<input type="number" id="to" inputmode="decimal" placeholder="77"></label></div>
-        <p class="small muted">Pick °C or °F. Read the tyre black box in the sim or your telemetry after several laps, not on the first.</p>
-        <p class="small muted">The camber band is a starting point. iRacing’s tyre article suggests the inside a little hotter than the outside, a 10 to 15 degree difference with wear close to even across the tyre, and says the best camber is the one that gives the fastest laps. It is written for stock cars on ovals and does not give a unit, so treat 5 to 8 °C as a rough guide. <a href="https://www.iracing.com/commodores-garage-12-tire-data/" rel="noopener">The article</a>.</p></div>
+        <p class="small muted">The garage and the black box F6 page show the temperatures and the wear of the last set taken off, updated at each pit stop: they are not live. Read them after the tyres have stabilised.</p>
+        <p class="small muted">The inside against the outside tells you about camber. iRacing’s 2010 setup guide says about 10 degrees, give or take 5, from the outer to the inner edge, with the inner edge hottest. That is a rule of thumb from iRacing’s setup guide, not a rule for every car, and the guide gives no unit, so we read it as °C. The 3 degree margin the pressure check uses is our own, not iRacing’s. iRacing’s tyre article also wants the wear close to the same across all three zones, a few percent being fine. Sources: <a href="https://ir-core-sites.iracing.com/members/pdfs/iRacing_Car_Setup_Guide_20100910.pdf" rel="noopener">iRacing Car Setup Guide, 2010</a>, <a href="https://www.iracing.com/commodores-garage-12-tire-data/" rel="noopener">Commodore’s Garage: tire data</a>.</p>
+        <p class="small muted">The middle against the edges tells you about pressure: a hot or worn middle is too much, a cool or unworn middle is too little. The 3 °C cut-off is this tool’s own, not iRacing’s. Sources: <a href="https://s100.iracing.com/wp-content/uploads/2025/02/Global-Mazda-MX5_Manual_V2.pdf" rel="noopener">Mazda MX-5 Cup manual</a>, <a href="https://www.iracing.com/commodores-garage-13-tire-pressures/" rel="noopener">Commodore’s Garage: tire pressures</a>.</p>
+        <p class="small muted">Ovals: the left side reads hotter, and the spread should never read even across the tread. On a left-turn oval the right front builds the most pressure. We found no separate bands from iRacing for slicks, formula cars or ovals. Sources: <a href="https://s100.iracing.com/wp-content/uploads/2024/09/Late-Model-Stock-Manual_V6.pdf" rel="noopener">Late Model Stock manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/03/SRX_Manual_V3.pdf" rel="noopener">SRX manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/03/NASCAR-NextGen-Cars-Manual-V2.pdf" rel="noopener">NASCAR Next Gen manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2025/03/ARCA_25_Manual_V1.pdf" rel="noopener">ARCA manual</a>.</p></div>
       <div class="diag__out" id="tyreOut" aria-live="polite"><p class="muted">Fill in the three numbers. Example: 83, 80, 77 °C reads as pressure and camber about right.</p></div>
     </div>
   </div></section>
 
-  <section class="section band"><div class="container">
-    <div class="sechead" data-reveal><h2>Six steps to a better setup.</h2><i class="stripe stripe--s" aria-hidden="true"></i></div>
-    <ol class="steps" data-reveal>
-      <li><div><h3>Learn the car on the baseline</h3><p>Fixed or open, start from iRacing’s own baseline. A new driver gains far more from braking points than from any spring.</p></div></li>
-      <li><div><h3>Fix one problem</h3><p>Name it in a sentence: it pushes wide in slow corners, say. Use the checker above to pick one setting.</p></div></li>
-      <li><div><h3>Change one thing</h3><p>One setting, a small step. Two changes at once and you will not know which helped.</p></div></li>
-      <li><div><h3>Run five laps</h3><p>Same weather, same fuel, same tyres. Compare your lap times and how the car feels, not one best lap.</p></div></li>
-      <li><div><h3>Keep or undo</h3><p>If it is not clearly better, put it back. Save each version with a name so you can return to it.</p></div></li>
-      <li><div><h3>Repeat</h3><p>Setups are a loop. When the car stops fighting you, go back to driving.</p></div></li>
-    </ol>
+  <section class="section band" id="discipline"><div class="container">
+    <div class="sechead" data-reveal><h2>By discipline.</h2><i class="stripe stripe--s" aria-hidden="true"></i><p class="lead">Each kind of car has settings the others do not. Start with the manual for your car, then use these notes.</p></div>
+    <div class="grid grid--l" data-reveal>
+      <div class="callout" id="disc-road"><h3>Road</h3><p class="small muted" data-disc="s"></p>
+        <ul class="notes"><li>Which settings exist depends on the car. The MX-5 Cup manual lists no differential, gearing, brake bias, ABS or traction control, and the Toyota GR86’s brake bias is locked at 50%.</li><li>The BMW M2 CSR manual says the car has relatively few setup adjustments.</li></ul>
+        <details><summary>BMW M2 CSR: what its manual says to start with</summary><ul class="notes"><li>Run the minimum tyre pressures. The manual says they give the most performance, and only a track with very long straights, Le Mans for example, justifies slightly more.</li><li>Wing: two positions, −4 for long straights and −1.5 for many fast corners or hot weather.</li><li>Camber: as much at the front as you can. A rear camber of about −2.0° can help exit traction.</li><li>Ride height: the lowest that passes tech inspection, 125 mm front and rear.</li><li>The baseline setup is made for 50% fuel.</li></ul><p class="small muted">Source: <a href="https://s100.iracing.com/wp-content/uploads/2024/12/BMW-M2-CSR-Manual_V2.pdf" rel="noopener">BMW M2 CSR manual</a>.</p></details>
+        <p class="small">Manuals: <a href="https://s100.iracing.com/wp-content/uploads/2024/12/BMW-M2-CSR-Manual_V2.pdf" rel="noopener">BMW M2 CSR manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2025/02/Global-Mazda-MX5_Manual_V2.pdf" rel="noopener">Mazda MX-5 Cup manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/09/Toyota_GR86_Manual_V2.pdf" rel="noopener">Toyota GR86 manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2025/03/Hyundai-Elantra-N-TCR_V3.pdf" rel="noopener">Hyundai Elantra N TCR manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/07/BMW-M4-GT3-Manual_V3.pdf" rel="noopener">BMW M4 GT3 manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/06/Ferrari-296-GT3-V4.pdf" rel="noopener">Ferrari 296 GT3 manual</a>. The Honda Civic Type R, Hyundai Veloster N and Audi RS 3 LMS TCR cars have manuals on <a href="https://www.iracing.com/resources/user-manuals/" rel="noopener">iRacing user manuals</a>.</p>
+        <p class="small muted">Sources for the notes: <a href="https://s100.iracing.com/wp-content/uploads/2025/02/Global-Mazda-MX5_Manual_V2.pdf" rel="noopener">Mazda MX-5 Cup manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/09/Toyota_GR86_Manual_V2.pdf" rel="noopener">Toyota GR86 manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/12/BMW-M2-CSR-Manual_V2.pdf" rel="noopener">BMW M2 CSR manual</a>.</p>
+        <p><a class="btn" href="../series/">See the series</a></p></div>
+      <div class="callout" id="disc-formula"><h3>Formula</h3><p class="small muted" data-disc="f"></p>
+        <ul class="notes"><li>Wing angle and rake set the balance, and the FIA F4, Dallara iR-01 and Dallara IR18 manuals say how.</li><li>The FIA F4 manual lists no differential, and the Formula Vee has an open, non-adjustable one. The Dallara IR18’s differential is adjustable only on road and street courses.</li><li>The Skip Barber F2000 guide is from 2011 and old: it lists only six garage items.</li></ul>
+        <p class="small">Manuals: <a href="https://s100.iracing.com/wp-content/uploads/2024/04/FIA-F4-Manual-V3.pdf" rel="noopener">FIA F4 manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2023/10/UM-Dallara-iR01-Manual.pdf" rel="noopener">Dallara iR-01 manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2026/01/Dallara-IR18-V3.pdf" rel="noopener">Dallara IR18 manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2023/10/Formula-Vee-Manual.pdf" rel="noopener">Formula Vee manual</a>. Dated guide: <a href="https://ir-core-sites.iracing.com/members/pdfs/Skippy_Tuning_Guide_2011_S3_080311.pdf" rel="noopener">Skip Barber tuning guide, 2011</a>.</p>
+        <p class="small muted">Sources for the notes: <a href="https://s100.iracing.com/wp-content/uploads/2024/04/FIA-F4-Manual-V3.pdf" rel="noopener">FIA F4 manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2023/10/Formula-Vee-Manual.pdf" rel="noopener">Formula Vee manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2026/01/Dallara-IR18-V3.pdf" rel="noopener">Dallara IR18 manual</a>, <a href="https://ir-core-sites.iracing.com/members/pdfs/Skippy_Tuning_Guide_2011_S3_080311.pdf" rel="noopener">Skip Barber tuning guide, 2011</a>.</p>
+        <p><a class="btn" href="../series/">See the series</a></p></div>
+      <div class="callout" id="disc-oval"><h3>Oval</h3><p class="small muted" data-disc="o"></p>
+        <ul class="notes"><li>iRacing’s words: tight means the front pushes toward the outside wall, loose means the rear steps out, and a neutral car is neither.</li><li>Oval cars have cross weight, the share of weight on the right front and left rear. The Mini Stock and Street Stock have stagger, a difference in tyre size left to right that is locked to zero on road courses. The Late Model Stock has a track bar, the Next Gen has none.</li><li>On a left-turn oval the right front builds the most pressure, and camber runs positive on the left and negative on the right.</li></ul>
+        <p class="small">Manuals: <a href="https://s100.iracing.com/wp-content/uploads/2024/09/Late-Model-Stock-Manual_V6.pdf" rel="noopener">Late Model Stock manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/03/NASCAR-NextGen-Cars-Manual-V2.pdf" rel="noopener">NASCAR Next Gen manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2025/06/NASCAR-Gen4-Cup-Cars.pdf" rel="noopener">NASCAR Gen 4 Cup manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2025/03/ARCA_25_Manual_V1.pdf" rel="noopener">ARCA manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/03/SRX_Manual_V3.pdf" rel="noopener">SRX manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/05/StreetStocks_Manual_V2.pdf" rel="noopener">Street Stock manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/09/Mini_Stock_Manual-V1.pdf" rel="noopener">Mini Stock manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2025/03/Legends-Ford-Coupe_Manual_V1.pdf" rel="noopener">Legends Ford Coupe manual</a>. Articles: <a href="https://www.iracing.com/tag/commodores-garage/" rel="noopener">Commodore’s Garage index</a>.</p>
+        <p class="small muted">Sources for the notes: <a href="https://www.iracing.com/got-setup/" rel="noopener">iRacing: Got Setup? (2011)</a>, <a href="https://www.iracing.com/commodores-garage-19-crossweight/" rel="noopener">Commodore’s Garage: crossweight</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/09/Mini_Stock_Manual-V1.pdf" rel="noopener">Mini Stock manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/05/StreetStocks_Manual_V2.pdf" rel="noopener">Street Stock manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/09/Late-Model-Stock-Manual_V6.pdf" rel="noopener">Late Model Stock manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/03/NASCAR-NextGen-Cars-Manual-V2.pdf" rel="noopener">NASCAR Next Gen manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2025/03/ARCA_25_Manual_V1.pdf" rel="noopener">ARCA manual</a>.</p>
+        <p><a class="btn" href="../oval/">Oval guide</a></p></div>
+      <div class="callout" id="disc-dirt"><h3>Dirt</h3><p class="small muted" data-disc="d"></p>
+        <ul class="notes"><li>iRacing’s manuals page has dirt manuals for only three cars: the Dirt Micro Sprint, the Big Block Modified and the Dirt Mini Stock.</li><li>Dirt cars often show cross weight as bite: how much more weight is on the left rear than on the right rear. More on the left rear gives more traction on the throttle.</li><li>On the Dirt Micro Sprint, cross weight is changed with the front coil-spring or rear torsion-bar preload, adjusting opposite corners together.</li></ul>
+        <p class="small">Manuals: <a href="https://s100.iracing.com/wp-content/uploads/2024/03/Dirt_Micro-Sprint_Manual.pdf" rel="noopener">Dirt Micro Sprint manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2023/10/UM-Big-Block-Modified-V2.pdf" rel="noopener">Big Block Modified manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/09/Dirt_Mini_Stock_Manual.pdf" rel="noopener">Dirt Mini Stock manual</a>.</p>
+        <p class="small muted">Sources for the notes: <a href="https://www.iracing.com/resources/user-manuals/" rel="noopener">iRacing user manuals</a>, <a href="https://www.iracing.com/commodores-garage-19-crossweight/" rel="noopener">Commodore’s Garage: crossweight</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/03/Dirt_Micro-Sprint_Manual.pdf" rel="noopener">Dirt Micro Sprint manual</a>.</p>
+        <p><a class="btn" href="../dirt/">Dirt guide</a></p></div>
+    </div>
   </div></section>
 
   <section class="section" id="sources"><div class="container">
-    <div class="sechead" data-reveal><h2>Load and find setups.</h2><i class="stripe stripe--s" aria-hidden="true"></i></div>
+    <div class="sechead" data-reveal><h2>Where setups live.</h2><i class="stripe stripe--s" aria-hidden="true"></i><p class="lead">Loading, saving, sharing, the files, and the setups iRacing gives you.</p></div>
     <div class="cols" data-reveal>
       <div class="stack"><h3>Load one in iRacing</h3><ol class="notes">
-        <li>Exit the car.</li><li>Open Garage.</li><li>Under File Actions, choose My Setups.</li><li>Select the setup and press Open.</li><li>Setups other drivers shared with you are under Shared Setups.</li></ol></div>
-      <div class="stack"><h3>Where setups come from</h3>
-        <p>iRacing ships baseline, fixed, wet, downforce and track-specific setups for many cars, and updates them from season to season. Coaches and YouTube creators share free and paid ones, and there are paid setup shops, mostly worth it for competitive open and endurance racing.</p>
-        <div class="callout warn-box"><b>Check the date</b><p>A setup is made for one car build and one season. An old one may be slower than the baseline.</p></div></div>
+        <li>Exit the car and open the Garage.</li><li>Under File Actions, click My Setups.</li><li>Pick the setup and click Open.</li><li>iRacing’s own setups are under iRacing Setups, and the ones other drivers shared with you are under Shared Setups.</li></ol>
+        <p class="small muted">Sources: <a href="https://support.iracing.com/support/solutions/articles/31000133513-load-custom-setups-onto-your-racecar-" rel="noopener">iRacing support: loading custom setups</a>, <a href="https://ir-core-sites.iracing.com/members/pdfs/Beginners_Guide_100909.pdf" rel="noopener">iRacing Beginner’s Guide, 2009</a>, <a href="https://s100.iracing.com/wp-content/uploads/2025/02/Global-Mazda-MX5_Manual_V2.pdf" rel="noopener">Mazda MX-5 Cup manual</a>.</p>
+        <h3>Save and share</h3><ol class="notes"><li>Change the values and press Apply, then Save As to name it.</li><li>The Share button sends it to everyone connected to the session by default. You can pick your Team or your Club instead, and only drivers who are connected at that moment receive it.</li></ol>
+        <p class="small muted">Sources: <a href="https://support.iracing.com/support/solutions/articles/31000133513-load-custom-setups-onto-your-racecar-" rel="noopener">iRacing support: loading custom setups</a>, <a href="https://s100.iracing.com/wp-content/uploads/2025/02/Global-Mazda-MX5_Manual_V2.pdf" rel="noopener">Mazda MX-5 Cup manual</a>.</p></div>
+      <div class="stack"><h3>The setup files</h3>
+        <p>A setup is a file called <code>&lt;name&gt;.sto</code>. A downloaded one goes in <code>Documents\iRacing\setups\&lt;car folder&gt;</code>. The folder is created at install, with one sub-folder per car, and its name is not the car’s display name: the load box shows it at the top. No restart is needed, and if the setup does not show, close the Garage screen and open it again. To pass one on, copy its <code>.sto</code> file.</p>
+        <p class="small muted">Sources: <a href="https://support.iracing.com/support/solutions/articles/31000133513-load-custom-setups-onto-your-racecar-" rel="noopener">iRacing support: loading custom setups</a>, <a href="https://ir-core-sites.iracing.com/members/pdfs/Beginners_Guide_100909.pdf" rel="noopener">iRacing Beginner’s Guide, 2009</a>.</p>
+        <h3>iRacing’s own setups</h3>
+        <p>On entering a session the car loads the iRacing Baseline, <code>baseline.sto</code>. On the GT3 cars the baseline is a 100% fuel setup meant only for loading the car: it passes tech inspection at every fuel load and track and will not give the ultimate performance. The BMW M2 CSR baseline is for 50% fuel. The GT3 manuals also ship <code>_sprint</code> (50% fuel, more aggressive, for races of about 25 to 30 minutes), <code>_endurance</code> (100% fuel, an hour or more), <code>_wet</code> and <code>nurburgring_</code> (70 mm minimum ride heights, only for the Nordschleife). The Ferrari 296 GT3 also ships <code>challenge</code>, for the fixed Ferrari Challenge.</p>
+        <p class="small muted">Sources: <a href="https://s100.iracing.com/wp-content/uploads/2025/02/Global-Mazda-MX5_Manual_V2.pdf" rel="noopener">Mazda MX-5 Cup manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/03/NASCAR-NextGen-Cars-Manual-V2.pdf" rel="noopener">NASCAR Next Gen manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/07/BMW-M4-GT3-Manual_V3.pdf" rel="noopener">BMW M4 GT3 manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/06/Ferrari-296-GT3-V4.pdf" rel="noopener">Ferrari 296 GT3 manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/12/BMW-M2-CSR-Manual_V2.pdf" rel="noopener">BMW M2 CSR manual</a>.</p></div>
     </div>
-    <p class="small muted" style="margin-top:var(--space-xl);max-width:80ch">Further reading, third party and not checked by iRacing: <a href="https://support.iracing.com/support/solutions/articles/31000133513-load-custom-setups-onto-your-racecar-" rel="noopener">iRacing support, loading setups</a>, <a href="https://coachdaveacademy.com/tutorials/iracing-setups/" rel="noopener">Coach Dave Academy on setups</a>, <a href="https://boxthislap.org/iracing-free-setups-for-beginners/" rel="noopener">Box This Lap on free setups</a>. The handling advice here is general vehicle-dynamics practice, not car-specific numbers.</p>
+    <div class="cols" style="margin-top:var(--space-xl)" data-reveal>
+      <div class="stack"><h3>Which tracks have one</h3>
+        <p>Most oval, dirt oval, prototype and open-wheel cars have track-specific setups. Most sports cars have fewer, and not track-specific. The garage Notes tab often has helpful information. If there is no setup for the track, pick one for a similar track. A setup that fails tech inspection usually needs its ride heights set with the spring perches. The Next Gen needs a setup from the same type of track: one made for Talladega passes at Daytona, but probably not at Bristol.</p>
+        <p class="small muted">Sources: <a href="https://support.iracing.com/support/solutions/articles/31000133513-load-custom-setups-onto-your-racecar-" rel="noopener">iRacing support: loading custom setups</a>, <a href="https://s100.iracing.com/wp-content/uploads/2025/02/Global-Mazda-MX5_Manual_V2.pdf" rel="noopener">Mazda MX-5 Cup manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/03/NASCAR-NextGen-Cars-Manual-V2.pdf" rel="noopener">NASCAR Next Gen manual</a>, <a href="https://s100.iracing.com/wp-content/uploads/2024/12/BMW-M2-CSR-Manual_V2.pdf" rel="noopener">BMW M2 CSR manual</a>.</p></div>
+      <div class="stack"><h3>In the car: the black box</h3>
+        <ul class="notes"><li><kbd>F5</kbd> Tires: which tyres to change, and the cold pressures for the next stop.</li><li><kbd>F6</kbd> Tire Info: inside, middle and outside temperature and the wear of the last set taken off, updated at each pit stop.</li><li><kbd>F7</kbd> Pit Stop Adjustments: chassis changes made at the next stop.</li><li><kbd>F8</kbd> In-car Adjustments: chassis changes that take effect straight away. Which ones you get depends on the car.</li></ul>
+        <p class="small">Telemetry: <kbd>Alt</kbd> + <kbd>L</kbd> toggles logging, and <kbd>M</kbd> marks an event.</p>
+        <p class="small muted">Sources: <a href="https://support.iracing.com/support/solutions/articles/31000167257-black-box-screen-information-and-controls" rel="noopener">iRacing support: black box</a>, <a href="https://support.iracing.com/support/solutions/articles/31000133517" rel="noopener">iRacing support: hot-keys</a>.</p></div>
+    </div>
+    <h3 style="margin-top:var(--space-2xl)" data-reveal>Further reading</h3>
+    <ul class="notes" style="margin-top:var(--space-md)" data-reveal>
+      <li>From iRacing: <a href="https://support.iracing.com/support/solutions/articles/31000168572-iracing-setup-a-beginner-s-guide-on-how-to-get-started" rel="noopener">iRacing support: setup, a beginner’s guide</a>, <a href="https://www.iracing.com/resources/user-manuals/" rel="noopener">iRacing user manuals</a>, <a href="https://s100.iracing.com/wp-content/uploads/2021/08/Shock-Tuning-User-Guide.pdf" rel="noopener">iRacing Shock Tuning guide</a>, <a href="https://ir-core-sites.iracing.com/members/pdfs/iRacing_Car_Setup_Guide_20100910.pdf" rel="noopener">iRacing Car Setup Guide, 2010</a>, <a href="https://ir-core-sites.iracing.com/members/pdfs/Skippy_Tuning_Guide_2011_S3_080311.pdf" rel="noopener">Skip Barber tuning guide, 2011</a>, <a href="https://www.iracing.com/tag/commodores-garage/" rel="noopener">Commodore’s Garage index</a>. The 2010 and 2011 guides and the Commodore’s Garage articles are older than the current tyre model and the current manuals.</li>
+      <li>Community, not checked by iRacing: <a href="https://learnsetup.gitbook.io/learn-car-setup-for-iracing/cheat-sheet-setup-changes-for-oversteer-and-understeer" rel="noopener">Learn Car Setup for iRacing, with a cheat sheet for oversteer and understeer</a>.</li>
+    </ul>
+    <details style="margin-top:var(--space-lg)" data-reveal><summary>Coach sites and videos (not checked by us)</summary>
+      <p class="small muted">These pages blocked our checks or are videos we did not watch. We only confirmed that each title and channel exists. Several are years old, so check that the garage they show still matches yours. No fact on this page comes from them.</p>
+      <ul class="notes" style="margin-top:var(--space-md)">
+        <li><a href="https://driver61.com/sim-racing/iracing-setup-guide/" rel="noopener">Driver61, iRacing setup guide</a> and <a href="https://coachdaveacademy.com/tutorials/iracing-setups/" rel="noopener">Coach Dave Academy, iRacing setups</a>. Coach Dave also has guides for the <a href="https://coachdaveacademy.com/tutorials/iracing-career-guides-global-mazda-mx-5-cup-car/" rel="noopener">MX-5 Cup</a>, the <a href="https://coachdaveacademy.com/tutorials/iracing-guide-the-advanced-mazda-series/" rel="noopener">Advanced Mazda series</a>, the <a href="https://coachdaveacademy.com/tutorials/iracing-guide-the-ferrari-gt3-challenge-series-car/" rel="noopener">Ferrari GT3 Challenge</a>, the <a href="https://coachdaveacademy.com/tutorials/iracing-guide-chevrolet-corvette-z06-gt3-r/" rel="noopener">Corvette Z06 GT3.R</a> and the <a href="https://coachdaveacademy.com/tutorials/iracing-dallara-f3-guide/" rel="noopener">Dallara F3</a>. It sells setups; this page does not link to the setups.</li>
+        <li>Garage basics: <a href="https://www.youtube.com/watch?v=XmvWA9FrE6w" rel="noopener">Navigating the iRacing garage</a> (Anthony Alfredo), <a href="https://www.youtube.com/watch?v=bAy9H8xOuIQ" rel="noopener">How to set up a car in iRacing</a> (Fahad Sayyed), <a href="https://www.youtube.com/watch?v=CWRK90sOeHY" rel="noopener">How to use iRacing car setups</a> (Sampsoid).</li>
+        <li>Theory: <a href="https://www.youtube.com/watch?v=iiYTzCxneew" rel="noopener">Learn about car setup theory</a> (Crispy.iRacing), <a href="https://www.youtube.com/watch?v=z7vWsRou5cU" rel="noopener">The only iRacing setup guide you will need</a> (Yuri Kasdorp).</li>
+        <li>Oval: <a href="https://www.youtube.com/watch?v=-TivCb6rors" rel="noopener">Next Gen garage tutorial</a> (Chad Robert), <a href="https://www.youtube.com/watch?v=Jqk9MkeqlmA" rel="noopener">Oval setup basics</a> (Justin Krizenesky), <a href="https://www.youtube.com/watch?v=7hWZeANRyKA" rel="noopener">A balanced oval setup</a> (Inside Sim Racing), <a href="https://www.youtube.com/watch?v=sn978Yllr2A" rel="noopener">Adjusting cross weight in the pits</a> (VRS Sim Racing), <a href="https://www.youtube.com/watch?v=H6vQjzaSES0" rel="noopener">Adjusting the wedge</a> (Latkaracing), <a href="https://www.youtube.com/watch?v=w1W4HJWeCls" rel="noopener">Dallara IR18 oval setup basics</a> (Adam Blocker), <a href="https://www.youtube.com/watch?v=FtAubAB5hHw" rel="noopener">Late Model setup basics</a> (Joe Lusk Racing), <a href="https://www.youtube.com/watch?v=x3FeRrOjsZM" rel="noopener">A Legends car setup at Thompson</a> (Johnson iRacing Team).</li>
+        <li>Dirt: <a href="https://www.youtube.com/watch?v=QRFMwF3Er3g" rel="noopener">Dirt Late Model setup masterclass</a> and <a href="https://www.youtube.com/watch?v=64N0az2vLvc" rel="noopener">Dirt track setup workshop</a> (The Brandons Gaming), <a href="https://www.youtube.com/watch?v=wDGyVITNMKM" rel="noopener">A sprint car at Volusia</a> (BJ Antonio).</li>
+      </ul>
+    </details>
   </div></section>
 </main>
 <footer class="foot" id="foot"></footer>
 <script src="../assets/data.js"></script>
 <script src="../assets/site.js"></script>
 <script src="../assets/setups.js"></script>
+<script src="../assets/demos.js"></script>
 <script>
 
 const $ = s => document.querySelector(s);
 mountDiag($('#chips'), $('#fixOut'));
-const only = k => SERIES.filter(s => s.setup === k).length;
-$('#split').innerHTML = [['Fixed series', only('F'), 'var(--lic-b)'], ['Open series', only('O'), 'var(--lic-a)'], ['Both versions', only('OF'), 'var(--lic-c)']]
-  .map(([n, v, c]) => `<div class="fact" style="--c:${c}"><span class="fig">${v}</span><span>${n} among this season’s ${SERIES.length} series</span></div>`).join('');
+const only = (k, cats) => SERIES.filter(s => s.setup === k && (!cats || cats.includes(s.cat))).length;
+$('#split').innerHTML = [['Fixed series', only('F')], ['Open series', only('O')], ['Both versions', only('OF')]]
+  .map(([n, v]) => `<div class="fact"><span class="fig">${v}</span><span>${n} among this season’s ${SERIES.length} series</span></div>`).join('');
+
+// by discipline: how many of each kind of series, from this season's schedule
+document.querySelectorAll('[data-disc]').forEach(p => {
+  const cats = { s: ['s'], f: ['f'], o: ['o'], d: ['do', 'dr'] }[p.dataset.disc];
+  p.textContent = `This season: ${only('F', cats)} fixed, ${only('O', cats)} open and ${only('OF', cats)} with both versions, among ${SERIES.filter(s => cats.includes(s.cat)).length} series.`;
+});
+
 // tyre temperatures: the middle against the edges tells pressure, inside against outside tells camber.
-// Fixed bands in °C: pressure off when |middle - mean(edges)| > 3; camber fine when inside - outside is 5 to 8 (10 to 15 °F, iRacing's tyre article).
+// Bands in °C: pressure off when |middle - mean(edges)| > 3 (this tool's own cut-off); camber inside - outside 5 to 15 (iRacing's 2010 setup guide: about 10, give or take 5; the guide gives no unit).
 let unit = 'C';
 const EX = [83, 80, 77], toF = c => c * 9 / 5 + 32, toC = f => (f - 32) * 5 / 9;
 const band = c => unit === 'F' ? `${Math.round(c * 9 / 5)} °F` : `${c} °C`;
@@ -105,14 +423,14 @@ function tyres() {
   if (!ex && raw.some(v => v === '' || !Number.isFinite(+v))) { out.innerHTML = '<p class="muted">Fill in all three numbers.</p>'; return; }
   const [i, m, o] = ex ? EX : raw.map(v => unit === 'F' ? toC(+v) : +v);
   const d = m - (i + o) / 2, cam = i - o, notes = [];
-  if (d > 3) notes.push(['Pressure', `The middle is more than ${band(3)} hotter than the edges: over-inflated. Lower the pressure a little.`]);
-  else if (d < -3) notes.push(['Pressure', `The edges are more than ${band(3)} hotter than the middle: under-inflated. Raise the pressure a little.`]);
-  else notes.push(['Pressure', `Middle and edges are within ${band(3)}. Pressure looks about right.`]);
-  if (cam > 8) notes.push(['Camber', `The inside is more than ${band(8)} hotter than the outside: too much negative camber. Reduce it.`]);
-  else if (cam < 5) notes.push(['Camber', o > i ? 'The outside is hotter than the inside: not enough negative camber. Add some.' : `The inside is less than ${band(5)} hotter than the outside: not enough negative camber. Add a little.`]);
-  else notes.push(['Camber', `The inside is ${band(5)} to ${band(8)} hotter than the outside. Camber looks fine as a starting point.`]);
+  if (d > 3) notes.push(['Pressure', `The middle is more than ${band(3)} hotter than the edges: the pressure is too high. Lower it a little.`]);
+  else if (d < -3) notes.push(['Pressure', `The edges are more than ${band(3)} hotter than the middle: the pressure is too low. Raise it a little.`]);
+  else notes.push(['Pressure', `The middle and the edges are within ${band(3)}. The pressure looks about right.`]);
+  if (cam > 15) notes.push(['Camber', `The inside is more than ${band(15)} hotter than the outside, beyond iRacing’s rule of thumb. More negative camber heats the inside edge and wears the tyre faster, so try a little less.`]);
+  else if (cam < 5) notes.push(['Camber', o > i ? 'The outside is hotter than the inside, the opposite of iRacing’s rule of thumb, which has the inside hottest. A little more negative camber would raise the inside.' : `The inside is less than ${band(5)} hotter than the outside, below iRacing’s rule of thumb. A little more negative camber would raise it.`]);
+  else notes.push(['Camber', `The inside is ${band(5)} to ${band(15)} hotter than the outside, inside iRacing’s rule of thumb of about ${band(10)}, give or take ${band(5)}. It is not a rule for every car.`]);
   const shown = EX.map(c => Math.round(unit === 'F' ? toF(c) : c)).join(', ');
-  out.innerHTML = `<h3>${ex ? `Example: ${shown} °${unit}` : 'What it says'}</h3><ul class="fixes">${notes.map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join('')}</ul><p class="small muted">${ex ? 'Type your own three numbers to read your tyre. ' : ''}Change one thing, then read again after a fresh run. Front and rear tyres are separate problems.</p>`;
+  out.innerHTML = `<h3>${ex ? `Example: ${shown} °${unit}` : 'What it says'}</h3><ul class="fixes">${notes.map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join('')}</ul><p class="small muted">${ex ? 'Type your own three numbers to read your tyre. ' : ''}Check the wear too: iRacing’s tyre article wants it close to the same across the three zones. Change one thing, then read again after a fresh run. Front and rear tyres are separate problems.</p>`;
 }
 function setUnit(u) {
   if (u === unit) return;
@@ -124,6 +442,15 @@ function setUnit(u) {
 document.addEventListener('click', e => { const b = e.target.closest('[data-unit]'); if (b) setUnit(b.dataset.unit); });
 document.addEventListener('input', e => { if (e.target.matches('.temps input')) tyres(); });
 tyres();
+
+// the contents bar marks the section you are reading
+const links = [...document.querySelectorAll('.toc a')], secs = links.map(a => document.querySelector(a.hash));
+if ('IntersectionObserver' in window) {
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) links.forEach((a, i) => secs[i] === e.target ? a.setAttribute('aria-current', 'location') : a.removeAttribute('aria-current'));
+  }), { rootMargin: '-25% 0px -65% 0px' });
+  secs.forEach(s => s && io.observe(s));
+}
 
 </script>
 </body>

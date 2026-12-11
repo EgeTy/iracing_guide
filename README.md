@@ -17,7 +17,7 @@ Unofficial fan project. Not affiliated with or endorsed by iRacing.com Motorspor
 | `/cars/`, `/tracks/` | Every car and track with photos, prices and the series that use them |
 | `/series/` | All series with 4 or more weeks, 12 weeks each, current week highlighted |
 | `/oval/`, `/dirt/` | Starter guides: the free cars, rookie series, licence path and etiquette for oval and for dirt (filled in from the data by `assets/discipline.js`) |
-| `/setups/` | Fixed vs open setups, a handling-symptom checker, a tyre temperature reader |
+| `/setups/` | A setups guide with a sticky contents bar: fixed vs open, how a setup works, 14 settings in `.setting` blocks (tyres, aero, suspension, brakes, differential, gearing; five with animations), a handling fixer by kind of car and corner phase, a tyre temperature reader, notes and manual links by discipline, and where setups live (`.sto` files, baseline setups, black box). Every effect links its iRacing source. Linked from the home page and early in the main nav |
 | `/gear/` | PC requirements, wheels and pedals by budget, force-feedback settings, what to upgrade first |
 
 Search anything with `Ctrl+K` (or `/`).
@@ -50,7 +50,7 @@ Open http://localhost:8765/
 - `assets/tokens.css`, `assets/base.css`, `assets/site.css`: the design system (colour tokens follow the iRacing licence colours).
 - `assets/times.js`: how often each series races and how long (series page only). `assets/trackphotos.js`: racing photographs per track (tracks page and the page headers). `assets/discipline.js`: fills the oval and dirt guide pages (free cars, rookie and D series, free tracks) from the data. `assets/specs.js`: power, weight and drivetrain for 81 cars and length, corners, type and layouts for 154 tracks (cars and tracks pages only; values with no source are left empty and not shown).
 - `planner/planner.js`: the planner logic (the cheapest-plan function `plan()` lives in `assets/data.js` because the series page prices rows with it).
-- `assets/setups.js`: the setups symptom data and diagnoser.
+- `assets/setups.js`: `SRC` (every iRacing source link the setups page uses), `FIX` (the fixer: road, formula, oval and dirt, by corner phase, each with its sources) and `mountDiag` (home and setups). `assets/demos.js`: the five teaching animations on the setups page (inline SVG driven by CSS variables, only `transform` and `opacity`; reduced motion gets a two-state toggle instead).
 - `site.webmanifest`, `robots.txt`, `sitemap.xml`, `assets/og.jpg` (social card, source in `_team/og-card.html`), `assets/apple-touch-icon.png`: sharing and install files. Each page's `<head>` has an absolute `canonical` and `og:url` for `https://egety.github.io/iracing_guide/`; a new page needs both plus a line in `sitemap.xml`.
 - Pages use relative paths, so the site works from `/iracing_guide/` on GitHub Pages and from the root locally.
 - `archive/2026s4.html` is the old Season 4 planner.

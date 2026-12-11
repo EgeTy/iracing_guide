@@ -28,7 +28,7 @@
 </head>
 <body data-root="./" data-page="home">
 <a class="skip" href="#main">Skip to content</a>
-<header class="top" id="top"><div class="container top__in"><a class="brand" href="./">iRacing Guide</a><nav class="nav" aria-label="Main"><ul><li><a href="start/">Start here</a></li><li><a href="buy/">Buying guide</a></li><li><a href="planner/">Planner</a></li><li><a href="cars/">Cars</a></li><li><a href="tracks/">Tracks</a></li><li><a href="series/">Series</a></li><li><a href="oval/">Oval</a></li><li><a href="dirt/">Dirt</a></li><li><a href="setups/">Setups</a></li><li><a href="gear/">Gear</a></li></ul></nav></div></header>
+<header class="top" id="top"><div class="container top__in"><a class="brand" href="./">iRacing Guide</a><nav class="nav" aria-label="Main"><ul><li><a href="start/">Start here</a></li><li><a href="buy/">Buying guide</a></li><li><a href="planner/">Planner</a></li><li><a href="setups/">Setups</a></li><li><a href="cars/">Cars</a></li><li><a href="tracks/">Tracks</a></li><li><a href="series/">Series</a></li><li><a href="oval/">Oval</a></li><li><a href="dirt/">Dirt</a></li><li><a href="gear/">Gear</a></li></ul></nav></div></header>
 
 <main id="main">
   <section class="hero" aria-label="Welcome">
@@ -42,7 +42,7 @@
         <div class="row"><a class="btn btn--primary" href="planner/">Plan my purchases</a><a class="btn" href="start/">Start here</a></div>
       </div>
       <nav aria-label="Sections"><ol class="tower" id="tower">
-        <li><a href="start/">Start here</a></li><li><a href="buy/">Buying guide</a></li><li><a href="planner/">Planner</a></li><li><a href="cars/">Cars</a></li><li><a href="tracks/">Tracks</a></li><li><a href="series/">Series</a></li><li><a href="oval/">Oval</a></li><li><a href="dirt/">Dirt</a></li><li><a href="setups/">Setups</a></li><li><a href="gear/">Gear</a></li>
+        <li><a href="start/">Start here</a></li><li><a href="buy/">Buying guide</a></li><li><a href="planner/">Planner</a></li><li><a href="setups/">Setups</a></li><li><a href="cars/">Cars</a></li><li><a href="tracks/">Tracks</a></li><li><a href="series/">Series</a></li><li><a href="oval/">Oval</a></li><li><a href="dirt/">Dirt</a></li><li><a href="gear/">Gear</a></li>
       </ol></nav>
     </div>
   </section>
@@ -90,10 +90,17 @@
     <div class="container">
       <div class="sechead sechead--row" data-reveal>
         <h2>Car fighting you?</h2>
-        <p class="lead">Say what it does. Get the first changes to try.</p>
+        <p class="lead">Say what it does. Get the changes to try, in order, or learn what each setting does.</p>
       </div>
-      <div class="diag" data-reveal><div class="chips" id="chips" role="group" aria-label="What is the car doing"></div><div class="diag__out" id="fixOut" aria-live="polite"></div></div>
-      <p style="margin-top:var(--space-lg)"><a class="btn" href="setups/">All about setups</a></p>
+      <div class="diag" data-reveal><div class="stack" id="chips"></div><div class="diag__out" id="fixOut" aria-live="polite"></div></div>
+      <div class="setlinks" data-reveal>
+        <a class="setlink" href="setups/#camber"><b>Camber</b><span>Grip in corners against grip in a straight line.</span></a>
+        <a class="setlink" href="setups/#pressure"><b>Tyre pressure</b><span>How much grip, and whether the middle or the edges run hotter.</span></a>
+        <a class="setlink" href="setups/#ride-height"><b>Ride height</b><span>How high the car sits, and what rake does to the balance.</span></a>
+        <a class="setlink" href="setups/#aero-balance"><b>Aero balance</b><span>Which end of the car gets the downforce.</span></a>
+        <a class="setlink" href="setups/#anti-roll"><b>Anti-roll bar</b><span>Which end of the car gets more or less grip.</span></a>
+      </div>
+      <p style="margin-top:var(--space-lg)" class="row"><a class="btn btn--primary" href="setups/">Read the setups guide</a><span class="muted">Every setting explained with its sources, five of them animated.</span></p>
     </div>
   </section>
 
@@ -114,10 +121,10 @@
 
   // ----- hero: the tower swaps the photograph -----
   const ROWS = [
-    [car('mx5'), '5 licences'], [car('p963'), '32 free cars'], [car('amg3'), `${PLANS.length} plans`], [car('fer3'), `${Object.keys(CARS).length} cars`],
+    [car('mx5'), '5 licences'], [car('p963'), '32 free cars'], [car('amg3'), `${PLANS.length} plans`], [car('bmw3'), '5 animations'], [car('fer3'), `${Object.keys(CARS).length} cars`],
     [trk('Spa'), `${TRACKS.length} tracks`], [trk('Road America'), `${SERIES.length} series`],
     [car('ngc'), `${RAW.filter(s => s.cat === 'o').length} series`], [car('dss'), `${RAW.filter(s => s.cat === 'do' || s.cat === 'dr').length} series`],
-    [car('bmw3'), `${SYMPTOMS.length} symptoms`], [car('sf23'), '3 budgets'],
+    [car('sf23'), '3 budgets'],
   ];
   const links = [...$('#tower').children];
   links.forEach((li, i) => { const a = li.firstElementChild; a.innerHTML = `<span class="pos">${i + 1}</span><span>${a.textContent}</span><small>${esc(ROWS[i][1])}</small>`; });

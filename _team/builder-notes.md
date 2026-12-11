@@ -12,7 +12,8 @@ Baseline: `sloplint index.html assets/site.css --genre atmospheric` is clean (0 
 | `assets/site.css` | the component library. Lines 1-5: Hallmark stamp, critique line, `dismissed 58` waiver. Keep them first |
 | `assets/site.js` | shell: header, footer, progress stripe, reveal, photo fallback, count-up, search palette, `data-photo`, `window.GUIDE` |
 | `assets/data.js` | tracks, cars, car sets, series, plans, season, shared helpers |
-| `assets/setups.js` | `SYMPTOMS` and `mountDiag(chipsEl, outEl)` (home + setups) |
+| `assets/setups.js` | `SRC` (id → label and URL of every source the setups page links), `FIX` (fixer data per kind of car: items with `tries` and `src` ids), `srcLinks(ids)`, `mountDiag(chipsEl, outEl)` (home + setups; `chipsEl` is a plain container, it draws two chip groups into it). The setups page HTML repeats the `SRC` labels and URLs by hand: keep them identical when you add a source |
+| `assets/demos.js` | setups page only: mounts every `[data-demo]` figure (camber, pressure, ride, aero, roll). One registry entry per demo: controls, start values, play keyframes, two reduced-motion states and `draw(values, mode)` returning CSS variables and the sentence |
 | `planner/planner.js` | planner logic and the `console.assert` self-checks |
 | `archive/2026s4.html` | old single-file planner; leave alone |
 | `404.html` | uses `<base href="/iracing_guide/">` and `data-root="/iracing_guide/"`, so it only works on Pages |
@@ -99,6 +100,10 @@ Content blocks
 - `.ladder` + `.rung.R…A` licence ladder.
 - `.steps` numbered big-digit list (colour cycles R→A), `.facts` + `.fact` (big figure + caption, `--c` top border), `.callout` (slanted tab; `.warn-box` orange), `.notes` (slanted-dash bullet list), `.kv` (dl), `.check` (checkbox row, strikes when ticked).
 - `.diag` / `.diag__out` / `.fixes` (two-pane tool + result), `.temps` (3 inputs).
+- `.toc` sticky in-page contents bar (`nav aria-label="On this page"`, `.toc__label` + `ol`; sticky at 60rem and up, static below; mark the current link with `aria-current="location"` from an IntersectionObserver, see `setups/index.html`). `body[data-page="setups"] [id]` gets a bigger `scroll-margin-top` so anchors clear header and bar.
+- `.setting` (setups guide, one setting of the car): `article.setting#id` > `.setting__head` (`h4.setting__name` + `p.setting__what`), `figure.setting__demo.demo[data-demo]` (16:10 SVG; optional), `.setting__fx` (two `div`s, each `h5` "Turn it up" / "Turn it down" + `ul.notes`), `p.setting__care` (`<b>Careful.</b>` + one line), `p.setting__src` (source). `.setting--plain` = no demo, one column. Group blocks in `.setgroup` (an `h3` per group). Anything without a verified fact is left out, or marked `data-todo` (CSS hides it, also use `hidden`): a whole block, one effect column or one `li`. Never show a TODO. The source line says `Sources:` and links only iRacing documents the researcher read (`_team/content-gaps.md`, "Setups research"); coach sites and videos go in the collapsed "not checked by us" list, never as a source.
+- `.demo`: SVG classes `d-ground d-body d-tyre d-hot d-hi d-arrow d-line d-label`; moving parts get `.d-m` (transition on `transform` and `opacity` only, off while `.playing` and under reduced motion) and read CSS variables from the figure (`transform: rotate(calc(var(--rot, 0) * 1deg))`). `.d-c`/`.d-b`/`.d-t` set the transform origin to centre/bottom/top of the shape. `assets/demos.js` appends `p.demo__text[aria-live]` (the text equivalent) and `.demo__ctl` (range sliders `.demo__row`, Play/Reset `.demo__btns`, optional `.chips` mode toggle). To add a demo: draw the SVG with variables, add a registry entry in `demos.js`, write the Turn up/down lists next to it.
+- `.setlinks` / `a.setlink` home grid of cards into the setups guide; `a.chip` an anchor styled as a chip; `.fact--word` a `.fact` whose figure is a word.
 - `.tools` sticky filter bar (`.grow`, `.count`), `.scroll` table wrapper, `table` / `th` / `td.num`.
 - Planner: `.pbar` / `.sum`, `.plan`, `.sched` (`td.wk`, `.yes`, `.need`, `.no`), `.list`.
 - Series: `.week-row` (12 → 6 → 3 cols, `figure.now` outlined).
