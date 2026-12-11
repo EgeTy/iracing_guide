@@ -8,9 +8,11 @@ Open work for the iRacing Guide. Add new items under "Open", and move an item to
 - [ ] Owner screenshots, then a hero and start-guide photo pass (C27, C38; 51 tracks still show the store tile).
 - [ ] Second critic round on the finished site.
 - [ ] 2027 Season 2 data update when iRacing publishes the schedule PDF (README, "Updating for a new season").
-- [ ] After 21 Dec 2026: update or remove `OFFER` in `assets/data.js` (the 40% offer ends).
+- [ ] After 21 Dec 2026: update or remove `OFFER` in `assets/data.js` (the 40% offer ends). `OFFER` only hides the `data-offer` text; the end date is also typed into the page text (`buy/`, `start/`), so edit those too.
 
 ### Setups page (`setups/`): key page of the site
+In progress: work order WO7 in `_team/work-orders.md` (started 2026-12-12). Pull before you touch `setups/` or `assets/setups.js`, and say here if you take a part of it.
+
 Make the car setup page detailed and one of the main pages. Follow Hallmark and the Floor rules in `CLAUDE.md` (animate only `transform` and `opacity`, `prefers-reduced-motion` fallback, content visible without JS).
 - [ ] Expand the page into a detailed car setup guide: fixed vs open setups, what each setting does (tyres, aero, suspension, brakes, differential, gearing), and how to change it step by step.
 - [ ] Animations that teach, for example how a setting changes the car's behaviour (camber, tyre pressure, ride height, aero balance).
@@ -29,6 +31,7 @@ Make the car setup page detailed and one of the main pages. Follow Hallmark and 
 - [ ] Self-host the fonts; consider offline support.
 - [ ] Make the 404 page work outside the Pages URL (`<base href="/iracing_guide/">`).
 - [ ] Steam and Epic prices differ (UNCONFIRMED); verify before showing.
+- [ ] Setup flag of the three GT3 Regional Tours (`assets/data.js`, RAW): marked open (`O`) without an official source. optimal-lap.gg says fixed; the 2027 S1 PDF does not say. Confirm on iracing.com or in the sim, then change the flag and remove the `UNCONFIRMED` comment above RAW.
 
 ## Done
 
