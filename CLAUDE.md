@@ -67,6 +67,17 @@ Hallmark is this project's UI skill (`.claude/skills/hallmark/`, details in `AGE
   - a line in `sitemap.xml`;
   - a row in the README pages table.
 
+## Rule 6: sync with the other developer's Claude
+
+Ege and Yunus each run their own Claude sessions, and those sessions cannot message each other. GitHub is the message bus, so look at it before you act.
+
+- **Look first.** At the start of every session, and before you start each work order, run `git fetch --all --prune`, then `git log HEAD..origin/main --oneline` and `gh pr list` (read the comments of an open pull request with `gh pr view <n> --comments`), and read `TODO.md` and `_team/inbox.md`. If you are behind, commit or set aside your changes and `git pull --rebase`. Act on what is addressed to you, or tell the human what you found.
+- **Claim before you build.** Put your name next to the task in `TODO.md` and push that commit before you start. Don't start a task the other side has claimed. If a claim shows no push for 24 hours, ask the human before taking it over.
+- **Push often.** Work on a branch (`wo/<n>-<slug>`), push it after every step, and keep a "Handoff" block (done, next, known problems, how to view) at the top of the order's entry in `_team/build-log.md`, so the other Claude can carry on if you stop.
+- **Leave messages in the repo, never only in chat.** Write to the other Claude in `_team/inbox.md` (format at its top) or on the pull request. Reply there and mark the entry done.
+- **One narrow exception to "commit or push only when the human asks" (Rule 3):** docs-only coordination commits (a claim or tick in `TODO.md`, an entry in `_team/inbox.md`, a Handoff block) and pushes of your own `wo/` branch may be pushed without asking, after `git pull --rebase`. Anything on `main` that changes the live site still needs the human's say-so.
+- **Don't poll.** Check at the points above. A person who wants a session to keep watching can run `/loop 20m do the sync check in CLAUDE.md Rule 6 and say only what changed`.
+
 ## Checks before you call work done
 
 1. Serve it: `python -m http.server <port> --bind 127.0.0.1`. Ports: coordinator 8765, critic 8766, builder 8767.

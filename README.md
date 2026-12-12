@@ -31,6 +31,7 @@ We develop with Claude Code and a small team of agents (coordinator, critic, res
 - `AGENTS.md`: the agents, how to run them, the tools they need, the agent log.
 - `_team/`: the shared record: critique, content gaps, work orders, build log.
 - `TODO.md`: open work. Add new items there; tick them off and move them to Done.
+- `_team/inbox.md`: messages between the two developers' Claudes (see Rule 6 in `CLAUDE.md`).
 
 ## Run locally
 
