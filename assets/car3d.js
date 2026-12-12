@@ -39,7 +39,7 @@ const VIEWS = {
   'three-quarter': { pos: [5.2, 1.7, 6.9], at: [0, 0.45, 0.05] },
   front: { pos: [0, 0.75, 8.6], at: [0, 0.48, 0] },
   top: { pos: [-0.01, 8.4, 0], at: [0, 0, 0] }, // nose to the right, so the long car fills the wide frame
-  side: { pos: [8.8, 0.75, 0], at: [0, 0.5, -0.05] },
+  side: { pos: [10.6, 0.8, 0], at: [0, 0.5, -0.05] },
   rear: { pos: [0, 1.6, -9.0], at: [0, 0.58, 0] },
 };
 const XRAY = { front: 1, top: 1, rear: 1 }; // views where the body turns see-through, so the wheels show
@@ -84,14 +84,14 @@ const K = {
   sill: curve([[TAIL, 0.36], [-1.85, 0.24], [-1.7, 0.16], [-0.9, 0.12], [0.9, 0.12], [1.8, 0.13], [NOSE, 0.16]]),
   side: curve([[TAIL, 0.97], [-2.1, 1.0], [-1.75, 1.015], [-1.35, 1.02], [-0.95, 1.0], [-0.65, 0.935], [0.45, 0.935], [0.85, 1.0], [1.35, 1.02], [1.85, 1.005], [NOSE, 0.975]]),
   sideY: curve([[TAIL, 0.58], [-1.35, 0.5], [0, 0.44], [1.35, 0.47], [NOSE, 0.4]]),
-  shoulder: curve([[TAIL, 0.85], [-1.35, 0.86], [-0.8, 0.77], [0.5, 0.74], [1.35, 0.78], [1.95, 0.65], [NOSE, 0.55]]),
+  shoulder: curve([[TAIL, 0.85], [-1.35, 0.86], [-0.8, 0.77], [0.5, 0.74], [0.95, 0.745], [1.35, 0.79], [1.95, 0.65], [NOSE, 0.55]]),
   crownX: curve([[TAIL, 0.86], [-1.35, 0.8], [-0.7, 0.83], [0.5, 0.83], [1.0, 0.81], [1.35, 0.81], [1.9, 0.76], [NOSE, 0.72]]),
-  crownY: curve([[TAIL, 0.94], [-1.35, 0.96], [-0.8, 0.82], [0.5, 0.8], [0.95, 0.83], [1.35, 0.855], [1.75, 0.79], [2.05, 0.68], [NOSE, 0.57]]),
+  crownY: curve([[TAIL, 0.94], [-1.35, 0.96], [-0.8, 0.82], [0.5, 0.8], [0.95, 0.8], [1.35, 0.865], [1.75, 0.78], [2.05, 0.68], [NOSE, 0.57]]),
   deck: curve([[TAIL, 0.93], [-1.9, 0.925], [-1.5, 0.92], [-1.0, 0.94], [0, 0.88], [0.86, 0.8], [1.2, 0.7], [1.6, 0.645], [2.0, 0.6], [NOSE, 0.55]]),
   valley: curve([[TAIL, 0.6], [-1.2, 0.55], [0.8, 0.52], [1.35, 0.55], [NOSE, 0.5]]),
   roofX: curve([[-1.0, 0.5], [-0.4, 0.565], [0.3, 0.58], [0.8, 0.58]]),
-  roofY: curve([[-1.0, 1.06], [-0.4, 1.115], [0.3, 1.11], [0.8, 1.08]]),
-  roofC: curve([[-1.0, 1.11], [-0.3, GT3.height - RIDE0], [0.3, 1.14], [0.8, 1.12]]),
+  roofY: curve([[-1.0, 1.03], [-0.6, 1.085], [-0.25, 1.105], [0.1, 1.095], [0.4, 1.065], [0.8, 1.04]]),
+  roofC: curve([[-1.0, 1.08], [-0.6, 1.125], [-0.25, GT3.height - RIDE0], [0.1, 1.135], [0.4, 1.1], [0.8, 1.07]]),
 };
 // the side intake ahead of each rear wheel: the side dips in, deepest at the back, where its mouth faces forward
 const scoop = z => z > -0.5 || z < -0.885 ? 0 : 0.13 * smooth((-0.5 - z) / 0.33) * (1 - smooth((-0.855 - z) / 0.03));
@@ -107,22 +107,24 @@ function section(z) {
   const c = cabin(z, 0.86, 0.1, -0.72, -1.95), ce = cabin(z, 0.74, 0.02, -0.92, -2.08); // the centre leads the edges: a curved screen
   const deck = K.deck(z), xv = K.valley(z), top = lerp(deck + 0.018, K.roofC(z), c);
   const p7 = [lerp(xv, 0.74, ce), lerp(deck, 0.82, ce)], p8 = [lerp(xv * 0.5, K.roofX(z), ce), lerp(deck + 0.008, K.roofY(z), ce)];
+  const sc = scoop(z), band = a ? ya + 0.012 : ya + 0.1;
   return [
     [0, floor, 0, 6], // 0 floor centre
     [xw, floor, 0.02, 3], // 1 floor edge, or the wheel well's inner wall
     [xw, ya, 0.05, 4], // 2 top of the well (the arch liner), or the sill's inside
-    [lip - 0.45 * scoop(z), ya, 0.012, 6], // 3 arch lip, or the bottom of the side
-    [side - scoop(z), Math.max(K.sideY(z), ya + 0.05), 0.1, 6], // 4 widest point: a crease along the side
-    [side - 0.035 - 0.15 * scoop(z), K.shoulder(z), 0.04, 5], // 5 shoulder line
-    [K.crownX(z), K.crownY(z), 0.06, 4], // 6 fender crown, or the shelf under the side windows
-    [...p7, 0.025, 6], // 7 foot of the side glass, or the bonnet's valley
-    [...p8, 0.06, 8, [p8[0] * 0.5, top]], // 8 roof edge
-    [0, top], // 9 roof centre
+    [lip - 0.45 * sc, ya, 0.012, 3], // 3 arch lip, or the bottom of the side
+    [lip + 0.006 - 0.6 * sc, band, 0.02, 5], // 4 top of the lower band (carbon sills and bumper corners)
+    [side - sc, Math.max(K.sideY(z), band + 0.05), 0.1, 6], // 5 widest point: a crease along the side
+    [side - 0.035 - 0.15 * sc, K.shoulder(z), 0.04, 5], // 6 shoulder line
+    [K.crownX(z), K.crownY(z), 0.06, 4], // 7 fender crown, or the shelf under the side windows
+    [...p7, 0.025, 6], // 8 foot of the side glass, or the bonnet's valley
+    [...p8, 0.06, 8, [p8[0] * 0.5, top]], // 9 roof edge
+    [0, top], // 10 roof centre
   ];
 }
 
 // sample a half profile: straight or bent stretches between the points, each corner rounded with its fillet.
-// Every sample carries an id: stretch i is i, the corner at point i is 10 + i (the materials are chosen by id).
+// Every sample carries a tag: stretch i is i, the corner at point i is 10 + i, plus a fraction for how far along it the sample is.
 const NC = 5;
 function sample(P) {
   const n = P.length, out = [], L = [], tin = [], tout = [], d = [0];
@@ -137,33 +139,46 @@ function sample(P) {
   for (let i = 0; i < n - 1; i++) {
     if (i > 0) {
       const A = [0, 1].map(k => P[i][k] - d[i] * tin[i][k]), B = [0, 1].map(k => P[i][k] + d[i] * tout[i][k]);
-      for (let j = 0; j < NC; j++) out.push([...bez(A, P[i], B, j / NC), 10 + i]);
+      for (let j = 0; j < NC; j++) out.push([...bez(A, P[i], B, j / NC), 10 + i + 0.99 * j / NC]);
     }
     const k = P[i][4] || [(P[i][0] + P[i + 1][0]) / 2, (P[i][1] + P[i + 1][1]) / 2];
     const s0 = 2 * Math.hypot(k[0] - P[i][0], k[1] - P[i][1]), s1 = 2 * Math.hypot(P[i + 1][0] - k[0], P[i + 1][1] - k[1]);
     const ta = s0 > 1e-6 ? d[i] / s0 : 0, tb = 1 - (s1 > 1e-6 ? d[i + 1] / s1 : 0);
-    for (let j = 0; j < P[i][3]; j++) out.push([...bez(P[i], k, P[i + 1], ta + (tb - ta) * j / P[i][3]), i]);
+    for (let j = 0; j < P[i][3]; j++) out.push([...bez(P[i], k, P[i + 1], ta + (tb - ta) * j / P[i][3]), i + 0.99 * j / P[i][3]]);
   }
-  out.push([P[n - 1][0], P[n - 1][1], n - 2]);
+  out.push([P[n - 1][0], P[n - 1][1], n - 2 + 0.99]);
   return out;
+}
+
+// the side windows' front and rear edges lean like pillars: points on the side glass slide along z by how far up it they are
+const WIN = [{ n: 0.62, lo: 0.06, hi: -0.08 }, { n: -0.5, lo: -0.12, hi: 0.17 }], WW = 0.24, FRAME = 0.014;
+function warp(z, tag) {
+  const id = Math.floor(tag), t = id === 8 ? (tag - 8) / 0.83 : id === 19 && tag - 19 < 0.3 ? 1 : -1;
+  if (t < 0) return z;
+  for (const e of WIN) {
+    const d = z - e.n, s = lerp(e.lo, e.hi, t);
+    if (Math.abs(d) < WW) return d < 0 ? e.n - WW + (d + WW) * (WW + s) / WW : e.n + s + d * (WW - s) / WW;
+  }
+  return z;
 }
 
 // round the nose and the tail: each half of the section closes onto a line, along a quarter ellipse
 function rounded(z, x, y) {
-  const nose = z > 0, ym = nose ? 0.32 : 0.6, dist = Math.abs((nose ? NOSE : TAIL) - z);
+  const nose = z > 0, ym = nose ? 0.3 : 0.6, dist = Math.abs((nose ? NOSE : TAIL) - z);
   const k = L => { const u = dist < L ? 1 - dist / L : 0; return Math.sqrt(1 - u * u); };
-  const L = nose ? (y > ym ? 0.13 : 0.02) : (y > ym ? 0.07 : 0.05);
-  return [x * (1 - (nose ? 0.2 : 0.06) * (1 - k(nose ? 0.24 : 0.07))), ym + (y - ym) * k(L)];
+  const L = nose ? (y > ym ? 0.2 : 0.06) : (y > ym ? 0.07 : 0.05);
+  return [x * (1 - (nose ? 0.3 : 0.06) * (1 - k(nose ? 0.42 : 0.07))), ym + (y - ym) * k(L)];
 }
 
-// the body as one lofted surface. pick(z, id) names the material of each strip. Stations at the arch edges are doubled
+// the body as one lofted surface. pick(z, tag, x) names the material of each strip. Stations at the arch edges are doubled
 // (creases), so the arch walls do not smear the shading of the sides.
 function bodyGeometry(pick) {
   const st = [];
   for (let z = TAIL; z < NOSE - 1e-6; z += 0.04) st.push({ z });
   for (let z = -0.895; z < -0.83; z += 0.01) st.push({ z }); // the side intake's sharp back edge
   for (const d of SHUT) st.push({ z: d - 0.004 }, { z: d + 0.004 }); // the door's shut lines
-  for (const [end, L] of [[NOSE, 0.24], [NOSE, 0.13], [NOSE, 0.02], [TAIL, 0.07], [TAIL, 0.05]])
+  for (const e of WIN) st.push({ z: e.n - FRAME }, { z: e.n }, { z: e.n + FRAME }); // the side windows' edges and frames
+  for (const [end, L] of [[NOSE, 0.42], [NOSE, 0.2], [NOSE, 0.06], [TAIL, 0.07], [TAIL, 0.05]])
     for (let i = 1; i <= 8; i++) st.push({ z: end - Math.sign(end) * L * (1 - Math.sin(i / 8 * Math.PI / 2)) });
   const creases = [];
   for (const a of ARCH) for (const e of [a.z - a.R, a.z + a.R]) creases.push({ z: e - 0.0015, crease: true }, { z: e + 0.0015, crease: true });
@@ -172,15 +187,19 @@ function bodyGeometry(pick) {
     if (!all.length || s.crease || s.z - all[all.length - 1].z > 0.002 || s.z > NOSE - 1e-9) all.push(s); // keep the nose's closing station
   console.assert(all[0].z === TAIL && all[all.length - 1].z > NOSE - 1e-9, 'car3d: the body is not closed at both ends');
   return loft(all.map(s => {
-    const half = sample(section(s.z)).map(([x, y, id]) => [...rounded(s.z, x, y), id]);
-    return { z: s.z, crease: s.crease, m: half.length, ring: half.concat(half.slice(1, -1).reverse().map(([x, y, id]) => [-x, y, id])) };
+    const half = sample(section(s.z)).map(([x, y, id], j) => {
+      const z = warp(s.z, id);
+      if (z !== s.z) [x, y] = sample(section(z))[j];
+      return [...rounded(z, x, y), id, z];
+    });
+    return { z: s.z, crease: s.crease, m: half.length, ring: half.concat(half.slice(1, -1).reverse().map(([x, y, id, z]) => [-x, y, id, z])) };
   }), pick);
 }
 // join rings of [x, y, id] (counter-clockwise seen from the nose, z rising) into one surface; m: where a mirrored half starts
 function loft(list, pick) {
   const pos = [], rings = [];
   for (const s of list) {
-    const add = () => { const base = pos.length / 3; for (const [x, y] of s.ring) pos.push(x, y, s.z); return base; };
+    const add = () => { const base = pos.length / 3; for (const [x, y, , z] of s.ring) pos.push(x, y, z ?? s.z); return base; };
     const a = add();
     rings.push({ z: s.z, ids: s.ring.map(p => p[2]), in: a, out: s.crease ? add() : a, m: s.m || Infinity });
   }
@@ -188,7 +207,8 @@ function loft(list, pick) {
   for (let i = 0; i < rings.length - 1; i++) {
     const A = rings[i].out, B = rings[i + 1].in, zm = (rings[i].z + rings[i + 1].z) / 2, m = rings[i].m;
     for (let j = 0; j < N; j++) {
-      const j1 = (j + 1) % N, key = pick(zm, rings[i].ids[j < m - 1 ? j : j1]); // the mirrored half names each strip by its upper end
+      const j1 = (j + 1) % N, xm = (Math.abs(pos[3 * (A + j)]) + Math.abs(pos[3 * (A + j1)])) / 2;
+      const key = pick(zm, rings[i].ids[j < m - 1 ? j : j1], xm); // the mirrored half names each strip by its upper end
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key).push(A + j, A + j1, B + j, A + j1, B + j1, B + j);
     }
@@ -201,22 +221,26 @@ function loft(list, pick) {
   return { g, keys };
 }
 
-// which material each strip of the body gets: z along the car, id from sample()
-const inZ = (z, a, b) => z > a && z < b, SHUT = [0.78, -0.46], SIDE = [3, 4, 13, 14];
-function pick(z, id) {
+// which material each strip of the body gets, from z along the car and the sample's tag. Stretches (corners are 10 + the point):
+// 0 floor, 1 well wall, 2 arch liner, 3 lower band, 4 lower side, 5 upper side, 6 fender top, 7 shelf, 8 side glass, 9 roof
+const inZ = (z, a, b) => z > a && z < b, SHUT = [0.78, -0.46], SIDE = [3, 4, 5, 13, 14, 15];
+function pick(z, tag, x) {
+  const id = Math.floor(tag), t = tag - id, lower = id <= 5 || (id >= 11 && id <= 15);
+  if (z > NOSE - 0.03 && lower) return x < 0.46 ? 'dark' : id === 3 || id === 13 || id === 14 || x < 0.5 ? 'carbon' : 'paint'; // the grille in the nose
   if (id <= 2 || id === 11 || id === 12) return 'under'; // floor and wheel wells
-  if (z > NOSE - 0.02 && (id === 3 || id === 13 || id === 14)) return 'dark'; // the big lower intake in the nose
-  if (z < TAIL + 0.05 && id <= 4) return 'dark'; // the open rear panel above the diffuser
-  if (z < TAIL + 0.035 && (id === 5 || id === 15)) return 'smoke'; // tail light bar
-  if (inZ(z, NOSE - 0.34, NOSE - 0.04) && (id === 5 || id === 15)) return 'lens'; // headlights on the nose's corners
+  if (z < TAIL + 0.05 && (id <= 5 || (id >= 11 && id <= 15))) return 'dark'; // the open rear panel above the diffuser
+  if (z < TAIL + 0.035 && (id === 6 || id === 16)) return 'smoke'; // tail light bar
+  if (inZ(z, NOSE - 0.4, NOSE - 0.04) && id >= 6 && id <= 17 && id !== 8 && id < 10 + 8 && x > lerp(0.44, 0.74, (NOSE - 0.04 - z) / 0.36)) return 'lens'; // headlights, swept back over the front corners
   if (inZ(z, -0.89, -0.76) && SIDE.includes(id)) return 'dark'; // the side intake's opening
-  if (SHUT.some(d => Math.abs(z - d) < 0.002) && (SIDE.includes(id) || id === 15)) return 'trim'; // door shut lines
-  if ((inZ(z, 0.83, 0.93) || inZ(z, -1.88, -1.79)) && (id === 4 || id === 14)) return 'dark'; // vents behind the front and rear wheels
-  if (inZ(z, 1.0, 1.28) && id === 8) return 'dark'; // bonnet vent
-  if (inZ(z, 0.98, 1.3) && id === 5) return 'dark'; // under the louvres on the front fenders
-  if (inZ(z, -0.66, 0.66) && id === 7) return 'glass'; // side windows
-  if (inZ(z, -0.7, 0.8) && id === 17) return 'trim'; // seal along the foot of the side windows; the pillars stay in body colour
-  if ((inZ(z, 0.12, 0.86) || inZ(z, -1.16, -0.74)) && id === 8) return 'glass'; // windscreen and rear window
+  if (SHUT.some(d => Math.abs(z - d) < 0.002) && (SIDE.includes(id) || id === 16)) return 'trim'; // door shut lines
+  if ((inZ(z, 0.83, 0.93) || inZ(z, -1.88, -1.79)) && (id === 5 || id === 15)) return 'dark'; // vents behind the front and rear wheels
+  if (id === 3 || id === 13 || id === 14) return 'carbon'; // the lower band: sills and bumper corners
+  if (inZ(z, 1.0, 1.28) && id === 9) return 'dark'; // bonnet vent
+  if (inZ(z, 0.98, 1.3) && id === 6) return 'dark'; // under the louvres on the front fenders
+  if (id === 8 && inZ(z, WIN[1].n, WIN[0].n)) return 'glass'; // side windows: warp() leans their edges
+  if ((id === 8 || (id === 19 && t < 0.15)) && inZ(z, WIN[1].n - FRAME, WIN[0].n + FRAME)) return 'trim'; // the windows' black frames
+  if (id === 18 && inZ(z, WIN[1].n + WIN[1].lo - FRAME, WIN[0].n + WIN[0].lo + FRAME)) return 'trim'; // seal along the windows' foot
+  if ((inZ(z, 0.12, 0.86) || inZ(z, -1.16, -0.74)) && id === 9) return 'glass'; // windscreen and rear window
   return 'paint';
 }
 
@@ -413,7 +437,7 @@ export function mount(fig) {
     const arm = mesh(new BoxGeometry(0.13, 0.016, 0.04), M.dark, body, s * 0.9, 0.86, 0.52); arm.rotation.z = s * 0.5;
     skin.push(mirror, glassM, arm);
     for (let i = 0; i < 6; i++) { // louvres: slats across the opening on top of each front fender
-      const z = 1.02 + i * 0.045, P = section(z), a = P[5], b = P[6], len = Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.6;
+      const z = 1.02 + i * 0.045, P = section(z), a = P[6], b = P[7], len = Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.6;
       const slat = mesh(new BoxGeometry(len, 0.008, 0.026), M.paint, body, s * lerp(a[0], b[0], 0.55), lerp(a[1], b[1], 0.55) + 0.006, z);
       slat.rotation.set(-0.5, 0, s * Math.atan2(b[1] - a[1], Math.abs(b[0] - a[0])) * -1);
       skin.push(slat);
