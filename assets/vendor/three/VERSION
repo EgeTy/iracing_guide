@@ -1,0 +1,1 @@
+three 0.187.0 (npm, MIT, see LICENSE): three.min.js is only what assets/car3d.js imports plus OrbitControls, one ES module built with esbuild 0.25; how to rebuild: _team/builder-notes.md
