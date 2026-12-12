@@ -2,6 +2,7 @@
 // A photo is a path under https://s100.iracing.com/wp-content/uploads/ (the 1024x576 copy where iRacing has one),
 // or m<track id>/<n>: https://members-assets.iracing.com/public/track-maps-screenshots/<track id>_screenshots/<n>.jpg (iRacing's own public host; full-size files only).
 // The first photo is the grid tile. A leading ~ means that file is over 300 KB, so the grid keeps the store tile and only the dialog shows the photos.
+// A 1024x576 tile also has WordPress's 350x197 copy (picSmall, 9 to 28 KB; all 79 HEAD-checked 13 Dec 2026) for the srcset; other files have no such copy.
 // Coronado, Limaland and Charlotte Dirt Track have no gallery on iRacing's site: they keep the store tile.
 const photoUrl=u=>u[0]==='m'?'https://members-assets.iracing.com/public/track-maps-screenshots/'+u.slice(1).replace('/','_screenshots/')+'.jpg':'https://s100.iracing.com/wp-content/uploads/'+u;
 `~Adelaide|m538/01|m538/03|m538/05
@@ -156,5 +157,5 @@ Michigan 2009 (legacy)|2020/08/01-24-1024x576.jpg|2020/08/05-22-1024x576.jpg|202
 New Jersey Motorsports Park|2020/08/05-24-1024x576.jpg|2020/08/01-26-1024x576.jpg|2020/08/07-16-1024x576.jpg
 Kentucky 2011 (legacy)|2020/08/04-20-1024x576.jpg|2020/08/02-21-1024x576.jpg|2020/08/06-17-1024x576.jpg`.split('\n').forEach(l=>{
   const [n,...u]=l.split('|'),light=n[0]!=='~',t=TRACKS.find(x=>x.name===(light?n:n.slice(1)));
-  if(t){t.pics=u.map(photoUrl);if(light)t.pic=t.pics[0]}
+  if(t){t.pics=u.map(photoUrl);if(light){t.pic=t.pics[0];if(u[0].includes('-1024x576'))t.picSmall=t.pic.replace('-1024x576','-350x197')}}
 });

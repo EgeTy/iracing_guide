@@ -2,6 +2,8 @@
 // Pages put <header id="top">, <footer id="foot"> and <body data-root="./"> (or "../") in the HTML.
 (() => {
   const root = document.body.dataset.root || './';
+  // Pause motion on the home page holds on every page (the car lane, the setups demos' autoplay)
+  try { if (localStorage.getItem('iracing.paused') === '1') document.documentElement.classList.add('paused'); } catch {}
   const page = (document.body.dataset.page || '').toLowerCase();
   const NAV = [['start', 'Start here'], ['buy', 'Buying guide'], ['planner', 'Planner'], ['setups', 'Setups'], ['cars', 'Cars'], ['tracks', 'Tracks'], ['series', 'Series'], ['oval', 'Oval'], ['dirt', 'Dirt'], ['gear', 'Gear']];
   const h = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);

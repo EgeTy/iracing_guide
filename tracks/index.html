@@ -68,7 +68,7 @@ $('#regions').innerHTML = regions.map(g => `<button class="chip" data-r="${g}" a
 function draw() {
   const q = state.q.toLowerCase();
   const list = tracks.filter(t => (state.region === 'All' || t.region === state.region) && (state.kind === 'all' || t.kinds.has(state.kind)) && (state.price === 'all' || (state.price === 'free') === (t.price === 0)) && (!q || (t.name + ' ' + t.country).toLowerCase().includes(q)));
-  $('#grid').innerHTML = list.map(t => `<button class="tile tile--below" type="button" data-id="${t.id}" id="t${t.id}">${t.pic ? photo({ name: t.name, img: t.img, big: t.pic }, '', true, true) : photo(t, '', false, true)}<span class="tile__cap"><b>${esc(t.name)}</b><span>${tag(t.price)} <span class="muted">${esc(t.country)}</span></span></span></button>`).join('');
+  $('#grid').innerHTML = list.map(t => `<button class="tile tile--below" type="button" data-id="${t.id}" id="t${t.id}">${t.pic ? photo({ name: t.name, img: t.pic, small: t.picSmall }, '', false, true).replace(' loading=', ` data-fallback="${t.img}" loading=`) : photo(t, '', false, true)}<span class="tile__cap"><b>${esc(t.name)}</b><span>${tag(t.price)} <span class="muted">${esc(t.country)}</span></span></span></button>`).join('');
   $('#count').textContent = `${list.length} of ${tracks.length} tracks`;
   document.querySelectorAll('[data-r]').forEach(b => b.setAttribute('aria-pressed', b.dataset.r === state.region));
   document.querySelectorAll('[data-k]').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === state.kind));

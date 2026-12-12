@@ -220,3 +220,13 @@ function mountDiag(chips, out) {
   });
   draw();
 }
+
+// Phones (C49): each setting's effects, Careful note and sources fold into one <details> under its demo, so the page is
+// shorter and the fixer is closer. Without JS, or wider than 60rem, everything shows.
+if (matchMedia('(max-width: 60rem)').matches) document.querySelectorAll('.setting').forEach(a => {
+  const parts = a.querySelectorAll(':scope > .setting__fx, :scope > .setting__care, :scope > .setting__src');
+  if (!parts.length) return;
+  const more = document.createElement('details'); more.className = 'setting__more';
+  more.innerHTML = '<summary>What it changes, and the sources</summary>';
+  parts[0].before(more); more.append(...parts);
+});

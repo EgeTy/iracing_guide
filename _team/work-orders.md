@@ -135,3 +135,20 @@ Pull first (two people work in this repo). Build in this order, check each, then
 3. **404 page works everywhere:** drop the hard-coded `<base href="/iracing_guide/">` and `data-root="/iracing_guide/"`. Work out the site root in a small inline script (the path up to and including `/iracing_guide/` on Pages, `/` locally) and set `<base>` before the stylesheets load, or use root-relative paths computed the same way. Check: `http://127.0.0.1:<port>/nope/deep/path` locally (needs a server that returns `404.html`; if the Python server can't, test by opening `/404.html` and by faking `location` in a script), and that the live Pages behaviour doesn't change.
 4. **Start-here notes for more cars:** the BMW M2 CSR has one. Add a short note (same format, sourced) for each car where `_team/content-gaps.md` section 6 lists an iRacing manual and the facts are in the report: the BMW M4 GT3, Ferrari 296 GT3, Hyundai Elantra N TCR, Late Model Stock and ARCA. Link the manual; don't copy setups. Skip any car without a source in the report. Tick the item in `TODO.md` only when every listed car is done.
 5. Update `README.md` (files and behaviour changed) and tick the finished items in `TODO.md`, leaving open any you couldn't finish.
+
+---
+
+## WO10: critic round 2 fixes (started 2026-12-13; from `_team/critique.md`, "Round 2", C41 to C51)
+
+Pull first. Yunus is building the 3D viewer (WO8a, branch `wo/8a-3d-core`) in `setups/index.html` and `site.css`, and WO8c will later edit `assets/demos.js`: keep your edits to those three files small and local so the merges stay easy, and don't touch `assets/car3d.js` or `assets/vendor/`. Read each finding's Fix line in the critique; log as WO10 in `_team/build-log.md`; don't commit or push.
+
+1. **C41 (blocker, on the live site now):** the anti-roll bar demo teaches the opposite. A stiffer bar moves more of the load transfer through that end, so that end's inside wheel unloads and lifts. Fix the maths in `demos.js`, the aria-label and sentence, and the drawing: seen from the front in a left-hand corner the body drops to the viewer's left. Check both ends of the slider by eye and say in the log what the sentence now reads.
+2. **C42 (major):** tracks grid photos get `srcset` with the 350 px copies (as the cars grid does), `sizes`, and keep the large file for the dialog only. Check the real URL pattern on `s100.iracing.com` for the small copy; if a track has none, keep the large one. Report the page weight before and after.
+3. **C43 (major):** the demo sliders get `aria-valuetext` that says the meaning ("softer bar, inside wheel stays down"), not "0.35".
+4. **C44, C45:** keep the sliders under reduced motion (only the autoplay and tweening stop); demos honour the site's Pause motion and don't autoplay when it's on.
+5. **C46 to C49:** demo label size, ride-height gap markers under the car, the contents bar keeps all its links on narrow screens (scroll or wrap, your choice, keep it keyboard-reachable), and cut the phone length of the setups page (the critic's fix: collapse the long reference blocks by default on narrow screens; content stays visible without JS).
+6. **C50:** the 404 header: WO9 changed that page; check whether it still shows the no-JS header and fix it if so.
+7. **C51 (polish):** `robots.txt` under `/iracing_guide/` is never read: apply the critic's fix.
+8. **C15 and C17 (partly fixed):** the cheap logo crop on `.pagehead img` (`object-position` plus scale) and the `--color-price` and `--color-selected` tokens so the licence colours mean only a licence; check the contrast of both new tokens on the dark surface.
+
+Not in this order: the critic's "5 changes for wow" (decide after the 3D car), owner photos (C27, C38).

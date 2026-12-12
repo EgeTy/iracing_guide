@@ -208,3 +208,50 @@ This order was first sent as WO8. Yunus pushed a different WO8 (the three.js 3D 
 - 11 of 139 rules rows were not compared with the PDF text (above). 
 - The five start-here notes rely on the researcher's reading of the manuals; I did not open the PDFs. The Gen 4 Cup, SRX, Civic Type R, Veloster N and Audi RS 3 TCR manuals and the dirt cars have no note (not read, or no start-here section in the report).
 - No real phone, screen reader or Pages deploy. I did not screenshot the series row at 375 px, only measured scroll width.
+
+## WO10: critic round 2 fixes, C41 to C51 plus the cheap parts of C15 and C17 (2026-12-13)
+
+The critic session sent C41, C42 and C50 first, and I built them before the coordinator's WO10 arrived. They are folded in here. `git pull`: already up to date. Nothing was committed or pushed. I did not touch `assets/car3d.js` or `assets/vendor/`. Edits to `setups/index.html`, `site.css` and `demos.js` are local: the roll and ride SVGs, four captions, one CSS line each, and `mount()` in `demos.js`.
+
+**Changed files:** `assets/demos.js`, `setups/index.html`, `assets/site.css`, `assets/tokens.css`, `assets/setups.js`, `assets/site.js`, `index.html`, `assets/trackphotos.js`, `tracks/index.html`, `README.md`, this log.
+
+**Items**
+1. **C41, anti-roll bar demo (blocker).** The lift now grows with stiffness: `'--lift': Math.max(0, v - 0.6) * 9`, so 0 up to the middle and 3.6 at fully stiff; `--roll` is unchanged. As the coordinator asked, the drawing is now correct seen from the front: the body rotates the other way (`* -1deg`), so it drops to the viewer's left (the outside of a left-hand corner), and the lifting tyre is the viewer's right one (`x="31"`, the inside wheel). The caption reads "Left-hand corner, seen from the front. Yellow: the bar." and the aria-label matches. Checked by eye at both ends. Soft: the body leans well to the viewer's left and both wheels stay down. Stiff: the body is almost flat and the right-hand wheel is off the ground. The sentences now read:
+   - Softer end: "A softer bar: the body rolls more. A softer front bar means less understeer, and a softer rear bar less oversteer."
+   - Stiffer end: "A stiffer bar: the body rolls less. A stiffer front bar means more understeer, and a stiffer rear bar more oversteer. Very stiff: that end's inside wheel can lift."
+   - The last sentence has no source on the page yet; the critic asked the researcher for one.
+2. **C42, track tiles.** Every light tile whose file is `-1024x576` gets WordPress's `-350x197` copy (`t.picSmall` in `trackphotos.js`). The grid calls `photo()` with `img` = the 1024 file and `small` = the 350 file, so it gets the cars' `srcset` and `sizes`. The store tile stays as `data-fallback`, and the dialog keeps the 1024 files. HEAD-checked all 79 small URLs: 79 return 200. Of the 10 light tiles with other file names, 4 have no 350 copy (403), so those 10 stay as they were. **Page weight, tile images only:** before, 79 files of about 100 KB (median of 20 sampled: 98 KB), about 8 MB on a full scroll. After, on a 1x screen: 79 files, 9 to 28 KB, 1.2 MB in all. On 1.5x and 2x screens the browser still picks the 1024 file, because `sizes` is 280 px (343 px on a phone): measured at 1280 px and 1.5x, and at 375 px and 2x. A `-768x432` copy would serve those screens at a median of 62 KB, but it exists for only 74 of the 79 tracks. That needs a third `srcset` entry and a list of the 5 exceptions; left for a decision.
+3. **C43, demo sliders for assistive tech.**
+   - Each range input has `aria-label` (the control name) and `aria-valuetext` built from its own end words: "Softer end", "Softer", "Middle", "Stiffer", "Stiffer end" (and "Lower", "Upright", "Rearward" and so on).
+   - The end words are `aria-hidden`.
+   - The visible sentence is no longer live. A hidden `polite` node gets the sentence on `change`, at the end of Play, on Reset and on the mode or still buttons, and only when the sentence changed.
+   - The range input is 44 px tall.
+4. **C44, C45, reduced motion and Pause.**
+   - Under reduced motion the sliders stay. Play and the autoplay go, and the two stills plus Reset remain as quick buttons. Checked by forcing the media query: 5 demos, 6 sliders, no Play.
+   - Autoplay is now `1600 * (n - 1)` ms, 4.8 s at most.
+   - Autoplay is skipped when `html.paused` is set. Pause motion on the home page now saves to `localStorage` (`iracing.paused`), and `site.js` restores the class on every page, so it holds on the setups page. Checked: pause on home, open setups, the camber demo did not autoplay.
+   - Play reads "Stop", with `aria-pressed="true"`, while it runs, and a second press stops it.
+5. **C46, labels.** `.d-label` is now 6.5 px in `--color-ink-2`, about 12 px at 375. The four long keys ("Seen from the front. Yellow: grip. Red: hot.", the anti-roll bar key and the ride-height key) moved out of the SVG into an HTML `<figcaption class="small">`, because at 6.5 px they would not fit in the 160-unit viewBox. "Car", "Front", "Rear" and "From above" stay in the SVGs.
+6. **C47, ride height.** The gap bars moved under the floor, in the overhangs (x 30 rear, x 130 front). `draw()` gives each bar the gap at that point, `((gf + gr) / 2 ± 50/72 · (gr − gf))`, so it meets the floor when the car pitches. Checked by eye at full rake: the rear bar fills the gap, and the front bar is a sliver under the nose. Key: "Yellow bars: the gap between the floor and the track".
+7. **C48, contents bar.** Below 60rem `.toc ol` wraps (`flex-wrap: wrap`) with smaller padding. At 375 all 7 links show in 3 rows. I did not add the "Contents" link at the end of each group.
+8. **C49, phone length.** Below 60rem, `setups.js` folds each setting's Turn it up and down, Careful and Sources into one `<details>` ("What it changes, and the sources") under the head and demo. CSS gives the fold its own grid area, so the empty rows don't leave gaps. Without JS, or wider than 60rem, nothing changes. At 375 the page is 24,079 px (the critic measured 31,576), and the fixer starts at 12,992 px. I did not move the fixer and tyre reader above the settings: that would move whole sections in `setups/index.html`, which Yunus is editing.
+9. **C50, 404 header.** Done in WO9 (the `js` class), and still in place.
+10. **C51, robots.txt.** The file is unchanged. README now says it is never read, and that the owner should submit the sitemap in Google Search Console and Bing Webmaster Tools (needs a sign-in, so not done).
+11. **C15, cheap part.** `.pagehead > img` gets `object-position: 30% 50%`, `scale(1.18)` and `transform-origin: 30% 70%`, so the top-right corner with the store logo crops out. On the oval page at 375 and 1280 no logo shows by eye. The other page heads and 1920 px were not checked one by one.
+12. **C17, cheap part.** New tokens are `--color-price` (= ink, 17.5:1 on paper) and `--color-selected` (`oklch(80% 0.13 200)`, a cyan no licence uses, 11.1:1 on paper and 9.1:1 on paper-3; my own oklch to sRGB maths). `.price` and the planner total use price. Picked tiles, picked cards, ticked checklist rows and checkbox accents use selected. Still on licence colours, and left for a later order: the yellow nav and contents underline, bullets, slider, button hover and the current-week marks, and green for "free" and the schedule's "Race" cells (the timing-screen meaning).
+
+**Checked:**
+- No horizontal scroll at 375 on home, planner, tracks, oval, series, setups, cars and buy, or at 1280 on setups and planner.
+- Planner: no `console.assert` failure, and a picked card's border is the new cyan.
+- The roll and ride demos by eye at both ends, as above.
+- Valuetext, the live node, the Play/Stop toggle and the reduced-motion path by script.
+- sloplint on setups, home, tracks, `site.css` and `tokens.css`: 0 FAIL. The 2 REFLEX are the hero words, as before. F3 was there before. F15 and F16 only appear when `tokens.css` is in the run, and they show on HEAD too.
+- `node --check` on `demos.js`, `setups.js`, `site.js` and `trackphotos.js`.
+
+**Not checked, and risks**
+- No real screen reader, so the valuetext and live-node wording is checked only as attributes.
+- I could not emulate a 1x screen, so I did not watch the 350 tiles load.
+- The stiff-bar lift sentence is still unsourced (see C41).
+- In-SVG labels at 6.5 px were checked at 375 and 1280 only.
+- `setups/index.html`, `site.css` and `demos.js` will meet Yunus's WO8a and WO8c branches. My edits there are small, but `mount()` in `demos.js` was rewritten as a whole.
+- WO10 follow-up (coordinator): the C41 sentence 'Very stiff: that end's inside wheel can lift' now has a source on the roll block: Wikipedia, Anti-roll bar (general vehicle dynamics, not iRacing). A researcher check for an iRacing or manual source is still open.

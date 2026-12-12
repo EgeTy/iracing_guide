@@ -132,7 +132,7 @@
   const first = stack.firstElementChild; // the static AMG photo is already loading: it becomes row 3, not thrown away
   const imgs = ROWS.map(([o], i) => { const im = i === 2 ? first : new Image(); im.alt = ''; im.referrerPolicy = 'no-referrer'; im.decoding = 'async'; im.dataset.fallback = o.img; im.addEventListener('error', () => { if (im.src !== o.img) im.src = o.img; }); stack.append(im); return im; });
   const load = i => { const im = imgs[i]; if (!im.src) im.src = ROWS[i][0].big; };
-  let cur = -1, timer = null, manual = false, over = false; // manual: the Pause button. over: pointer or focus is in the hero
+  let cur = -1, timer = null, manual = document.documentElement.classList.contains('paused'), over = false; // manual: the Pause button (kept by site.js). over: pointer or focus is in the hero
   const go = i => {
     load(i); load((i + 1) % ROWS.length);
     imgs.forEach((im, n) => im.classList.toggle('on', n === i));
@@ -148,9 +148,11 @@
   tower.addEventListener('focusin', e => { const li = e.target.closest('li'); if (li) go(links.indexOf(li)); });
   const hero = $('.hero');
   [['pointerenter', true], ['pointerleave', false], ['focusin', true], ['focusout', false]].forEach(([ev, v]) => hero.addEventListener(ev, () => { over = v; }));
+  $('#pause').setAttribute('aria-pressed', manual);
   $('#pause').addEventListener('click', e => {
     manual = !manual; e.currentTarget.setAttribute('aria-pressed', manual);
-    document.documentElement.classList.toggle('paused', manual); // also stops the car lane
+    document.documentElement.classList.toggle('paused', manual); // also stops the car lane and the setups demos' autoplay
+    try { localStorage.setItem('iracing.paused', manual ? '1' : '0'); } catch {}
   });
 
   // ----- season strip -----

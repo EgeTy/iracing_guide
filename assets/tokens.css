@@ -20,6 +20,8 @@
   --color-on-lic: oklch(14% 0.02 258);
   /* timing-screen semantics: purple is the best pick, green is free */
   --color-best: oklch(68% 0.2 305); --color-free: var(--lic-b);
+  /* prices and picked items get their own colours, so yellow and green keep meaning a licence (C17); selected is 11:1 on paper */
+  --color-price: var(--color-ink); --color-selected: oklch(80% 0.13 200);
 
   --font-display: "Teko", "Arial Narrow", ui-sans-serif, sans-serif;
   --font-body: "Archivo", ui-sans-serif, system-ui, sans-serif;

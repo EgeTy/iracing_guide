@@ -1,7 +1,7 @@
 // Teaching demos on the setups page. A demo is an inline SVG in a <figure data-demo="name">. Its moving parts read CSS
 // variables; draw() turns the control values (0 to 1) into those variables and one sentence for screen readers and
-// everyone else. Only transform and opacity change. Reduced motion: no auto-play, no Play button, no sliders: a two-state
-// toggle shows the two ends as stills.
+// everyone else. Only transform and opacity change. Reduced motion, or the site's Pause motion (html.paused): no autoplay.
+// Reduced motion also drops Play and adds two stills; the sliders stay, because a value you move yourself is not motion.
 (() => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const lerp = (a, b, t) => a + (b - a) * t, ease = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
@@ -43,13 +43,14 @@
       states: [['Level', [0.5, 0.5]], ['More rake', [0.1, 0.9]]],
       draw([f, r]) {
         const gf = 2 + 10 * f, gr = 2 + 10 * r, d = r - f, a = (f + r) / 2;
+        const k = 50 / 72 * (gr - gf); // the gap bars stand in the overhangs, 50 units either side of the middle, so their gap follows the pitch
         const text = Math.abs(d) < 0.15
           ? ['Low at both ends: the car sits close to the track. Set too low, it can bottom out.',
             'A middle ride height at both ends.',
             'High at both ends: more room between the floor and the track.'][bucket(a)]
           : d > 0 ? 'The rear is higher than the front: more rake. On cars with aero, more rake moves the aero balance forward, which gives more rotation.'
             : 'The front is higher than the rear: less rake. On cars with aero, less rake moves the aero balance rearward, which gives more understeer.';
-        return { vars: { '--dy': -((gf + gr) / 2 - 8), '--pitch': Math.atan((gr - gf) / 72) * DEG, '--gf': gf / 12, '--gr': gr / 12 }, text };
+        return { vars: { '--dy': -((gf + gr) / 2 - 8), '--pitch': Math.atan((gr - gf) / 72) * DEG, '--gf': ((gf + gr) / 2 - k) / 12, '--gr': ((gf + gr) / 2 + k) / 12 }, text };
       },
     },
     aero: {
@@ -70,10 +71,10 @@
       draw([v]) {
         const roll = (1 - v) * 8 + 1;
         return {
-          vars: { '--roll': roll, '--lift': Math.max(0, roll - 5) * 0.9, '--bar': 0.5 + 2 * v },
+          vars: { '--roll': roll, '--lift': Math.max(0, v - 0.6) * 9, '--bar': 0.5 + 2 * v },
           text: ['A softer bar: the body rolls more. A softer front bar means less understeer, and a softer rear bar less oversteer.',
             'A middle bar: between the two.',
-            'A stiffer bar: the body rolls less. A stiffer front bar means more understeer, and a stiffer rear bar more oversteer.'][bucket(v)],
+            'A stiffer bar: the body rolls less. A stiffer front bar means more understeer, and a stiffer rear bar more oversteer. Very stiff: that end\u2019s inside wheel can lift.'][bucket(v)],
         };
       },
     },
@@ -85,40 +86,54 @@
     const d = DEMOS[fig.dataset.demo];
     if (!d) return;
     const id = 'demo-' + fig.dataset.demo;
-    let v = d.start.slice(), mode = d.modes ? d.modes[0][1] : null, raf = 0, touched = false;
-    const text = el('p', 'demo__text'); text.id = id + '-text'; text.setAttribute('aria-live', 'polite');
+    let v = d.start.slice(), mode = d.modes ? d.modes[0][1] : null, raf = 0, touched = false, said = '';
+    const text = el('p', 'demo__text'); text.id = id + '-text';
+    // the visible sentence is not live (dragging would queue one announcement per step); this node says it once a change settles
+    const live = el('p', 'visually-hidden'); live.setAttribute('aria-live', 'polite');
+    const say = () => { if (text.textContent !== said) live.textContent = said = text.textContent; };
     const ctl = el('div', 'demo__ctl'), inputs = [], states = [];
+    const words = ([, lo, hi], x) => [lo + ' end', lo, 'Middle', hi, hi + ' end'][Math.round(x * 4)];
+    let play = null;
 
     const apply = () => {
       const o = d.draw(v, mode);
       for (const k in o.vars) fig.style.setProperty(k, o.vars[k]);
       if (text.textContent !== o.text) text.textContent = o.text;
+      inputs.forEach((n, i) => n.setAttribute('aria-valuetext', words(d.controls[i], v[i])));
     };
-    const stop = () => { cancelAnimationFrame(raf); fig.classList.remove('playing'); text.setAttribute('aria-live', 'polite'); };
+    const stop = quiet => {
+      cancelAnimationFrame(raf); fig.classList.remove('playing');
+      if (play) { play.textContent = 'Play'; play.setAttribute('aria-pressed', 'false'); }
+      if (!quiet) say();
+    };
     const sync = () => { inputs.forEach((n, i) => { n.value = v[i]; }); states.forEach(([b, vals]) => b.setAttribute('aria-pressed', vals.every((x, i) => Math.abs(x - v[i]) < 0.001))); apply(); };
 
+    d.controls.forEach(([name, lo, hi], i) => {
+      const row = el('label', 'demo__row'), inp = el('input'); inp.type = 'range'; inp.min = 0; inp.max = 1; inp.step = 0.05; inp.value = v[i];
+      inp.setAttribute('aria-label', name); inp.setAttribute('aria-describedby', text.id);
+      inp.addEventListener('input', () => { touched = true; stop(true); v[i] = +inp.value; sync(); });
+      inp.addEventListener('change', say);
+      const ends = el('span', 'ends'); ends.setAttribute('aria-hidden', 'true'); ends.append(el('span', '', lo), el('span', '', hi));
+      row.append(el('span', '', name), inp, ends); inputs.push(inp); ctl.append(row);
+    });
     if (reduce) {
-      // two stills, one toggle: the end state shows first
-      const g = el('div', 'chips'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', d.label + ': pick a still');
+      // two stills as quick buttons; the slider above still reaches every state in between
+      const g = el('div', 'chips'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', d.label + ': jump to an end');
       d.states.forEach(([label, vals]) => {
         const b = el('button', 'chip', label); b.type = 'button';
-        b.addEventListener('click', () => { v = vals.slice(); sync(); });
+        b.addEventListener('click', () => { touched = true; v = vals.slice(); sync(); say(); });
         states.push([b, vals]); g.append(b);
       });
-      ctl.append(g); v = d.states[1][1].slice();
-    } else {
-      d.controls.forEach(([name, lo, hi], i) => {
-        const row = el('label', 'demo__row'), inp = el('input'); inp.type = 'range'; inp.min = 0; inp.max = 1; inp.step = 0.05; inp.value = v[i];
-        inp.setAttribute('aria-describedby', text.id);
-        inp.addEventListener('input', () => { touched = true; stop(); v[i] = +inp.value; apply(); });
-        const ends = el('span', 'ends'); ends.append(el('span', '', lo), el('span', '', hi));
-        row.append(el('span', '', name), inp, ends); inputs.push(inp); ctl.append(row);
-      });
-      const btns = el('div', 'demo__btns'), play = el('button', 'btn', 'Play'), reset = el('button', 'btn', 'Reset');
-      play.type = reset.type = 'button';
+      ctl.append(g);
+    }
+    const btns = el('div', 'demo__btns'), reset = el('button', 'btn', 'Reset');
+    reset.type = 'button';
+    reset.addEventListener('click', () => { touched = true; stop(true); v = d.start.slice(); sync(); say(); });
+    if (!reduce) {
+      play = el('button', 'btn', 'Play'); play.type = 'button'; play.setAttribute('aria-pressed', 'false');
       const run = () => {
-        stop(); fig.classList.add('playing'); text.setAttribute('aria-live', 'off');
-        const dur = 1700 * (d.play[0].length - 1), t0 = performance.now();
+        stop(true); fig.classList.add('playing'); play.textContent = 'Stop'; play.setAttribute('aria-pressed', 'true');
+        const dur = 1600 * (d.play[0].length - 1), t0 = performance.now(); // 4.8 s at most: under the 5 s limit for motion that starts by itself
         const step = now => {
           const t = Math.min(1, (now - t0) / dur);
           v = d.play.map(k => { const s = t * (k.length - 1), i = Math.min(k.length - 2, Math.floor(s)); return lerp(k[i], k[i + 1], ease(s - i)); });
@@ -127,24 +142,24 @@
         };
         raf = requestAnimationFrame(step);
       };
-      play.addEventListener('click', () => { touched = true; run(); });
-      reset.addEventListener('click', () => { touched = true; stop(); v = d.start.slice(); sync(); });
-      btns.append(play, reset); ctl.append(btns);
-      // plays once when it scrolls into view, unless you already touched it
-      if ('IntersectionObserver' in window) new IntersectionObserver((es, o) => es.forEach(e => { if (e.isIntersecting) { o.disconnect(); if (!touched) run(); } }), { threshold: 0.6 }).observe(fig);
+      play.addEventListener('click', () => { touched = true; if (fig.classList.contains('playing')) stop(); else run(); });
+      btns.append(play);
+      // plays once when it scrolls into view, unless you already touched it or paused motion on the site
+      if ('IntersectionObserver' in window) new IntersectionObserver((es, o) => es.forEach(e => { if (e.isIntersecting) { o.disconnect(); if (!touched && !document.documentElement.classList.contains('paused')) run(); } }), { threshold: 0.6 }).observe(fig);
     }
+    btns.append(reset); ctl.append(btns);
 
     if (d.modes) {
       const g = el('div', 'chips'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', d.label + ': where the car is');
       d.modes.forEach(([label, m]) => {
         const b = el('button', 'chip', label); b.type = 'button'; b.setAttribute('aria-pressed', m === mode);
-        b.addEventListener('click', () => { mode = m; g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); apply(); });
+        b.addEventListener('click', () => { mode = m; g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); apply(); say(); });
         g.append(b);
       });
       ctl.append(g);
     }
-    fig.append(text, ctl);
-    sync();
+    fig.append(text, live, ctl);
+    sync(); said = text.textContent;
   }
 
   document.querySelectorAll('[data-demo]').forEach(mount);
