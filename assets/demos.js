@@ -71,10 +71,10 @@
       draw([v]) {
         const roll = (1 - v) * 8 + 1;
         return {
-          vars: { '--roll': roll, '--lift': Math.max(0, v - 0.6) * 9, '--bar': 0.5 + 2 * v },
+          vars: { '--roll': roll, '--lift': Math.max(0, v - 0.7) * 8, '--bar': 0.5 + 2 * v },
           text: ['A softer bar: the body rolls more. A softer front bar means less understeer, and a softer rear bar less oversteer.',
             'A middle bar: between the two.',
-            'A stiffer bar: the body rolls less. A stiffer front bar means more understeer, and a stiffer rear bar more oversteer. Very stiff: that end\u2019s inside wheel can lift.'][bucket(v)],
+            'A stiffer bar: the body rolls less, and more load goes onto this end\u2019s outside tyre, so its inside tyre goes light. A stiffer front bar means more understeer, and a stiffer rear bar more oversteer. Much stiffer here than at the other end, and that inside tyre can lift.'][bucket(v)],
         };
       },
     },

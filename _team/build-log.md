@@ -289,3 +289,12 @@ Built as a forked session (Opus 5.5, xhigh) in its own worktree `.claude/worktre
 - 6° of toe is subtle in the Top view at this size; the brief asked for about 6°, so I left it. Exaggerate in `RANGE` if WO8c wants it clearer.
 - Sizes are rough until WO8b. Highlight is a plain tint; WO8d may want an outline.
 - The bundle has only the three.js names `car3d.js` uses: WO8c and WO8d must rebuild it if they import more.
+
+### WO10 follow-up: C41 wording from the researcher's sources (2026-12-13)
+
+The critic passed on the researcher's "C41 source" (`_team/content-gaps.md`): the 2010 Car Setup Guide ("a stiffer anti-roll bar at one end of the car will increase the load on the outside tire at that end") and the Dallara IR18 manual (with no rear bar and soft rear springs, the inside front tyre can lift on turn-in). Neither says one stiff bar alone lifts a wheel, so the page no longer says so.
+- **`assets/demos.js`:** the lift is smaller, `Math.max(0, v - 0.7) * 8` (0 up to 0.7 and 2.4 at fully stiff), so the tyre reads as light, not airborne. The stiffer-end sentence now reads: "A stiffer bar: the body rolls less, and more load goes onto this end's outside tyre, so its inside tyre goes light. A stiffer front bar means more understeer, and a stiffer rear bar more oversteer. Much stiffer here than at the other end, and that inside tyre can lift."
+- **`setups/index.html`:** the aria-label matches the new sentence. The anti-roll block's source line adds the 2010 Car Setup Guide and the Dallara IR18 manual, and the sentence that cited Wikipedia ("general vehicle-dynamics, not an iRacing statement"), which someone added after WO10, is gone. The page now has no Wikipedia link.
+- **Checked at 1280:** the lift is 0 at 0.7 and 2.4 at 1. By eye, the inside tyre is barely off the ground. The eight source links are listed and the console is quiet.
+- **Checked at 375 (iframe):** no horizontal scroll. sloplint on `setups/index.html`: 0 FAIL. `node --check demos.js`.
+- **Not checked:** I did not open the two PDFs myself (the quotes are the researcher's), and the 3D car (`assets/car3d.js`, not mine) may show the bar differently.

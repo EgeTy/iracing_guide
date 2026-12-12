@@ -81,7 +81,7 @@ Summary: 32 fixed, 6 partly, 2 open (both owner items in TODO).
   - Add a sentence at the stiff end: "Very stiff: that end's inside wheel can lift."
   - Then either change the caption to "seen from behind", or flip the drawing. To flip it, use `rotate(calc(var(--roll) * -1deg))` and move the `d-m` lift class and its `translateY` from the `x="-40"` tyre to the `x="31"` tyre.
   - Update the aria-label to match: "…the body leans further to the outside; with a stiffer bar, that end's inside wheel can lift…".
-  - Ask the researcher for one line with a source (see "For the researcher").
+  - Source (researcher, 13 Dec, in `content-gaps.md` under "C41 source"): iRacing 2010 Car Setup Guide, "e) Roll Bars", says a stiffer bar at one end puts more load on that end's outside tyre; the Dallara IR18 manual V3, p. 21, describes an inside front tyre lifting when the rear is soft. No iRacing text says one stiff bar alone lifts a wheel: say "goes light, and can lift when that end is much stiffer than the other", not "lifts".
 
 ### Major
 
