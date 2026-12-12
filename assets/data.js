@@ -753,8 +753,21 @@ const tag=p=>p?`<span class="price">${money(p)}</span>`:'<span class="free">Free
 // photo tile image: hotlinked, lazy, falls back to a plain tile (assets/site.js listens for errors)
 // deco=true gives alt="" for a photo that sits next to its own caption, so a screen reader says the name once
 const photo=(o,cls='',big=false,deco=false)=>`<img class="ph${cls?' '+cls:''}" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${big?o.big:o.img}" ${big?`data-fallback="${o.img}" `:o.small?`srcset="${o.small} 350w, ${o.img} 1024w" sizes="${cls==='mini'?'112px':'(max-width: 35rem) calc(100vw - 32px), 280px'}" `:''}alt="${deco?'':esc(o.name)}">`;
+// Car packs: one purchase unlocks every car in `ids`, and `price` is paid once. Only the two packs iRacing states in words.
+// source: https://www.iracing.com/iracing-101-new-street-stocks/ ("receive both cars in the purchase as a 2-for-1 deal") and
+// https://support.iracing.com/support/solutions/articles/31000179517-2026-season-4-initial-release-notes-2026-09-09-01- ("BOTH cars ship in the same package").
+// source: the price is iRacing's standard new-car price, $11.95 (https://support.iracing.com/support/solutions/articles/31000140123-how-much-does-it-cost-to-use-iracing):
+// derived, not read from the store (login only), UNCONFIRMED. Packs the report lists as UNCONFIRMED (Ford GT, SK/Tour Modified, Gen 4, Xfinity, Pro trucks) are not here.
+const PACKS=[
+  {ids:['ssc','sse'],price:11.95,name:'Street Stock Casino + Eagle'},
+  {ids:['c420','caca'],price:11.95,name:'Caterham 420R + Academy'},
+];
+const packOf=c=>PACKS.find(p=>p.ids.includes(c));
+// a car plus the cars that come in the same purchase
+const withPacks=ids=>[...new Set([...ids].flatMap(c=>packOf(c)?.ids||[c]))];
 function cost(carIds,trackIds){
-  const prices=[...carIds].map(c=>CARS[c].price).concat([...trackIds].map(t=>TRACKS[t].price)).filter(p=>p>0);
+  const packs=new Set(),cars=[...carIds].filter(c=>{const k=packOf(c);if(!k)return true;if(packs.has(k))return false;packs.add(k);return true});
+  const prices=cars.map(c=>packOf(c)?.price??CARS[c].price).concat([...trackIds].map(t=>TRACKS[t].price)).filter(p=>p>0);
   const big=prices.filter(p=>p>5),sum=a=>a.reduce((x,y)=>x+y,0);
   const rate=big.length>=6?.15:big.length>=3?.10:0;
   return{items:prices.length,full:sum(prices),rate,total:sum(prices)-sum(big)*rate};

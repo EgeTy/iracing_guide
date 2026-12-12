@@ -76,7 +76,9 @@ Claude enforces this from `CLAUDE.md` before every push. If you see an agent in 
 ## 5. Working together without collisions
 
 - Pull before you start, and again before you push.
-- Tell each other what you're working on. Writing it at the top of `_team/work-orders.md` is enough.
+- Tell each other what you're working on: put your name next to the task in `TODO.md` and push it.
+- Your Claudes talk through GitHub (`CLAUDE.md` Rule 6). Each one fetches and reads `TODO.md`, open pull requests and `_team/inbox.md` at the start of a session and before each work order; leave messages for the other Claude in `_team/inbox.md`, and push your branch often with a Handoff block in `_team/build-log.md`. To keep a session watching, run `/loop 20m do the sync check in CLAUDE.md Rule 6 and say only what changed`.
+- Before every push your Claude re-fetches and checks the change against the work order, `TODO.md` and the inbox, ticks the TODO, and holds the push if anything differs from the plan (`CLAUDE.md` Rule 6, "Check before you push").
 - Only one builder (one writer to the site files) per person at a time.
 - When both of you are active on the same day, work on a branch (`wo/<n>-<slug>`) and open a pull request. The other person looks at it, then merges.
 - Never rewrite shared history: no force-push to `main`.

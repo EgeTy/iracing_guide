@@ -299,6 +299,89 @@ The critic passed on the researcher's "C41 source" (`_team/content-gaps.md`): th
 - **Checked at 375 (iframe):** no horizontal scroll. sloplint on `setups/index.html`: 0 FAIL. `node --check demos.js`.
 - **Not checked:** I did not open the two PDFs myself (the quotes are the researcher's), and the 3D car (`assets/car3d.js`, not mine) may show the bar differently.
 
+## WO8c: the setting blocks drive the 3D car (2026-12-13)
+
+**Branch:** `wo/8c-wire-settings`, made from `main` at c858228. I built it in a separate worktree, `../iracing_guide-wo8c`, not in the shared checkout: other sessions share `iracing_guide/`, and switching its branch would have moved them too. That checkout stays on `main`, with the coordinator's uncommitted `TODO.md`. The commit is on the branch; nothing pushed. I did not touch `assets/car3d.js` or `assets/vendor/three/`, and coded only against `set`, `view`, `highlight` and `car3d:ready`.
+
+**Changed files:** `assets/demos.js`, `setups/index.html` (a wrapper, the ranges note, the toe control), `assets/site.css` (one block after the car3d block), `README.md`, `_team/builder-notes.md`, this log. `TODO.md` is untouched: WO8c gets ticked when the pull request is merged.
+
+**Items**
+1. **Wiring.** Each demo in `demos.js` has `car(values)`. Pressure sends `pressure` (front view) and camber sends `camber` (front). Ride height sends `rideFront` and `rideRear` (side). Aero balance sends `wing` = 1 − v (side), because balance rearward means more rear wing. The anti-roll bar sends `roll` = ((1 − v)·8 + 1)/9, the same 1-to-9 roll as the drawing, in the front view. Toe has no 2D demo, so the toe block gets a slider for the 3D car only (`figure.demo--3d`, hidden until `car3d:ready`, top view). A demo sends its values on every change, so the car always shows every demo's current state. It moves the camera only while it is used (slider, Play, Reset, a still), never on load or when the car becomes ready. The viewer's own pressure and toe sliders stay in step with the 2D pressure and toe demos, both ways.
+2. **Layout.** From 60rem the viewer sits in a sticky right column, 26rem wide: `top` is the header plus the contents bar, and `max-height` is the screen, with its own scroll if taller. The settings take the left column. The column switches on only while the viewer shows (`.setwrap:has(.car3d:not([hidden]))`), so without the car the settings keep the full width. The left column is a size container, so a setting card goes to one column (head, demo, effects) below 46rem of it, which is the case at 1280. Phones: each 2D demo gets "See it on the 3D car". It moves the viewer right under that demo's controls and scrolls so the slider is at the top and the car under it (measured at 375: slider at 98 px, car 332 to 496 px of 812). The viewer moves back to its column if the screen widens to 60rem. **No layout shift:** a short inline script after the figure unhides it during parse, before the settings below it are drawn, so the two-column layout is there from the first paint. A layout-shift observer recorded no entries in an iframe test.
+3. **Fallback.** The 2D demos are unchanged and stay on screen with the car. With WebGL off (forced by overriding `HTMLCanvasElement.prototype.getContext` to return null for `webgl` in a `srcdoc` iframe of the page):
+   - the viewer and the ranges note stay hidden, and the settings take the full 1137 px;
+   - there is no `car3d` and no "See it on the 3D car" button, and the toe control stays hidden;
+   - all five 2D demos work, with no errors.
+   Under reduced motion `car3d.set` is instant (the API's own rule), and the 2D demos keep their reduced-motion behaviour.
+4. **Caption.** A note under the viewer (`p.car3d__ranges`, a separate element so Yunus's figcaption stays his for WO8f) says angles and heights are exaggerated. It says what each slider stands for:
+   - Tyre pressure: about 1.40 bar cold to a 2.00 bar hot target, linked to Pirelli's 2023 GT World Challenge Asia bulletin, "not iRacing's".
+   - Camber: upright to −4.0° front and −3.5° rear, the same bulletin.
+   - Ride height: 17.5 to 40 mm front on the move (the manuals' targets) and 50 to 95 mm rear at rest (the BMW M4 GT3 manual's legal range).
+   - Wing: least drag to most downforce, with no numbers, because the steps differ by car.
+   - Toe and body roll: "not to scale".
+   Every number comes from WO8b section 2.
+5. **Anti-roll bar.** The 3D car shows the same roll as the drawing. Above 0.7 on the slider, the point where the drawing starts lifting the inside tyre, it tints the inside front tyre (`highlight('tyre-fl')`), and the note says the tinted tyre is "going light". The API has no way to lift a tyre, so the tint stands in for it. A real lift needs a param in `car3d.js` (Yunus, WO8f).
+6. **Floor.** CSS changes only layout (no animation). The new button is a `.btn` with the site's focus ring. Every slider is a native range input. Colours are tokens.
+
+**Checked**
+- **Both views agree at both ends of every slider**, checked by wrapping `car3d.set`, `view` and `highlight` and moving each 2D slider to 0 and 1:
+  - pressure 0 and 1, front view;
+  - camber 0 and 1;
+  - ride height 0/0 and 1/1, side view;
+  - aero 0 sends wing 1, and aero 1 sends wing 0;
+  - roll 0 sends roll 1 (most); roll 1 sends roll 0.111 and tints `tyre-fl`;
+  - toe 0 and 1, top view.
+  The 2D sentence matched each end. By eye at 1280 in the front view: stiff gives an almost flat body with the inside front tyre tinted. At 375 the same view sits under the slider.
+- **Viewer sliders:** setting them to 0.2 and 0.8 updated the 2D pressure and toe demos.
+- **Announcements:** one per interaction. A 2D slider speaks through its demo's hidden live node on `change`. The viewer's own slider speaks through the viewer's sentence, and the 2D demo it updates stays quiet.
+- **Pages:** no horizontal scroll at 1280 (1265) or 375 (375); the console is quiet on setups and the planner, with no assert failures. sloplint on `setups/index.html` and `site.css`: 0 FAIL (F3 as before). `node --check demos.js`.
+
+**Not checked, and risks**
+- I didn't see the soft end of the roll in the 3D view by eye (the pane cropped my screenshot there); the API values match.
+- Not tested: a real phone, a screen reader, or the sticky column on screens shorter than about 700 px. There the column scrolls inside itself.
+- When the car becomes ready, the toe block grows by its new control. That moves content only if you are reading below the toe block at that moment.
+- Yunus's WO8f keeps the API and part ids, so this should merge. If he renames `tyre-fl` or changes `roll`'s direction, the tint or the roll mapping needs a look.
+- The viewer's own sentence (`#car3d-text`) doesn't change when a 2D demo drives the car, so it can show an older sentence.
+
+## WO11: car packs, offer wording, Steam note, legacy prices (2026-12-13)
+
+**Branch:** `wo/11-packs-offer`, from `origin/main` at 61359be, built in its own worktree `../iracing_guide-wo11`. The shared `iracing_guide` checkout stays on `main`. The commit is on the branch; nothing is pushed. I did not touch `setups/`, `assets/demos.js`, `assets/car3d.js` or `assets/vendor/`.
+
+**Changed files:** `assets/data.js`, `planner/planner.js`, `buy/index.html`, `start/index.html`, `README.md`, `TODO.md`, this log.
+
+**Items**
+1. **Car packs.** `PACKS` in `data.js` holds only the two packs iRacing confirms in words: `ssc` + `sse` and `c420` + `caca`, each one purchase at $11.95.
+   - The `// source:` comment names the two iRacing texts. It also says the price is the standard new-car price from iRacing's support page, derived and not read from the store, so UNCONFIRMED. The UNCONFIRMED packs are listed there as not added.
+   - `cost()` counts a pack once, as one item at the pack price, so it also counts once toward the volume discount.
+   - In the planner, picking or dropping either car of a pack picks or drops both. That runs through `withPacks()` everywhere the planner fills its car set: a card, the add-a-car list, ready and saved plans, shared links, `#car=` links and the restored plan. A series that takes only the other car of the pair shows as race-ready.
+   - The car cards say "one purchase with the …". Under the cars list, when a pack car is shown, a note says the pair is charged once at $11.95, that the price is worked out and not read from the store, and links the sources.
+   - **Asserts:** the schedule checksum (114841) and the size assert don't change, because no series, car or track was added. A new assert checks that the four pack cars cost $23.90 as 2 items, and that `withPacks(['caca'])` includes `c420`.
+2. **Offer wording.** `buy/` (the lead, the table head and the note) and `start/` now say: 40% off for new iRacing accounts, through 21 December 2026, not valid on Steam or Epic accounts or for renewals. The `buy/` note also says each code works once per new account. Both link iRacing's holiday sale terms (`start/` had no link before). The `data-offer` hiding is unchanged, and the date typed into the text stays a TODO item.
+3. **Steam note.** A new line in the buy page's discount notes: on a Steam account, cars and tracks are typically about $1 more, because Steam builds the tax into its price. It links iRacing's "what comes with membership". There is nothing on Epic prices or on Steam and Epic discounts (UNCONFIRMED).
+4. **Legacy prices: no change.**
+   - `cot` stays at $11.95. The report's $2.95 comes from a 2020 iRacing statement quoted only by Race Sim Central, not an official page; the official pages say only that "several discounted cars" cost $2.95.
+   - `tr08` and `dw12` stay free, which agrees with the report: a rookie or unranked series uses them, and iRacing's own folder list shows them.
+   - I added no new legacy cars, because that is not in this order.
+5. **Docs.** README: `PACKS` and `cost()`. TODO: car packs ticked, with an open item for the UNCONFIRMED packs. The legacy and Steam/Epic items are updated with what WO11 did and what is still open. The WO11 line stays "in progress" until the pull request is merged.
+
+**Checked**
+- **A real plan with both packs:** Caterham Academy (Sports Car) and Street Stock Casino (Oval) from the cards, plus Brands Hatch and Paul Ricard ($14.95 each), licence D.
+  - Picking the Academy pressed the 420R too, and picking the Casino pressed the Eagle.
+  - With packs the planner shows "4 items, $53.80 − 10% $48.42".
+  - Without packs (the old formula on the same picks) it was $66.05: 6 items, 15% off.
+  - Cars alone: $23.90 (2 items) against $43.02 (4 items, 10% off) before.
+  - Unpicking the 420R dropped the Academy too.
+- Console quiet on the planner, with no assert failures.
+- No horizontal scroll on planner, buy, start, series and home at 375 and 1280.
+- The new buy and start texts read as above.
+- sloplint on `buy/` and `start/`: 0 FAIL.
+- `node --check` on `data.js` and `planner.js`.
+
+**Not checked, and risks**
+- The real store price of a pack, behind a login.
+- Whether a person who owns only one car of a pair from before the pack gets the other. The planner assumes they own both.
+- The cars and series pages still show each pack car at $11.95 on its own card. That is correct for one purchase, but they don't mention the pairing.
+
 ## WO8f: realistic car (2026-12-13)
 
 ### Handoff (keep this block current; read it first if you pick WO8f up)

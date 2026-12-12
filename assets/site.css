@@ -492,3 +492,22 @@ code { font-family: var(--font-body); font-size: 0.95em; font-weight: 600; paddi
 .car3d__ctl { grid-area: ctl; display: grid; gap: var(--space-sm); align-content: start; min-width: 0; }
 .car3d figcaption { grid-area: cap; align-self: end; max-width: 60ch; }
 @media (max-width: 60rem) { .car3d { grid-template-columns: minmax(0, 1fr); grid-template-areas: "stage" "ctl" "cap"; grid-template-rows: none; padding: var(--space-md); } }
+
+/* WO8c: the setting blocks drive the 3D car. From 60rem the car sits in a sticky column beside them; without the car
+   (no JS, no WebGL) the settings keep the full width. Phones: "See it on the 3D car" moves the viewer under that demo. */
+.car3d[hidden] + .car3d__ranges { display: none; }
+.car3d__ranges { margin: 0 0 var(--space-xl); max-width: 70ch; }
+.demo--3d { margin: var(--space-sm) 0 0; display: grid; gap: var(--space-sm); }
+.setting .setwrap__car { margin-top: var(--space-md); }
+@media (min-width: 60rem) {
+  .setwrap:has(.car3d:not([hidden])) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 26rem); gap: var(--gap-columns); align-items: start; }
+  .setwrap:has(.car3d:not([hidden])) > .setwrap__car { grid-column: 2; grid-row: 1; position: sticky; top: calc(var(--top-h) + 3.5rem); max-height: calc(100svh - var(--top-h) - 4.5rem); overflow-y: auto; }
+  .setwrap:has(.car3d:not([hidden])) > .setwrap__list { grid-column: 1; grid-row: 1; container-type: inline-size; }
+  .setwrap__car .car3d { grid-template-columns: minmax(0, 1fr); grid-template-areas: "stage" "ctl" "cap"; grid-template-rows: none; margin-bottom: var(--space-md); padding: var(--space-md); }
+  .setwrap__car .car3d__ranges { margin-bottom: 0; }
+  .demo__to3d { display: none; }
+}
+@container (max-width: 46rem) {
+  .setting { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "demo" "fx" "care" "src"; grid-template-rows: none; }
+  .setting--plain { grid-template-areas: "head" "fx" "care" "src"; }
+}

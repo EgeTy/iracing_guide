@@ -31,7 +31,7 @@ human: approves every commit and push
 
 - **As separate sessions (recommended: you can talk to each one).** In a terminal in the repo, run one per role: `claude --agent critic`, `claude --agent researcher`, `claude --agent builder`. Run the coordinator as `claude --agent coordinator` or a plain `claude`. In the Claude desktop app, start a session per role in this folder and paste "Act as the agent in `.claude/agents/<name>.md`" as its first message.
 - **As subagents** inside one session: ask the coordinator to "use the critic subagent". This is faster, but you can't talk to a subagent directly.
-- Sessions talk through the files in `_team/`. If one session cannot message another, the human pastes "Do WO<n> from `_team/work-orders.md`" into the builder.
+- Sessions talk through the files in `_team/`. Between the two developers' Claudes, GitHub is the channel: follow Rule 6 in `CLAUDE.md` (look first, claim before you build, push often) and leave messages in `_team/inbox.md`. If one session cannot message another, the human pastes "Do WO<n> from `_team/work-orders.md`" into the builder.
 
 ## Tools the agents use
 
@@ -88,3 +88,5 @@ Add a line for every agent added, changed or retired, and for any one-off agent 
 | 2026-12-11 | Ege | all | Skills and tools each agent used recorded under "Skills we used" |
 | 2026-12-11 | Ege | all | Hallmark named as the UI skill; "check your skills when you pull" instructions added to AGENTS.md and CLAUDE.md |
 | 2026-12-13 | Yunus | builder | Brief unchanged; run as a forked session the user can see (Opus 5.5, xhigh effort), in its own git worktree, for WO8a (3D core with three.js) |
+| 2026-12-13 | Ege | all | Sync rule (CLAUDE.md Rule 6) and `_team/inbox.md`: each Claude fetches and reads GitHub at session start and before each work order, claims tasks in `TODO.md`, pushes `wo/` branches often with a Handoff block, and leaves messages for the other Claude in the inbox; docs-only coordination commits may be pushed without asking |
+| 2026-12-13 | Ege | all | Rule 6 gains a "check before you push" step: fetch, reread the order, `TODO.md` and the inbox, confirm the change matches the plan and the other side's files, tick the TODO and update the inbox in the same push, and do not push if it does not match |
