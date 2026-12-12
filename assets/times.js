@@ -139,3 +139,146 @@ Formula C - Dallara F3 Series - by Thrustmaster - Fixed|Races every 2 hours at :
 Formula C - Super Formula Lights - Fixed|Races every 2 hours at :45 past|20 mins|
 Formula B - Super Formula Series - Fixed|Races every 2 hours at :30 past|12 laps|13 laps;12 laps;17 laps;14 laps;13 laps;16 laps;12 laps;15 laps;14 laps;12 laps;16 laps;11 laps
 INDYCAR Series - Fixed|Races every 2 hours at :15 past|14 laps|10 laps;35 laps;8 laps;27 laps;11 laps;22 laps;14 laps;36 laps;9 laps;13 laps;42 laps;14 laps`.split('\n').map(l=>{const [n,every,len,wk]=l.split('|');return[n,{every,len,wk:wk?wk.split(';'):null}]}));
+
+// Race rules per series, from the same PDF: minimum entries for an official race, "Split at", "Drops", and the incident rule (an index into RULE_TEXT).
+// name|min entries|split at|drops|incident rule. Where the PDF prints nothing for a field, leave it empty and the page shows nothing for it.
+const RULE_TEXT=[ "No drive-through penalty for incidents. Disqualified at 17 incidents.", "A penalty every 17 incidents. Disqualified at 25 incidents.", "A penalty at 20 incidents, and every 10 after. No disqualification for incidents.", "A penalty at 25 incidents, and every 10 after. No disqualification for incidents.", "A penalty every 25 incidents. Disqualified at 32 incidents.", "A penalty at 17 incidents, and every 8 after. No disqualification for incidents.", "A penalty at 35 incidents, and every 10 after. Disqualified at 255 incidents.", "No drive-through penalty for incidents. Disqualified at 14 incidents.", "No drive-through penalty for incidents. Disqualified at 12 incidents.", "No drive-through penalty for incidents. No disqualification for incidents." ];
+const RACE_RULES=Object.fromEntries(`Mini Stock Rookie Series|6|14|4|0
+Rookie Legends Cup by Simshop|6|14|4|0
+Rookie Street Stock Series by Fanatec - Fixed|6|14|4|0
+ARCA Menards Series - Fixed|8|24|4|0
+CARS Tour Late Model Stocks - Fixed|6|16|4|0
+Draft Master Challenge by Simagic|6|26|4|1
+Jr Open Wheel Oval Challenge|6|16|4|0
+SK Modified Series - Fixed|6|16|4|0
+SK Modified Weekly Series|6|16|4|0
+SRX Series - Fixed|6|16|4|0
+CARS Tour Late Model Stocks|6|18|4|0
+Indy NXT Oval Series - Fixed|6|24|4|0
+Legends Cup|6|18|4|0
+NASCAR Class C Series - Fixed|8|24|4|1
+NASCAR Gen 4 Cup Series - Fixed|6|30|4|1
+NASCAR Gen 4 Grand National Series - Fixed|6|24|4|1
+NASCAR Tour Modified Series|6|20|4|2
+NASCAR Tour Modified Series - Fixed|6|20|4|2
+Street Stock Series by Next Level Racing|6|22|4|1
+Super Late Model Series|6|20|4|1
+Super Late Model Series - Fixed|6|20|4|1
+Winter iRacing NASCAR 87 Series|8|40|4|1
+Winter iRacing NASCAR Gen 4 Cup Series|8|40|4|1
+INDYCAR Series - Oval - Fixed|8|26|4|1
+NASCAR 1987 Legends Cup - Fixed|6|26|4|1
+NASCAR O'Reilly Auto Parts Series - Fixed|8|26|4|1
+Silver Crown Cup|6|24|4|1
+Sprint Car Cup|6|28|4|1
+NASCAR Class A Series|6|30|4|1
+NASCAR Class A Series - Fixed|8|30|4|1
+BMW M2 Cup by Vero Motion|6|12|4|0
+Global Mazda MX-5 Cup by Fanatec|6|12|4|0
+BMW M Power Challenge|6|20|4|0
+Caterham Academy Challenge|6|24|4|0
+Clio Cup|6|20|4|0
+Ford Mustang Challenge by Skip Barber|6|20|4|0
+Global Sports Car Challenge by Fanatec|6|25|4|0
+Legends Road Cup|6|16|4|0
+Mission R Challenge|6|25|4|0
+NASCAR Euro Series|6|30|4|0
+Production Car Challenge by Sim-Lab|6|44|4|0
+Production Endurance Challenge|6|60|4|3
+Rain Master Challenge by Podium 1 (rain very likely)|6|20|4|0
+Spec Racer Ford Challenge|6|20|4|0
+TCR Virtual Challenge|6|20|4|1
+TCR Virtual Challenge - Fixed|6|20|4|0
+Toyota GR86 Cup by SIMAGIC|6|20|4|0
+Track Day|6|60|4|0
+Advanced Mazda MX-5 Cup by Heusinkveld|6|26|4|1
+Caterham 420R Cup|6|32|4|0
+Ferrari 296 Challenge|6|30|4|0
+GT Endurance Series by Simucube|6|60|4|4
+GT4 Falken Tyre Challenge|6|30|4|0
+IMSA Michelin Pilot Challenge|6|40|2|1
+IMSA Sportscar Endurance Challenge|6|40|2|1
+IMSA Vintage Series|6|55|4|1
+iRacing Porsche Cup by CONSPIT - Fixed|6|25|4|1
+iRacing Porsche Cup by CONSPIT|6|25|4|1
+LMP3 Trophy|6|20|4|1
+Proto-GT Challenge|6|40|4|1
+Radical Esports Cup|6|28|4|1
+Ring Meister by LVRY|6|30|4|1
+Sports Car Challenge by Falken Tyre|6|40|4|1
+Stock Car Brasil|6|28|4|5
+Supercars Series|6|32|4|1
+Supercars Series - Australian Servers|6|32|4|1
+Global Endurance Tour|10|50|2|6
+GT Sprint Series by Simucube|6|30|4|1
+GT3 Challenge Fixed by Fanatec|6|20|4|1
+GT3 Regional Tour by SensitHaptics - Americas|6|20|4|1
+GT3 Regional Tour by SensitHaptics - Europe|6|20|4|1
+GT3 Regional Tour by SensitHaptics - Asia Pacific|6|20|4|1
+GTE Sprint Series|6|30|4|1
+IMSA Endurance Series|10|50|2|3
+LMP2 Challenge - Fixed|6|20|4|0
+Prototype Challenge - Fixed|6|20|4|0
+IMSA iRacing Series - Fixed by GO Fast|10|50|4|1
+IMSA iRacing Series by GO Fast|10|50|4|1
+Formula 1600 Rookie Series by Asetek Racing|6|12|4|0
+Formula Vee Series|6|12|4|0
+FIA F4 Esports Regional Tour - America|6|26|4|0
+FIA F4 Esports Regional Tour - Asia Pacific|6|26|4|0
+FIA F4 Esports Regional Tour - Europe|6|26|4|0
+FIA Formula 4 Challenge - Fixed|6|24|4|0
+Motorsport UK FF 1600 Trophy|6|20|4|0
+Skip Barber Race Series|6|23|4|0
+US Open Wheel D - USF 2000 Series - Fixed|6|18|4|0
+Dallara Formula iR|6|30|4|1
+Formula C - Dallara F3 Series - by Thrustmaster|6|30|4|1
+Formula C - Super Formula Lights|6|28|4|1
+Formula C - Super Formula Lights - Fixed|6|28|4|1
+Formula C - Dallara F3 Series - by Thrustmaster - Fixed|6|30|4|1
+Indy NXT Road Series - Fixed|6|24|4|1
+iRacing Lotus 79 Grand Prix Series|6|38|4|1
+Lotus 49 Grand Prix Legends|6|50|4|1
+Formula B - Super Formula Series - Fixed|6|25|4|1
+Formula B - Super Formula Series|6|25|4|1
+INDYCAR Series|6|26|4|1
+INDYCAR Series - Fixed|8|26|4|1
+Formula A - Cosworth Cup Grand Prix|6|24|4|1
+Formula A - Cosworth Cup Grand Prix - Fixed|6|24|4|1
+Dirt Mini Stock Rookie Series|6|14|4|7
+DIRTcar Street Stock Rookie by IMB Racewear|6|12|4|7
+Micro Non Wing Sprint Car Rookie Series|4|12|4|7
+Micro Winged Sprint Car Rookie|4|12|4|7
+Dirt Legends Cup|6|12|4|8
+DIRTcar 305 Sprint Car Series by Fanatec - Fixed|6|14|4|8
+DIRTcar 358 Modified Series|6|14|4|8
+DIRTcar Limited Late Model Series - Fixed|6|14|4|8
+Big Block Modified Series|6|20|4|8
+Big Block Modified Series - Fixed|6|20|4|8
+Dirt Midget Cup|6|20|4|8
+Dirt Midget Cup - Fixed|6|16|4|8
+DIRTcar 360 Sprint Car Series|6|20|4|8
+DIRTcar 360 Sprint Car Series - Fixed|6|16|4|8
+DIRTcar Class C Dirt Street Stock Series - Fixed|6|20|4|8
+DIRTcar Pro Late Model Series|6|20|4|8
+DIRTcar Pro Late Model Series - Fixed|6|16|4|8
+DIRTcar UMP Modified Series - Fixed|6|16|4|8
+Outlaw Micro Showdown|4|14|4|8
+USAC 360 Sprint Car Series|6|20|4|8
+AMSOIL USAC Sprint Car|6|20|4|8
+DIRTcar UMP Modified Series|6|20|4|8
+World of Outlaws Late Model Series|6|26|4|8
+World of Outlaws Late Model Series - Fixed|6|18|4|8
+World of Outlaws Sprint Car Series|6|26|4|8
+World of Outlaws Sprint Car Series - Fixed|6|18|4|8
+FIA Cross Car Championship|4|8|4|0
+Pro 2 Lite Off-Road Rookie Series|4|8|4|0
+VW Lite iRX Rookie Series|4|8|4|0
+Advanced Pro2 Lite Off Road Series|4|10|4|8
+iRX Volkswagen Beetle Lite Series|4|10|4|0
+Pro 4 Off-Road Series - Fixed|4|12|4|8
+Pro 2 Off-Road Series - Fixed|4|12|4|8
+Rallycross Series - Fixed|4|10|4|0
+Rallycross Series|4|14|4|0
+Dallara DW12 Dash|6|26|0|9
+NASCAR Carburetor Cup|6|24|0|9
+NASCAR Pickup Cup|6|30|0|9`.split('\n').map(l=>{const [n,min,split,drops,rule]=l.split('|');return[n,{min:min===''?null:+min,split:split===''?null:+split,drops:drops===''?null:+drops,rule:rule===''?null:RULE_TEXT[rule]}]}));

@@ -775,6 +775,7 @@ const PLANS=[
   {name:'Oval free start: no purchase',why:'The free oval cars: Mini Stock, Legends and Street Stock.',cars:['mini','lgd','sstk'],tracks:[],cat:'o'},
   {name:'Dirt oval free start: no purchase',why:'The free dirt cars: Mini Stock, Street Stock, Legends and the Micro sprint cars.',cars:['dmini','dss','dlgd','mic','micn'],tracks:[],cat:'do'},
   {name:'Dirt road free start: no purchase',why:'The free off-road cars: Pro 2 Lite, VW Beetle Lite and the FIA Cross Car.',cars:['p2l','beel','xcar'],tracks:[],cat:'dr'},
+  {name:'Unranked free start: no purchase',why:'The two free cars of the unranked series, the Dallara DW12 and the 2008 NASCAR Truck. The Carburetor Cup needs a Next Gen Cup car.',cars:['dw12','tr08'],tracks:[],cat:'u'},
 ];
 // the cars a series takes, with whole classes shortened to "any GT3"
 function carParts(s){
