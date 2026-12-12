@@ -179,3 +179,33 @@ Pull first. Yunus is building the 3D viewer (WO8a, branch `wo/8a-3d-core`) in `s
 8. **C15 and C17 (partly fixed):** the cheap logo crop on `.pagehead img` (`object-position` plus scale) and the `--color-price` and `--color-selected` tokens so the licence colours mean only a licence; check the contrast of both new tokens on the dark surface.
 
 Not in this order: the critic's "5 changes for wow" (decide after the 3D car), owner photos (C27, C38).
+
+---
+
+## WO8c: wire every setting to the 3D car (started 2026-12-13; Ege's task in Yunus's WO8 plan, unblocked: WO8a merged, WO8b done)
+
+Read first: the "WO8" section (the fixed decisions and the `window.car3d` API), `assets/car3d.js`, `_team/builder-notes.md` and the "WO8b" section at the top of `_team/content-gaps.md` (the real ranges, and what to say about exaggeration). Yunus is rebuilding the car body in `assets/car3d.js` and `assets/vendor/three/` (WO8f, branch `wo/8f-realistic-car`) with the same API and part ids: don't edit those two, and code only against the API (`set`, `view`, `highlight`, `parts`, `car3d:ready`).
+
+**Git (Rule 3, two people are active):** first `git pull`, then `git switch -c wo/8c-wire-settings`. Commit on that branch when the order is done (no co-author lines, one clear message). Do not push, do not switch back to `main` and do not touch `main`: the coordinator pushes the branch and opens the pull request for Yunus. Say in the log which branch you are on.
+
+Do:
+1. Every setting block that has a 2D demo (tyre pressure, camber, ride height and rake, wing and aero balance, anti-roll bar) also drives the 3D car from its existing slider: `car3d.set(param, v)` with the matching param (`pressure`, `camber`, `rideFront` and `rideRear`, `wing`, `roll`), and move the camera to the right view (`top` for toe, `front` for camber and tyre pressure, `side` for ride height and wing, `rear` or `front` for roll, your call). Toe has no 2D demo block, so give it its own 3D control in the toe block.
+2. The viewer must be visible while the person moves a setting's slider. Decide the layout and say what you picked: on wide screens (60rem and up) a sticky viewer beside the settings is the obvious choice; on phones the viewer must still be reachable without long scrolling (a compact sticky bar, or a "See it on the car" button that scrolls to it). No layout shift when it loads, and nothing hides the contents bar.
+3. Where the car is on screen, the 2D demo stays: it is the fallback with no JS, no WebGL or reduced motion, and the 3D view only adds to it. Under reduced motion `car3d.set` is instant (the API's own rule).
+4. A caption under the viewer says the angles are exaggerated, and which real range each slider stands for, from the WO8b section (pressure 1.40 to 2.00 bar hot is a real-world tyre supplier figure, not iRacing's: say so; toe has no sourced number: say "not to scale"). No unsourced number on the page.
+5. The anti-roll bar: the 3D car shows roll and the inside tyre going light as the 2D demo's sentence says (see the C41 sentence in `demos.js`). Keep the sentence and the 3D view consistent.
+6. Keep every Floor rule: `transform` and `opacity` only in CSS, `:focus-visible`, content visible without JS, one live region (not two) for the sentences, keyboard control of every slider, tokens only for colours.
+
+Checks as usual (375 and 1280 px, console, planner asserts, sloplint 0 FAIL), plus: the 3D view and the 2D demo never disagree at either end of every slider, and the viewer still falls back cleanly with WebGL off (force it in a script and say how). Log as WO8c in `_team/build-log.md`; update README and TODO (tick WO8c only when the pull request is merged). End your turn with a summary of 3 lines or fewer.
+
+---
+
+## WO11: packs, offer wording and legacy prices from the researcher's open facts (written 2026-12-13, send after WO8c)
+
+Source: the "Open facts (13 Dec 2026)" section of `_team/content-gaps.md`. Branch `wo/11-packs-offer`; same git rules as WO8c.
+
+1. **Car packs.** Only the two packs iRacing confirms in words: Street Stock Casino + Eagle (`ssc`, `sse`) and Caterham 420R + Academy (`c420`, `caca`), one purchase each at the standard new-car price ($11.95, derived, not read from the store: say so in a `// source:` comment and on the planner). The planner must charge a pack once, not per car; every `console.assert` keeps passing and the checksum is updated with the reason in the commit message and log. Do not add any pack the report lists as UNCONFIRMED.
+2. **The 40% offer wording.** `buy/` and `start/` say what the official terms say: new iRacing accounts only (not Steam or Epic accounts, not renewals), through 21 Dec 2026, with the source link. The offer text still hides itself after the end date; the end date typed in the page text stays a TODO item.
+3. **Steam note.** On the buy page: for Steam accounts cars and tracks are typically about $1 more (iRacing's own statement, linked). Say nothing about Epic prices or about discounts for Steam or Epic accounts (UNCONFIRMED).
+4. **Legacy prices.** Check the two legacy cars that race in 2027 S1 (`cot`, `tr08`) and the Dallara DW12 (`dw12`) against Open facts 4: the report says the official `[Legacy]` price is about $2.95, from a second-hand 2020 statement. Change a price only if the report's source is official; otherwise leave it and say why in the log.
+5. Update README and TODO. Don't touch `setups/`, `assets/demos.js`, `assets/car3d.js` or `assets/vendor/`.

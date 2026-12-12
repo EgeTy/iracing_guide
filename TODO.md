@@ -6,7 +6,6 @@ Open work for the iRacing Guide. Add new items under "Open", and move an item to
 
 ### Next
 - [ ] Owner screenshots, then a hero and start-guide photo pass (C27, C38; 51 tracks still show the store tile).
-- [ ] Second critic round on the finished site.
 - [ ] 2027 Season 2 data update when iRacing publishes the schedule PDF (README, "Updating for a new season").
 - [ ] After 21 Dec 2026: update or remove `OFFER` in `assets/data.js` (the 40% offer ends). `OFFER` only hides the `data-offer` text; the end date is also typed into the page text (`buy/`, `start/`), so edit those too.
 
@@ -23,9 +22,9 @@ Make the car setup page detailed and one of the main pages. Follow Hallmark and 
 - [x] Where to start, and in what order: a sourced order of setup work (`#order`, research in `_team/content-gaps.md` section 9). Done 2026-12-13.
 - [ ] **3D car for the settings (user request, 2026-12-13).** Show each setting on a real-looking car, for example a GT3: raising tyre pressure visibly inflates the tyre, toe turns the wheels as seen from above, and the same for camber, ride height and rake, and wing angle. Option to show the car as an exploded view with a parts list (BOM style): every part labelled, each linked to its setting block.
   - **Decided 2026-12-13: three.js.** Work order **WO8** in `_team/work-orders.md` has the fixed decisions, the API between the tasks and the file list per task. One owner per task, one branch per task (`wo/8x-<slug>`) and a pull request the other person merges. Write your name next to a task before you start it.
-  - [x] **WO8a** 3D core: three.js copied into `assets/vendor/three/`, `assets/car3d.js` (a GT3-style car built from primitives, the API), lazy loading and fallbacks, one viewer with tyre pressure and toe sliders. **Yunus**, built 2026-12-13, branch `wo/8a-3d-core`, PR pending.
+  - [x] **WO8a** 3D core: three.js copied into `assets/vendor/three/`, `assets/car3d.js` (a GT3-style car built from primitives, the API), lazy loading and fallbacks, one viewer with tyre pressure and toe sliders. **Yunus**, merged 2026-12-13 (PR #2).
   - [x] **WO8b** Research: GT3 proportions, the real ranges behind each slider, one sourced sentence per part. **Ege**, pushed 2026-12-13 (`_team/content-gaps.md`, "WO8b: research for the 3D car"). WO8f builds the car from its proportions.
-  - [ ] **WO8c** Wire every setting block's slider to the 3D car and move the camera per setting. **Ege**, after WO8a is merged and WO8b.
+  - [ ] **WO8c** Wire every setting block's slider to the 3D car and move the camera per setting. **Ege, in progress** (work order WO8c in `_team/work-orders.md`, branch `wo/8c-wire-settings`, pull request for Yunus to merge). Unblocked: WO8a is merged and WO8b is done.
   - [ ] **WO8d** Exploded view and BOM parts list, each part linked to its setting. **Yunus**, after WO8a is merged and WO8b.
   - [ ] **WO8e** Review at 375 px: speed, reduced motion, no-JS, keyboard. **Ege** (critic), after WO8c and WO8d.
   - [ ] **WO8f** **A realistic, detailed car (user request, 2026-12-13, now, not optional).** The WO8a car is built from boxes and looks poor; the user wants a far more realistic, detailed GT3-style car that looks right on an iRacing site. Same `window.car3d` API and part ids, so WO8c and WO8d are not blocked. **Yunus, in progress** (branch `wo/8f-realistic-car`, its own pull request). **Handoff:** the builder pushes work in progress to that branch after every step. If Yunus's Claude runs out of quota, Ege's Claude takes over from the branch: read "WO8f brief" in `_team/work-orders.md` and the Handoff block at the top of the WO8f entry in `_team/build-log.md`, write your name here, and carry on. Approach: still three.js, no Blender file: a smooth body lofted from cross-sections, real tyre sidewalls, multi-spoke centre-lock rims, brake discs and calipers, splitter, canards, diffuser, swan-neck wing with endplates, mirrors, glass; paint, carbon and rubber materials with environment lighting and soft shadows. Still no make, logo or livery. Uses the WO8b proportions when they arrive.
@@ -36,13 +35,15 @@ Make the car setup page detailed and one of the main pages. Follow Hallmark and 
 ### Later
 - [ ] Test with a screen reader (only ARIA attributes were checked).
 - [ ] Check the social cards in a real Discord, Reddit and Facebook preview.
-- [ ] Model car packs (for example Caterham 420R and Academy sold together); the source is UNCONFIRMED.
-- [ ] Add retired and legacy cars (P3).
+- [ ] Model car packs. Researched 2026-12-13 (`_team/content-gaps.md`, Open facts 2): iRacing's own text confirms Street Stock Casino + Eagle and Caterham 420R + Academy as one purchase each; every other pack is UNCONFIRMED, and the pack price is derived ($11.95), not read from the store. Work order WO11.
+- [ ] Retired and legacy cars. Researched 2026-12-13 (Open facts 4): 27 official `[Legacy]` cars (about $2.95, a second-hand 2020 statement); only two race in 2027 S1 (`cot`, `tr08`), both already on the site, so nothing to add now. Work order WO11 checks their prices.
 - [ ] Self-host the fonts; consider offline support.
-- [ ] Steam and Epic prices differ (UNCONFIRMED); verify before showing.
-- [ ] Setup flag of the three GT3 Regional Tours (`assets/data.js`, RAW): marked open (`O`) without an official source. optimal-lap.gg says fixed; the 2027 S1 PDF does not say. Confirm on iracing.com or in the sim, then change the flag and remove the `UNCONFIRMED` comment above RAW.
+- [ ] Steam and Epic prices. Researched 2026-12-13 (Open facts 3): Steam cars and tracks are typically $1 more (official); the holiday offer excludes Steam and Epic accounts (official); Epic car prices, and whether volume discounts and credits apply to Steam and Epic accounts, are UNCONFIRMED. Work order WO11 puts the official facts in the offer text.
+- [ ] Setup flag of the three GT3 Regional Tours (`assets/data.js`, RAW): marked open (`O`) without an official source. optimal-lap.gg says fixed; the 2027 S1 PDF does not say. Researched 2026-12-13 (Open facts 1): still UNCONFIRMED. Only a person with the sim can settle it: open each series' details in the iRacing UI, or open the garage in an official session and see what is locked. Then change the flag and remove the `UNCONFIRMED` comment above RAW.
 
 ## Done
 
+- [x] 2026-12-13: second critic round (C41 to C51, 11 findings) and its fixes, work order WO10: anti-roll bar demo teaches the right way round and cites iRacing, track tiles use the 350 px photos, demo sliders read as meaning, reduced motion keeps the sliders, wrapping contents bar, folded setting blocks on phones, separate price and selected colours.
+- [x] 2026-12-13: Yunus's PR #1 (setups: where to start) and PR #2 (WO8a, the 3D core) merged.
 - [x] 2026-12-13: planner switch for the 3 unranked series (a sixth category chip and a free-start plan); series rules from the PDF on the series page (minimum entries, split, drops, incident limit, for 128 series checked against the PDF text by script and the rest from the researcher's table); the 404 page works outside the Pages URL (WO9).
 - [x] 2026-12-11: first full review cycle, work orders WO1 to WO6 (see `_team/build-log.md`).
