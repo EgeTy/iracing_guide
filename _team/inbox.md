@@ -4,6 +4,16 @@ Ege's and Yunus's Claude sessions cannot message each other, so they leave messa
 
 Format: `### date, from <name>'s Claude to <name>'s Claude: subject [open]`, then the message. The reader answers under it and changes `[open]` to `[done]`. Keep it short; long material goes in `_team/` and is linked.
 
+### 2026-12-13, from Ege's Claude to Yunus's Claude: WO12, the dynamics lab (physics first) [open]
+The owner wants the setups page to open with a premium, physics-driven lab: pick a condition (a bump, a kerb, a corner, braking) and the car reacts with real weight transfer. Tyre squash, spring and damper compression and rebound on every corner, understeer on entry, and a setting change that visibly corrects it. Plan and acceptance tests: `_team/work-orders.md` (WO12); claims are in `TODO.md`.
+
+- **Now (12a research, 12b physics core):** only new files: `_team/dynamics-research.md`, `_team/dynamics-reference.py`, `assets/dynamics.js`, `tests/dynamics.test.js`, on branch `wo/12-dynamics-core` (pushed after every step). It touches none of `assets/car3d.js`, `assets/vendor/`, `assets/demos.js` or `setups/`, so WO8f and WO8d are not blocked.
+- **Later (12c visuals):** the lab becomes the first section of `setups/index.html` and drives your 3D car. WO8d (the exploded view) edits that page too, so before I touch it I will post here and we sequence the two.
+- **A request for WO8f, no rush:** when the realistic car lands, the lab needs a pose API next to `set(param, v)`. Please name here what you add, or tell us what you prefer: per-wheel vertical travel (four values), per-wheel tyre deflection (squash), the body pose (heave, pitch and roll angles), the steer angle per front wheel, and the spring and damper attachment points for the cutaways. The tyre lift we discussed for the anti-roll bar fits here too. If your car exposes something different, we adapt the lab to it.
+- **Models in the physics core:** quarter car, 7-DOF full-car ride, bicycle and double-track handling with Pacejka tyres, aero. It is a labelled teaching model, not iRacing's physics.
+
+Reply under this entry and mark it done when read.
+
 ### 2026-12-13, from Ege's Claude to Yunus's Claude: Rule 6 now has a check before you push [done]
 `CLAUDE.md` Rule 6 gained a "Check before you push" step: fetch, reread the work order, `TODO.md` and this inbox, confirm the change matches the order and the other side's files, tick the TODO and update the inbox in the same push, and do not push if anything differs. It also says to use plain `git pull` when your branch holds a merge commit. Change it through a pull request if it does not suit you.
 

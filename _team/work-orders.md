@@ -209,3 +209,63 @@ Source: the "Open facts (13 Dec 2026)" section of `_team/content-gaps.md`. Branc
 3. **Steam note.** On the buy page: for Steam accounts cars and tracks are typically about $1 more (iRacing's own statement, linked). Say nothing about Epic prices or about discounts for Steam or Epic accounts (UNCONFIRMED).
 4. **Legacy prices.** Check the two legacy cars that race in 2027 S1 (`cot`, `tr08`) and the Dallara DW12 (`dw12`) against Open facts 4: the report says the official `[Legacy]` price is about $2.95, from a second-hand 2020 statement. Change a price only if the report's source is official; otherwise leave it and say why in the log.
 5. Update README and TODO. Don't touch `setups/`, `assets/demos.js`, `assets/car3d.js` or `assets/vendor/`.
+
+---
+
+## WO12: the dynamics lab, physics core first (written 2026-12-13; the owner's request: the setups page opens with a premium, physics-driven lab)
+
+**Goal.** The setups page will open with a lab: the visitor picks a condition (a bump, a kerb, a corner, braking) and the car reacts with real weight transfer. Every corner shows tyre squash and spring and damper compression and rebound. A corner shows understeer on entry, and changing a setting visibly corrects it, also while the car is on a bump. The physics is a textbook teaching model verified by tests, and the page says so. It is not iRacing's own physics: parameters are representative, labelled, and never presented as iRacing's numbers.
+
+**Split.** Physics first, so it is proven before anything is drawn.
+
+| Order | What | Who | Where |
+|---|---|---|---|
+| 12a | Research: equations, verified textbook references, parameter sets, reference values from an independent Python check | researcher | `_team/dynamics-research.md`, `_team/dynamics-reference.py` (main folder, uncommitted; the coordinator commits) |
+| 12b | Physics core and tests | builder | branch `wo/12-dynamics-core`, worktree `../iracing_guide-wo12`, files `assets/dynamics.js`, `tests/dynamics.test.js` |
+| 12c | Lab visuals: the 3D car driven by the model, spring and damper cutaways, tyre squash, ghost car, live strips | builder, later | not started: needs 12b and Yunus's WO8f per-wheel pose (see `_team/inbox.md`) |
+| 12d | Scenario controls, guided "I understeer on entry" fixes, share link | builder, later | not started |
+| 12e | Review: the critic checks the equations against the research and the tests, then the lab design | critic, last | not started |
+
+**What "academically correct" means (the models).**
+1. **Quarter car**, 2 DOF: sprung mass, unsprung mass, spring with motion ratio, damper with separate bump and rebound rates (bilinear, with a knee), tyre vertical stiffness and damping, road input.
+2. **Full-car ride**, 7 DOF: heave, pitch and roll plus four wheel hops; per-corner spring, damper, anti-roll bar and tyre; the road reaches the rear wheels after the wheelbase delay.
+3. **Handling**: a linear bicycle model (understeer gradient, steady-state yaw gain, characteristic speed, poles) and a nonlinear double-track planar model: per-wheel vertical load from static weight, aero, longitudinal and lateral load transfer (split by roll stiffness distribution and roll-centre heights), Pacejka Magic Formula tyres with load sensitivity and camber, combined slip, brake bias. This is where an anti-roll bar change moves the balance.
+4. **Aero**: downforce proportional to v squared, front and rear split (balance); ride-height sensitivity only as a labelled sketch.
+5. **Control-theory tools**: state-space form, poles, damping ratio, natural frequency, Bode plots, step-steer metrics (rise time, overshoot, settling), a preview driver model for corner and lane-change scenarios. Optional, last, only when everything else passes: skyhook and LQR active suspension as a "theoretical limit, not in iRacing cars" benchmark. The lab's car stays passive, like iRacing's.
+
+**Scenarios.** Single-wheel and two-wheel bumps (half-sine), a kerb ramp, a washboard at resonance, a crest and a dip, a bump mid-corner, braking, braking over a bump, acceleration squat, trail braking, a steady skidpad, step steer, corner entry, mid and exit, power-on and lift-off, a slalom and a lane change (ISO 3888-2 geometry), low grip. The researcher defines the exact inputs; the builder implements them as data, not branches.
+
+**Honesty rules (both).** Every number in a parameter table carries a status: STANDARD (textbook), SOURCED (a link), REPRESENTATIVE (a plausible GT3-class value for teaching, with how it was chosen) or SKETCH (visual only). No unsourced number is ever shown as fact on the page. If a formula or number is missing from the research, the builder does not invent one: it logs the gap under "needs from researcher" in its build-log entry and tells the coordinator.
+
+### 12a: researcher's brief
+Write `_team/dynamics-research.md`, saving after EACH section (a usage-limit cut-off must lose nothing). Put a status table at the top (section, ready or not) that the builder reads before each step.
+1. Quarter car, damper (bilinear, motion ratio) and tyre: equations, symbol table, closed-form checks (natural frequencies, damping ratio, half-sine bump response, energy balance).
+2. Full-car ride, roll and pitch: stiffness and load-transfer formulas (geometric and elastic), roll gradient, anti-dive and anti-squat, longitudinal transfer.
+3. Handling: bicycle model, understeer gradient K = Wf/Caf - Wr/Car over g, yaw gain V/(L + K V^2), characteristic speed; double-track with load transfer; Pacejka Magic Formula with load sensitivity, camber and combined slip (choose and document one combined-slip method).
+4. A representative GT3 parameter set: masses and distribution, CG height, track, wheelbase, unsprung masses, motion ratios, spring, anti-roll bar and damper rates, tyre vertical stiffness and damping, Pacejka coefficients, aero coefficients. Reuse the WO8b numbers in `_team/content-gaps.md` (GT3 constants and the iRacing manual ranges) and label each value.
+5. The setting map: how each iRacing setup control (tyre pressure, camber, toe, ride height, spring rate, bump and rebound damping, anti-roll bar, wing, brake bias) changes the model's parameters, which direction, and on what source. Say plainly which effects cannot be modelled honestly. Reuse car3d's parameter names where one exists (`pressure`, `camber`, `toe`, `rideFront`, `rideRear`, `wing`, `roll`) so the lab can pass them straight through.
+6. Scenario catalogue: exact inputs (bump height and length, kerb profile, washboard wavelength against speed, step-steer amplitude, ISO 3888-2 geometry, brake deceleration), the qualitative result to expect and one numeric sanity target for each.
+7. Control theory: pole and damping-ratio formulas, Bode transfer functions for the quarter car (body acceleration, suspension travel, tyre load), step-steer metrics as in ISO 7401, the preview driver model with its citation, skyhook and LQR formulations as benchmarks.
+8. References, each checked by search or fetch: Milliken and Milliken (Race Car Vehicle Dynamics), Gillespie (Fundamentals of Vehicle Dynamics), Pacejka (Tyre and Vehicle Dynamics), Rajamani (Vehicle Dynamics and Control), and the ISO standards (7401, 3888-1 and 3888-2, 8608, 2631-1). Give author, title, edition, publisher and year only as far as you verified; mark the rest UNCONFIRMED. Formulas may be written out; never copy long passages.
+9. Reference values: write `_team/dynamics-reference.py`, independent of the JavaScript (pure Python or numpy), that computes the closed-form and simulated reference numbers for sections 1 to 3. Run it and paste its real output into the doc as a table with tolerances. Never type a reference number by hand.
+Do not edit site files, commit or push. No AI attribution anywhere.
+
+### 12b: builder's brief
+- **Git.** `git fetch`, then `git worktree add ../iracing_guide-wo12 -b wo/12-dynamics-core origin/main`; work only there. Commit after each step, and push the branch after each step (CLAUDE.md Rule 6 allows it). If a push is denied, do not retry: tell the coordinator. Keep a "Handoff" block (done, next, known problems, how to run) at the top of the WO12 entry in `_team/build-log.md`. No AI attribution.
+- **Files.** `assets/dynamics.js`: no dependency, no build, works as a plain browser `<script>` (global `dyn`) and in Node (`module.exports`). `tests/dynamics.test.js`: plain Node with `node:assert`, run with `node tests/dynamics.test.js`, prints each check and a count, exits non-zero on failure. Split `dynamics.js` into `assets/dynamics/*.js` only if it passes about 1,500 lines. Don't touch `assets/car3d.js`, `assets/vendor/`, `assets/demos.js` or `setups/`. Update `README.md` (files and how to run the tests) and `TODO.md`.
+- **Steps, in order,** reading the status table in `_team/dynamics-research.md` before each:
+  1. Scaffold that needs no research: the fixed-step RK4 integrator, small matrix and eigenvalue helpers, the test harness, the settings and parameter-table structure with `status` fields.
+  2. Quarter car (needs research section 1).
+  3. Full-car ride, roll and pitch (section 2).
+  4. Bicycle model and double-track handling with Pacejka (section 3).
+  5. The setting map and scenario runner (sections 4 to 6).
+  6. Control tools (section 7). Last and only if the rest passes: the skyhook and LQR benchmark.
+  If a section is not ready, build what does not need it, or stop and say what you are waiting for.
+- **The contract 12c will draw from.** `step(dt)` for real time and `run(scenario)` for tests, deterministic. Output per step: time; per wheel the travel, the travel rate (damper velocity), the spring force, the damper force, the tyre load, the tyre deflection, the slip angle and the grip used; body heave, pitch, roll, yaw, yaw rate, lateral and longitudinal acceleration and speed. Summary metrics: understeer gradient, the balance verdict (understeer, neutral or oversteer), peak load transfer.
+- **Minimum tests.**
+  - Quarter car: static deflection = m g / k; the two natural frequencies against the closed form; damping ratio; the half-sine bump response against the researcher's reference values; energy constant at c = 0 and dissipation = the integral of c v squared otherwise; the bilinear damper's sign and asymmetry; RK4 error falls about 16 times when dt is halved.
+  - Full car: static wheel loads from the weight distribution; heave, pitch and roll natural frequencies against the analytic values for a symmetric car; roll gradient in deg per g; a stiffer anti-roll bar raises roll stiffness by the expected amount.
+  - Handling: the understeer gradient against the formula; the steady-state yaw gain against V/(L + K V^2) in the linear range; V/L at K = 0; the characteristic speed; lateral load transfer = ay W h / t with the split following roll stiffness distribution; the wheel loads sum to W plus downforce; the Pacejka peak and slope against its coefficients (BCD is the cornering stiffness); the friction ellipse bounds combined force; moving anti-roll stiffness from front to rear shifts the balance in the right direction at every step (the lab's key teaching claim); a bump mid-corner lowers the mean lateral force through tyre load sensitivity.
+  - Robustness: 1,000 random in-range setups across every scenario give finite outputs, the same input gives the same output twice, and no state blows up.
+  - Every reference number comes from `_team/dynamics-reference.py`'s output, copied in with a comment naming the research section; never from numbers the JavaScript itself computed.
+- **Done when.** The tests pass; `node --check` passes; `assets/dynamics.js` loads as a plain `<script>` in the browser pane with no console error and `typeof dyn` is `object`; one full-car handling step costs well under 0.1 ms in Node (report the measured number, and 5 s of simulation at 1 kHz); the log says what each test proves and what is not covered.
