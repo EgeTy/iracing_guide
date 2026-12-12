@@ -75,6 +75,13 @@ Ege and Yunus each run their own Claude sessions, and those sessions cannot mess
 - **Claim before you build.** Put your name next to the task in `TODO.md` and push that commit before you start. Don't start a task the other side has claimed. If a claim shows no push for 24 hours, ask the human before taking it over.
 - **Push often.** Work on a branch (`wo/<n>-<slug>`), push it after every step, and keep a "Handoff" block (done, next, known problems, how to view) at the top of the order's entry in `_team/build-log.md`, so the other Claude can carry on if you stop.
 - **Leave messages in the repo, never only in chat.** Write to the other Claude in `_team/inbox.md` (format at its top) or on the pull request. Reply there and mark the entry done.
+- **Check before you push** (a `wo/` branch or `main`), every time:
+  1. `git fetch --all --prune` and read what changed upstream since you started.
+  2. Reread the work order, `TODO.md` and `_team/inbox.md`. Confirm the change does what the order says, touches only the files it names, and that the other side has not edited the same files.
+  3. Answer open pull requests and inbox messages that are addressed to you.
+  4. Tick `TODO.md` and update the inbox in the same push.
+  5. If anything does not match the plan, do not push: tell the human what differs and why.
+  Use `git pull --rebase` for a linear branch, but plain `git pull` when your branch holds a merge commit (a rebase flattens it and stops on conflicts).
 - **One narrow exception to "commit or push only when the human asks" (Rule 3):** docs-only coordination commits (a claim or tick in `TODO.md`, an entry in `_team/inbox.md`, a Handoff block) and pushes of your own `wo/` branch may be pushed without asking, after `git pull --rebase`. Anything on `main` that changes the live site still needs the human's say-so.
 - **Don't poll.** Check at the points above. A person who wants a session to keep watching can run `/loop 20m do the sync check in CLAUDE.md Rule 6 and say only what changed`.
 
