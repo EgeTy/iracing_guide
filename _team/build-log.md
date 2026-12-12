@@ -298,3 +298,12 @@ The critic passed on the researcher's "C41 source" (`_team/content-gaps.md`): th
 - **Checked at 1280:** the lift is 0 at 0.7 and 2.4 at 1. By eye, the inside tyre is barely off the ground. The eight source links are listed and the console is quiet.
 - **Checked at 375 (iframe):** no horizontal scroll. sloplint on `setups/index.html`: 0 FAIL. `node --check demos.js`.
 - **Not checked:** I did not open the two PDFs myself (the quotes are the researcher's), and the 3D car (`assets/car3d.js`, not mine) may show the bar differently.
+
+## WO8f: realistic car (2026-12-13)
+
+### Handoff (keep this block current; read it first if you pick WO8f up)
+- **Branch:** `wo/8f-realistic-car`, from main at c858228 (WO8b research included). Brief: `_team/work-orders.md`, WO8 table row WO8f (and section "WO8f brief" once it is on main).
+- **Done:** nothing built yet. Not committed: this session's permission check refused WIP commits and pushes.
+- **Next:** rewrite `assets/car3d.js` into a realistic GT3-style car with the WO8b proportions (`_team/content-gaps.md`, "WO8b", item 1): lofted body with arches and cabin, lathe tyres, centre-lock rims, discs and calipers, wishbones, splitter, canards, diffuser, swan-neck wing, mirrors; `MeshPhysicalMaterial`, `RoomEnvironment` through `PMREMGenerator`, ACES, a soft contact shadow; rebuild `assets/vendor/three/three.min.js` with the new names. Keep the `window.car3d` API and part ids.
+- **Known problems:** none yet.
+- **How to see the car:** from the worktree, `python -m http.server 8767 --bind 127.0.0.1`, open `http://127.0.0.1:8767/setups/#settings`.
