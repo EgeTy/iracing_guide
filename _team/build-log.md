@@ -298,3 +298,47 @@ The critic passed on the researcher's "C41 source" (`_team/content-gaps.md`): th
 - **Checked at 1280:** the lift is 0 at 0.7 and 2.4 at 1. By eye, the inside tyre is barely off the ground. The eight source links are listed and the console is quiet.
 - **Checked at 375 (iframe):** no horizontal scroll. sloplint on `setups/index.html`: 0 FAIL. `node --check demos.js`.
 - **Not checked:** I did not open the two PDFs myself (the quotes are the researcher's), and the 3D car (`assets/car3d.js`, not mine) may show the bar differently.
+
+## WO8c: the setting blocks drive the 3D car (2026-12-13)
+
+**Branch:** `wo/8c-wire-settings`, made from `main` at c858228. I built it in a separate worktree, `../iracing_guide-wo8c`, not in the shared checkout: other sessions share `iracing_guide/`, and switching its branch would have moved them too. That checkout stays on `main`, with the coordinator's uncommitted `TODO.md`. The commit is on the branch; nothing pushed. I did not touch `assets/car3d.js` or `assets/vendor/three/`, and coded only against `set`, `view`, `highlight` and `car3d:ready`.
+
+**Changed files:** `assets/demos.js`, `setups/index.html` (a wrapper, the ranges note, the toe control), `assets/site.css` (one block after the car3d block), `README.md`, `_team/builder-notes.md`, this log. `TODO.md` is untouched: WO8c gets ticked when the pull request is merged.
+
+**Items**
+1. **Wiring.** Each demo in `demos.js` has `car(values)`. Pressure sends `pressure` (front view) and camber sends `camber` (front). Ride height sends `rideFront` and `rideRear` (side). Aero balance sends `wing` = 1 − v (side), because balance rearward means more rear wing. The anti-roll bar sends `roll` = ((1 − v)·8 + 1)/9, the same 1-to-9 roll as the drawing, in the front view. Toe has no 2D demo, so the toe block gets a slider for the 3D car only (`figure.demo--3d`, hidden until `car3d:ready`, top view). A demo sends its values on every change, so the car always shows every demo's current state. It moves the camera only while it is used (slider, Play, Reset, a still), never on load or when the car becomes ready. The viewer's own pressure and toe sliders stay in step with the 2D pressure and toe demos, both ways.
+2. **Layout.** From 60rem the viewer sits in a sticky right column, 26rem wide: `top` is the header plus the contents bar, and `max-height` is the screen, with its own scroll if taller. The settings take the left column. The column switches on only while the viewer shows (`.setwrap:has(.car3d:not([hidden]))`), so without the car the settings keep the full width. The left column is a size container, so a setting card goes to one column (head, demo, effects) below 46rem of it, which is the case at 1280. Phones: each 2D demo gets "See it on the 3D car". It moves the viewer right under that demo's controls and scrolls so the slider is at the top and the car under it (measured at 375: slider at 98 px, car 332 to 496 px of 812). The viewer moves back to its column if the screen widens to 60rem. **No layout shift:** a short inline script after the figure unhides it during parse, before the settings below it are drawn, so the two-column layout is there from the first paint. A layout-shift observer recorded no entries in an iframe test.
+3. **Fallback.** The 2D demos are unchanged and stay on screen with the car. With WebGL off (forced by overriding `HTMLCanvasElement.prototype.getContext` to return null for `webgl` in a `srcdoc` iframe of the page):
+   - the viewer and the ranges note stay hidden, and the settings take the full 1137 px;
+   - there is no `car3d` and no "See it on the 3D car" button, and the toe control stays hidden;
+   - all five 2D demos work, with no errors.
+   Under reduced motion `car3d.set` is instant (the API's own rule), and the 2D demos keep their reduced-motion behaviour.
+4. **Caption.** A note under the viewer (`p.car3d__ranges`, a separate element so Yunus's figcaption stays his for WO8f) says angles and heights are exaggerated. It says what each slider stands for:
+   - Tyre pressure: about 1.40 bar cold to a 2.00 bar hot target, linked to Pirelli's 2023 GT World Challenge Asia bulletin, "not iRacing's".
+   - Camber: upright to −4.0° front and −3.5° rear, the same bulletin.
+   - Ride height: 17.5 to 40 mm front on the move (the manuals' targets) and 50 to 95 mm rear at rest (the BMW M4 GT3 manual's legal range).
+   - Wing: least drag to most downforce, with no numbers, because the steps differ by car.
+   - Toe and body roll: "not to scale".
+   Every number comes from WO8b section 2.
+5. **Anti-roll bar.** The 3D car shows the same roll as the drawing. Above 0.7 on the slider, the point where the drawing starts lifting the inside tyre, it tints the inside front tyre (`highlight('tyre-fl')`), and the note says the tinted tyre is "going light". The API has no way to lift a tyre, so the tint stands in for it. A real lift needs a param in `car3d.js` (Yunus, WO8f).
+6. **Floor.** CSS changes only layout (no animation). The new button is a `.btn` with the site's focus ring. Every slider is a native range input. Colours are tokens.
+
+**Checked**
+- **Both views agree at both ends of every slider**, checked by wrapping `car3d.set`, `view` and `highlight` and moving each 2D slider to 0 and 1:
+  - pressure 0 and 1, front view;
+  - camber 0 and 1;
+  - ride height 0/0 and 1/1, side view;
+  - aero 0 sends wing 1, and aero 1 sends wing 0;
+  - roll 0 sends roll 1 (most); roll 1 sends roll 0.111 and tints `tyre-fl`;
+  - toe 0 and 1, top view.
+  The 2D sentence matched each end. By eye at 1280 in the front view: stiff gives an almost flat body with the inside front tyre tinted. At 375 the same view sits under the slider.
+- **Viewer sliders:** setting them to 0.2 and 0.8 updated the 2D pressure and toe demos.
+- **Announcements:** one per interaction. A 2D slider speaks through its demo's hidden live node on `change`. The viewer's own slider speaks through the viewer's sentence, and the 2D demo it updates stays quiet.
+- **Pages:** no horizontal scroll at 1280 (1265) or 375 (375); the console is quiet on setups and the planner, with no assert failures. sloplint on `setups/index.html` and `site.css`: 0 FAIL (F3 as before). `node --check demos.js`.
+
+**Not checked, and risks**
+- I didn't see the soft end of the roll in the 3D view by eye (the pane cropped my screenshot there); the API values match.
+- Not tested: a real phone, a screen reader, or the sticky column on screens shorter than about 700 px. There the column scrolls inside itself.
+- When the car becomes ready, the toe block grows by its new control. That moves content only if you are reading below the toe block at that moment.
+- Yunus's WO8f keeps the API and part ids, so this should merge. If he renames `tyre-fl` or changes `roll`'s direction, the tint or the roll mapping needs a look.
+- The viewer's own sentence (`#car3d-text`) doesn't change when a 2D demo drives the car, so it can show an older sentence.
