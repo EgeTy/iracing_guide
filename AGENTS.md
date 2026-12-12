@@ -87,4 +87,4 @@ Add a line for every agent added, changed or retired, and for any one-off agent 
 | 2026-12-11 | Ege | all | Briefs saved to `.claude/agents/` and registered here |
 | 2026-12-11 | Ege | all | Skills and tools each agent used recorded under "Skills we used" |
 | 2026-12-11 | Ege | all | Hallmark named as the UI skill; "check your skills when you pull" instructions added to AGENTS.md and CLAUDE.md |
-| 2026-12-13 | Yunus | builder | Brief unchanged; run as a subagent on Opus 5.5 at xhigh effort, in its own git worktree, for WO8a (3D core with three.js) |
+| 2026-12-13 | Yunus | builder | Brief unchanged; run as a forked session the user can see (Opus 5.5, xhigh effort), in its own git worktree, for WO8a (3D core with three.js) |

@@ -479,3 +479,16 @@ code { font-family: var(--font-body); font-size: 0.95em; font-weight: 600; paddi
 #discipline details { margin: 0; background: var(--color-paper); }
 #discipline details summary { padding: var(--space-sm) var(--space-md); }
 .diag > .stack { align-content: start; }
+
+/* ---------- setups guide: the 3D car (assets/car3d.js, WO8a) ----------
+   figure.car3d[hidden] until the loader finds WebGL 2; .ready once the car is drawn. The canvas only renders on change.
+   touch-action pan-y on the canvas (set in JS): a vertical swipe scrolls the page, a sideways one turns the car. */
+.car3d { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); grid-template-areas: "stage ctl" "stage cap"; grid-template-rows: auto 1fr; gap: var(--space-md) var(--gap-columns); margin: 0 0 var(--space-xl); padding: var(--space-lg); background: var(--color-paper-2); border-top: 4px solid var(--color-rule-2); }
+.car3d__stage { grid-area: stage; position: relative; min-width: 0; aspect-ratio: 16 / 10; background: var(--color-paper-3); }
+.car3d__stage canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+.car3d__stage canvas:active { cursor: grabbing; }
+.car3d__wait { position: absolute; left: var(--space-md); bottom: var(--space-md); margin: 0; }
+.car3d.ready .car3d__wait { display: none; }
+.car3d__ctl { grid-area: ctl; display: grid; gap: var(--space-sm); align-content: start; min-width: 0; }
+.car3d figcaption { grid-area: cap; align-self: end; max-width: 60ch; }
+@media (max-width: 60rem) { .car3d { grid-template-columns: minmax(0, 1fr); grid-template-areas: "stage" "ctl" "cap"; grid-template-rows: none; padding: var(--space-md); } }

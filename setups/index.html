@@ -87,6 +87,16 @@
   <section class="section" id="settings"><div class="container">
     <div class="sechead" data-reveal><h2>The settings, one at a time.</h2><i class="stripe stripe--s" aria-hidden="true"></i><p class="lead">What each one does, and which way to turn it. Five of them move: press Play, or drag the slider.</p></div>
     <p class="small muted" style="max-width:80ch;margin-bottom:var(--space-lg)">Every effect below is one iRacing’s own manuals, guides or articles state, and each block lists them. The manuals are per car: ranges and names differ, and the setting may not exist on yours. “Up” and “higher” mean the number in the garage goes up. The 2010 guide and the Commodore’s Garage articles are older than the current manuals; where they overlap their directions agree.</p>
+    <figure class="car3d" id="car3d-viewer" hidden>
+      <div class="car3d__stage"><canvas role="img" aria-label="A GT3-style car in 3D. The sentence under the sliders says what the change does."></canvas><p class="car3d__wait small muted">Loading the 3D car.</p></div>
+      <div class="car3d__ctl">
+        <div class="chips" role="group" aria-label="Camera"><button class="chip" type="button" data-view="three-quarter">Three-quarter</button><button class="chip" type="button" data-view="front">Front</button><button class="chip" type="button" data-view="top">Top</button><button class="chip" type="button" data-view="side">Side</button><button class="chip" type="button" data-view="rear">Rear</button></div>
+        <label class="demo__row"><span>Tyre pressure</span><input type="range" min="0" max="1" step="0.05" value="0.5" data-param="pressure" data-view="front" aria-describedby="car3d-text"><span class="ends"><span>Lower</span><span>Higher</span></span></label>
+        <label class="demo__row"><span>Toe</span><input type="range" min="0" max="1" step="0.05" value="0.5" data-param="toe" data-view="top" aria-describedby="car3d-text"><span class="ends"><span>Toe-in</span><span>Toe-out</span></span></label>
+        <p class="demo__text" id="car3d-text" aria-live="polite">Move a slider, or pick a view.</p>
+      </div>
+      <figcaption class="small muted">A GT3-style car drawn for this guide, not a real model. Drag sideways to turn it. Angles are exaggerated so you can see them; yellow is where the tyres touch the road.</figcaption>
+    </figure>
     <div class="chips" role="group" aria-label="Jump to a setting" style="margin-bottom:var(--space-xl)">
       <a class="chip" href="#pressure">Tyre pressure</a><a class="chip" href="#camber">Camber</a><a class="chip" href="#toe">Toe</a><a class="chip" href="#aero-balance">Wing and aero balance</a><a class="chip" href="#anti-roll">Anti-roll bars</a><a class="chip" href="#ride-height">Ride height and rake</a><a class="chip" href="#springs">Springs</a><a class="chip" href="#dampers">Dampers</a><a class="chip" href="#cross-weight">Cross weight</a><a class="chip" href="#brake-bias">Brake bias</a><a class="chip" href="#brake-pressure">Brakes, ABS and traction control</a><a class="chip" href="#differential">Differential</a><a class="chip" href="#gearing">Gearing</a>
     </div>
@@ -470,6 +480,21 @@ if ('IntersectionObserver' in window) {
   secs.forEach(s => s && io.observe(s));
 }
 
+</script>
+<script type="module">
+// the 3D car: loads three.js and assets/car3d.js only when the viewer comes near the screen, and only with WebGL 2.
+// Without JS, modules or WebGL the figure stays hidden and the 2D demos below teach the same settings.
+const fig = document.getElementById('car3d-viewer'); // not id="car3d": an element id would also show up as window.car3d
+const gl = (() => { try { const x = document.createElement('canvas').getContext('webgl2'); x?.getExtension('WEBGL_lose_context')?.loseContext(); return !!x; } catch { return false; } })();
+if (fig && gl && 'IntersectionObserver' in window) {
+  fig.hidden = false;
+  const io = new IntersectionObserver(es => {
+    if (!es.some(e => e.isIntersecting)) return;
+    io.disconnect();
+    import('../assets/car3d.js').then(m => m.mount(fig)).catch(err => { fig.hidden = true; console.warn('3D car off:', err); });
+  }, { rootMargin: '400px 0px' });
+  io.observe(fig);
+}
 </script>
 </body>
 </html>
