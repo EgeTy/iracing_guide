@@ -124,6 +124,33 @@ Goal: each setting shown on a GT3-style car in 3D: more tyre pressure visibly in
 | **WO8e** Review: 375 px on a phone, speed, reduced motion, no-JS, keyboard and focus; critic writes findings to `_team/critique.md` | Ege | `_team/critique.md` | WO8c and WO8d merged |
 | **WO8f** (re-scoped 2026-12-13 at the user's request, now) A realistic, detailed GT3-style car in place of the box car: lofted smooth body, real tyres, rims, brakes, aero parts, PBR materials, environment light and soft shadows, all in three.js (no Blender file). Same API and part ids | Yunus | `assets/car3d.js`, `assets/vendor/three/` (rebuilt with any new three.js parts), the viewer caption in `setups/index.html` | nothing; uses WO8b proportions when ready |
 
+### WO8f brief (the realistic car; Yunus's builder session, 2026-12-13)
+
+**Handoff rule.** Yunus's Claude may run out of quota mid-order. The builder commits and pushes work in progress to `origin/wo/8f-realistic-car` after every step, and keeps a "Handoff" block (done, next, known problems, how to view) at the top of its "WO8f" entry in `_team/build-log.md`. **If Yunus's Claude stops, Ege's Claude continues:** `git fetch`, check out `wo/8f-realistic-car` (in a worktree, not on `main`), read that Handoff block and this brief, carry on, push to the same branch, then open the pull request for Yunus to merge (or merge it yourself if Yunus says so). Write your name in `TODO.md` next to WO8f when you take it over.
+
+**Goal.** The WO8a car is built from boxes and looks poor. Replace it with a realistic, detailed modern GT3-style car that looks right on an iRacing site. Quality is the point: iterate on the look until it is good.
+
+- **Generic:** no make, logo, badge or livery, and not a copy of one real car. GT3 silhouette: long low nose, wide splitter with canards and dive planes, big front arches with louvres, cab-forward canopy, side intakes, wide rear arches, swan-neck wing with large endplates, deep diffuser with fins, mirrors, tinted glass, lights as shapes.
+- **Body:** a smooth surface lofted from cross-sections (30 to 60 stations, superellipse or spline profiles, Catmull-Rom along the car, `BufferGeometry` with smooth normals). Arches, canopy, splitter, wing, mirrors and diffuser are their own meshes. Proportions go in one constants object, taken from WO8b in `_team/content-gaps.md` ("GT3 proportions").
+- **Running gear:** lathe-profile tyres with real sidewalls, multi-spoke centre-lock rims, vented discs and calipers, and uprights, wishbones, coilovers and anti-roll bars as clean parts (the exploded view, WO8d, shows them).
+- **Materials and light:** `MeshPhysicalMaterial` clearcoat paint, carbon, rubber, satin metal, tinted glass. `RoomEnvironment` through `PMREMGenerator` (no image files), ACES tone mapping, a key light, and a soft contact shadow. `CanvasTexture` is allowed; no downloaded images or models. Colours come from `tokens.css` through `getComputedStyle`; add at most one small token block. Licence colours are never decoration.
+- **Keep WO8a's contract:**
+  - The `window.car3d` API and part ids as above. New sub-parts are children of an existing id, or new ids appended to `car3d.parts`, documented.
+  - `set()` still visibly works: pressure changes the sidewall bulge and contact patch; toe and camber turn the wheel assemblies; ride heights and roll move the sprung body; wing changes the angle. Toe must read clearly in the Top view.
+  - Explode vectors for every part.
+  - Lazy loading, WebGL 2 check, render on demand, pixel-ratio cap, reduced motion, and the hidden-figure fallback.
+- **Budget:** smooth at 375 px on a mid-range phone, triangles well under about 300k. Report the gzipped size of `car3d.js` and of `three.min.js`; WO8a's was 149 KB, so keep any increase small. If `three.min.js` is rebuilt with new modules, follow `_team/builder-notes.md`.
+- **Files:** `assets/car3d.js`, `assets/vendor/three/`, the viewer caption in `setups/index.html`, one small `tokens.css` block if needed, and the docs and logs. Do not touch `assets/demos.js` or the setting blocks: WO8c is Ege's.
+- **Checks:**
+  - All five views at 1280 and 375 px. Screenshots go to `_team/shots/wo8f-<view>-<width>.png` (git-ignored).
+  - No console errors and no horizontal scroll. Sliders and views work. The planner asserts pass. `sloplint` reports 0 FAIL.
+  - Say honestly what still looks off.
+- **Finish:**
+  - Log the order in `_team/build-log.md` and update `_team/builder-notes.md`.
+  - Add a line to the `AGENTS.md` Agent log.
+  - Tick WO8f in `TODO.md`.
+  - Open the pull request.
+
 ## WO9: TODO items the team can do without owner input (started 2026-12-13; was called WO8 until it clashed with the 3D-car plan)
 
 Source: `TODO.md`. Not in this order (need the owner, a date or a person with the sim): owner screenshots, the 40% offer edit (after 21 Dec), Season 2 data, the screen-reader and social-card tests, fixed-series lock facts, self-hosted fonts (binary files: decision pending).
