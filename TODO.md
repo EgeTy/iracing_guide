@@ -7,7 +7,7 @@ Open work for the iRacing Guide. Add new items under "Open", and move an item to
 ### Next
 - [ ] **WO12** The dynamics lab: the setups page will open with a premium, physics-driven animation lab (bumps, kerbs, braking and understeer, with tyre, spring and damper compression, and setup changes that visibly correct the car). Physics first, verified by tests, visuals after. Details: `_team/work-orders.md` (WO12).
   - [ ] 12a Research: equations, verified references, parameter sets, Python reference values (`_team/dynamics-research.md`). **Ege**, in progress (2026-12-13).
-  - [ ] 12b Physics core and tests (`assets/dynamics.js`, `tests/dynamics.test.js`). **Ege**, in progress (2026-12-13), branch `wo/12-dynamics-core`. Adds new files only; touches none of `car3d.js`, `assets/vendor/`, `demos.js` or `setups/`.
+  - [ ] 12b Physics core and tests (`assets/dynamics.js`, `tests/dynamics.test.js`). **Ege**, in progress (2026-12-13), branch `wo/12-dynamics-core`. Step 1 (scaffold) done and pushed; step 2 (quarter car) waits for research section 1. Adds new files only; touches none of `car3d.js`, `assets/vendor/`, `demos.js` or `setups/`.
   - [ ] 12c Lab visuals (the 3D car driven by the model, spring and damper cutaways, tyre squash, ghost car, live strips). Unclaimed: waits for 12b and for WO8f's per-wheel pose (see the inbox).
   - [ ] 12d Scenario controls, guided "I understeer on entry" fixes, share link. Unclaimed, after 12c.
   - [ ] 12e Review: equations against the research and tests, then the lab design. Ege's critic, last.

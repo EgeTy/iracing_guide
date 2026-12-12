@@ -381,3 +381,48 @@ The critic passed on the researcher's "C41 source" (`_team/content-gaps.md`): th
 - The real store price of a pack, behind a login.
 - Whether a person who owns only one car of a pair from before the pack gets the other. The planner assumes they own both.
 - The cars and series pages still show each pack car at $11.95 on its own card. That is correct for one purchase, but they don't mention the pairing.
+
+## WO12: the dynamics lab, 12b physics core (2026-12-13)
+
+### Handoff
+- **Done:** step 1, the scaffold that needs no research. `assets/dynamics.js` has the RK4 integrator, matrix helpers, eigenvalues and poles, a seeded random source, and the parameter-table and setting structures. `tests/dynamics.test.js` has 13 checks, all passing.
+- **Next:** step 2, the quarter car. It needs research section 1 in `_team/dynamics-research.md`. That file did not exist yet when step 1 finished (checked by path in the main folder), so I am waiting.
+- **Known problems:** none in the scaffold. No physics model exists yet, so `step(dt)` and `run(scenario)` are not there.
+- **How to run:** `node tests/dynamics.test.js` from the repository root. In a browser, `<script src="assets/dynamics.js">` gives `dyn`.
+- **Where:** branch `wo/12-dynamics-core`, worktree `../iracing_guide-wo12`. Pushed after each step. Not on any page.
+
+**Step 1, scaffold.** All new code, so no other side's files.
+- **`dyn.rk4(n)`:** returns an in-place classic RK4 step `step(f, t, x, dt)`, with `f(t, x, dx)` writing the derivative. The buffers are reused, so a step allocates nothing (this matters for the 0.1 ms budget later).
+- **`dyn.mat`:** `zeros`, `identity`, `copy`, `transpose`, `mul`, `matvec`, `lu` with partial pivoting, `luSolve`, `solve`, `inv` and `det`.
+- **`dyn.eig(A)`:** every eigenvalue of a general real matrix, as `{ re, im }`. It uses the classic EISPACK route, as published in Numerical Recipes: balance by powers of 2, Hessenberg form by stabilised elimination, then the Francis double-shift QR. I adapted the convergence tests to doubles, with an exceptional shift every 10 iterations and a limit of 60.
+- **`dyn.pole(p)`:** natural frequency (rad/s and Hz), damping ratio and damped frequency. These are definitions, not research numbers.
+- **`dyn.rng(seed)`:** mulberry32, for repeatable robustness tests.
+- **`dyn.table(name, entries)`:** entries are `{ v, unit, status, source?, how?, ref? }`. It refuses a number that isn't finite, has no unit, or has a status other than STANDARD, SOURCED, REPRESENTATIVE or SKETCH. A SOURCED number needs a `source` and a REPRESENTATIVE one needs `how`. It returns a frozen table with `value(k)` and `values()`.
+- **`dyn.setting(spec)`:** a control from 0 to 1, `{ id, label, status, apply(params, v) }`, with the same status rules. `apply` gets a copy, so the caller's parameters never change, and `v` is clamped to 0..1.
+- There are no parameter values and no settings yet: they come from research sections 4 and 5.
+
+**What each test proves.** These are scaffold checks, so they use exact mathematical identities, not physics reference values. Physics reference numbers will come only from `_team/dynamics-reference.py`.
+1. **API:** the module loads and exposes the API.
+2. **RK4:**
+   - On x' = -x it reaches e^-1 within 1e-9.
+   - It is fourth order: halving dt cuts the error by a ratio between 14 and 18, at three step sizes.
+   - A harmonic oscillator comes back after one period with its energy kept to 1e-9.
+   - The same input gives the same output.
+3. **Matrices:** on 20 random diagonally dominant matrices, A inv(A) = I and solve leaves a residual under 1e-12, and det(AA) = det(A)^2. Singular matrices are refused.
+4. **Eigenvalues:**
+   - Companion matrices built from chosen roots give back those roots, including complex pairs and a quarter-car-like spread of scales.
+   - Diagonal and rotation matrices give their known eigenvalues.
+   - On 30 random matrices, some scaled across 4 decades, the eigenvalues sum to the trace and multiply to the determinant.
+   - M^-1 K of a two-mass chain gives k/m and 3k/m.
+   - `pole()` gives back the ωn and ζ a pole was built from.
+5. **rng:** repeatable from its seed, inside [0, 1), and different seeds differ.
+6. **Tables and settings:** both validators refuse every missing field and every unknown status. Settings clamp v and don't change the parameters they are given.
+
+**Checked**
+- `node --check assets/dynamics.js`.
+- `node tests/dynamics.test.js`: 13 passed, 0 failed, exit 0.
+- Browser pane: loaded as a plain `<script>` on the home page from the worktree server, `typeof dyn` is `object`, `dyn.eig([[0,1],[-100,-2]])` gives -1 ± 9.9499i, and the console is clear.
+
+**Not covered yet:** every model. The 0.1 ms step budget can only be measured once a full-car step exists.
+
+**Needs from researcher:** all of it so far. `_team/dynamics-research.md` and `_team/dynamics-reference.py` did not exist when step 1 finished. Step 2 needs section 1, step 3 section 2, step 4 section 3, step 5 sections 4 to 6, and step 6 section 7.

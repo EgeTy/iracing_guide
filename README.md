@@ -43,6 +43,14 @@ python -m http.server 8765
 
 Open http://localhost:8765/
 
+The physics core of the coming dynamics lab has its own tests, in plain Node (no install):
+
+```bash
+node tests/dynamics.test.js
+```
+
+It prints every check and a count, and exits non-zero if one fails.
+
 ## How it is built
 
 - Plain HTML, CSS and JavaScript. No framework and no build step. The only outside code is Google Fonts (Teko, Archivo) and three.js 0.187.0 (MIT), which is copied into `assets/vendor/three/` and used only by the 3D car on the setups page. `three.min.js` there holds just the parts the car uses, plus OrbitControls (how to rebuild it: `_team/builder-notes.md`).
@@ -52,6 +60,7 @@ Open http://localhost:8765/
 - `assets/times.js`: how often each series races and how long (`RACE_TIMES`), and the race rules from the same PDF (`RACE_RULES`: minimum entries, split at, drops, incident rule; series page only). Where the PDF is silent for a field, the field is empty and the page shows nothing for it. `assets/trackphotos.js`: racing photographs per track (tracks page and the page headers). `assets/discipline.js`: fills the oval and dirt guide pages (free cars, rookie and D series, free tracks) from the data. `assets/specs.js`: power, weight and drivetrain for 81 cars and length, corners, type and layouts for 154 tracks (cars and tracks pages only; values with no source are left empty and not shown).
 - `404.html`: the not-found page. A server sends it for a missing URL at any depth, so its `<base href="/iracing_guide/">` (right on GitHub Pages) is moved to `/` by a one-line script on any other host, such as a local server or a custom domain. It needs a server that returns `404.html` with status 404 to be tested at depth.
 - `planner/planner.js`: the planner logic (the cheapest-plan function `plan()` lives in `assets/data.js` because the series page prices rows with it).
+- `assets/dynamics.js`: the physics core of the dynamics lab (WO12, in progress, not on any page yet). A textbook teaching model, not iRacing's physics. No dependency: a plain `<script>` gives the global `dyn`, Node gets `module.exports`. So far: the RK4 integrator, small matrix helpers, eigenvalues and poles, a seeded random source, and the parameter-table and setting structures, in which every number carries a status (STANDARD, SOURCED, REPRESENTATIVE or SKETCH). The models follow `_team/dynamics-research.md`. Tests: `tests/dynamics.test.js`.
 - `assets/setups.js`: `SRC` (every iRacing source link the setups page uses), `FIX` (the fixer: road, formula, oval and dirt, by corner phase, each with its sources) and `mountDiag` (home and setups). Below 60rem it also folds each setting's effects, Careful note and sources into one `<details>`, so the setups page is shorter on a phone (without JS everything shows). `assets/demos.js`: the five teaching animations on the setups page (inline SVG driven by CSS variables, only `transform` and `opacity`; they don't autoplay under reduced motion or after Pause motion on the home page, which `site.js` keeps in `localStorage`; under reduced motion the sliders stay and Play becomes two stills). `assets/car3d.js`: the 3D car at the top of the settings (a GT3-style car built from three.js primitives, `window.car3d` API in `_team/builder-notes.md`). The page loads it only near the viewer and only with WebGL 2; without it the figure stays hidden and the 2D demos teach the same settings. Each 2D demo also drives the car (`car` in `demos.js`: tyre pressure, camber, ride height, wing, roll) and moves its camera, and the toe block has a slider for the car only. From 60rem the car sits in a sticky column beside the settings. On a phone, "See it on the 3D car" moves the viewer under that demo.
 - `site.webmanifest`, `robots.txt`, `sitemap.xml`, `assets/og.jpg` (social card, source in `_team/og-card.html`), `assets/apple-touch-icon.png`: sharing and install files. Each page's `<head>` has an absolute `canonical` and `og:url` for `https://egety.github.io/iracing_guide/`; a new page needs both plus a line in `sitemap.xml`.
 - `robots.txt` is never read: crawlers only read `https://egety.github.io/robots.txt`, at the domain root, which this repo does not control. To get the pages indexed, the owner submits `https://egety.github.io/iracing_guide/sitemap.xml` in Google Search Console and Bing Webmaster Tools (needs a sign-in).
