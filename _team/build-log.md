@@ -186,3 +186,11 @@ README: the update steps now mention the track price field and `OFFER`.
 - "To pass a setup on, copy its `.sto` file" is our reading, not an iRacing sentence. Exporting by a button, fixed-series locks, and the telemetry folder path are left off (UNCONFIRMED).
 - Oval and dirt directions use a few car manuals (Late Model Stock, ARCA, Next Gen, three dirt cars); other cars may differ, and the page says so. The fixer orders are ours.
 - No screen reader; focus ring and Tab checked in Chrome only; the pane has to be visible for the demos to play, so the scroll-into-view autoplay was not re-timed.
+
+## Setups: where to start (2026-12-13, plain session, user request)
+
+**Changed files:** `setups/index.html` (new `#order` block inside "How a setup works", 7 steps in the existing `.steps` component, plus a contents link), `assets/site.js` (search topic "Where to start a setup"), `README.md` (setups row), `TODO.md`, `_team/content-gaps.md` (section 9, the research).
+
+**Checked:** 375 and 1280 px with no horizontal scroll and no console errors; the contents bar highlights the new link; planner page loads with no failed asserts; `sloplint setups/index.html assets/site.js`: 0 FAIL, 0 WARN.
+
+**Skipped / not checked:** no new CSS. The order of steps 4 to 7 comes from the 2011 Skip Barber guide only, and the page says so; the GT3 wing-before-bars step and the place of springs, dampers, differential and gearing are our reading. No screen reader.

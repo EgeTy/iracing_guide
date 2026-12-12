@@ -82,7 +82,7 @@
     ['Price calculator', 'buy/#basket', 'basket total cost bundle'], ['Discounts', 'buy/#basket', 'volume loyalty bulk 10% 15% 20% 30% first purchase'],
     ['Participation credits', 'buy/#membership', 'credit race 8 weeks refund'], ['Spend less', 'buy/#savings', 'save money cheap budget'],
     ['Ready-made buying plans', 'buy/#plans', 'gt3 formula start cheap'], ['Fixed and open setups', 'setups/#fixed', 'fixed open setup series fixed vs open'],
-    ['How a setup works', 'setups/#how', 'setup grip balance stability tyre life loop change one thing five laps'], ['Every setting, explained', 'setups/#settings', 'setup settings guide animations'],
+    ['How a setup works', 'setups/#how', 'setup grip balance stability tyre life loop change one thing five laps'], ['Where to start a setup', 'setups/#order', 'setup order first step begin baseline sprint endurance high downforce tyres first'], ['Every setting, explained', 'setups/#settings', 'setup settings guide animations'],
     ['Camber', 'setups/#camber', 'negative camber wheel tilt inside edge'], ['Tyre pressure', 'setups/#pressure', 'psi inflation cold hot pressure minimum'],
     ['Toe', 'setups/#toe', 'toe in toe out alignment'], ['Aero balance and wings', 'setups/#aero-balance', 'wing downforce front rear understeer oversteer fast corners'],
     ['Springs', 'setups/#springs', 'spring rate stiffer softer suspension perch offset'], ['Dampers', 'setups/#dampers', 'shocks bump rebound compression damping'],
