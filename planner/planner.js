@@ -27,7 +27,7 @@ function freeName(base){let name=base,n=2;while(saved.some(p=>p.name===name))nam
 const jump=el=>{const t=$('.tools'),h=$('#top').offsetHeight+(getComputedStyle(t).position==='sticky'?t.offsetHeight:0);scrollTo({top:el.getBoundingClientRect().top+scrollY-h-16})};
 // `minLic`: the class of a series loaded on its own. A plan that races above your licence raises it, or its schedule would be empty.
 function load(cars,tracks,cat,name,from,minLic){
-  state.cars=new Set(cars.filter(c=>CARS[c].price>0));
+  state.cars=new Set(withPacks(cars.filter(c=>CARS[c].price>0)));
   state.tracks=new Set([...tracks].filter(t=>TRACKS[t].price>0));
   if(cat)state.cat=cat;
   const top=Math.max(minLic?LIC.indexOf(minLic):-1,...inCat().filter(s=>s.cars.some(c=>state.cars.has(c))).map(s=>LIC.indexOf(s.lic)));
@@ -107,6 +107,8 @@ function renderAll(){
     <td><button class="btn" data-load="${i}">Load<span class="visually-hidden"> ${esc(s.name)}</span></button></td></tr>`).join('')}</table></div>`;
 }
 
+// the two car packs: said where their cars are on screen
+const PACKNOTE=`<p class="small muted" style="margin-top:var(--space-lg);max-width:80ch">Two pairs of cars are one purchase each: the ${PACKS.map(p=>p.name).join(' and the ')}. The planner charges each pair once, at $11.95, iRacing's standard price for a new car. The store is behind a login, so that price is worked out, not read from it. Sources: <a href="https://www.iracing.com/iracing-101-new-street-stocks/" rel="noopener">iRacing 101: new Street Stocks</a>, <a href="https://support.iracing.com/support/solutions/articles/31000179517-2026-season-4-initial-release-notes-2026-09-09-01-" rel="noopener">2026 Season 4 release notes</a>, <a href="https://support.iracing.com/support/solutions/articles/31000140123-how-much-does-it-cost-to-use-iracing" rel="noopener">iRacing support: how much does it cost</a>.</p>`;
 function renderCars(){
   const groups={};
   Object.values(CARS).forEach(c=>{
@@ -114,7 +116,8 @@ function renderCars(){
     if(n)(groups[c.group]||=[]).push({c,n});
   });
   $('#cars').innerHTML=Object.entries(groups).map(([g,list])=>`<h2>${g}</h2><div class="grid">${list.map(({c,n})=>
-    `<button class="card" data-car="${c.id}" aria-pressed="${c.price===0||state.cars.has(c.id)}" ${c.price?'':'disabled'}>${photo(c,'',false,true)}<span>${c.name}</span><span>${tag(c.price)} <span class="dim">${n} series</span></span></button>`).join('')}</div>`).join('');
+    `<button class="card" data-car="${c.id}" aria-pressed="${c.price===0||state.cars.has(c.id)}" ${c.price?'':'disabled'}>${photo(c,'',false,true)}<span>${c.name}</span><span>${tag(c.price)} <span class="dim">${n} series${packOf(c.id)?`, one purchase with the ${packOf(c.id).ids.filter(x=>x!==c.id).map(x=>CARS[x].name).join(', ')}`:''}</span></span></button>`).join('')}</div>`).join('')
+    +(Object.values(groups).flat().some(({c})=>packOf(c.id))?PACKNOTE:'');
 }
 
 // the car you would drive: one you picked, else a free one, else the first option
@@ -216,7 +219,7 @@ document.addEventListener('click',e=>{
   else if(d.cat){state.cat=d.cat}
   else if(d.tab)state.tab=d.tab;
   else if(d.car){
-    toggle(state.cars,d.car);
+    {const on=!state.cars.has(d.car);withPacks([d.car]).forEach(c=>on?state.cars.add(c):state.cars.delete(c))} // a pack is picked or dropped whole
     // follow a newly picked car to its category, or its series would not show
     if(state.cars.has(d.car)&&!inCat().some(s=>s.cars.includes(d.car)))state.cat=(SERIES.find(s=>s.cars.includes(d.car))||{cat:state.cat}).cat;
   }
@@ -246,7 +249,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('change',e=>{
   if(!e.target.matches('[data-addcar]')||!e.target.value)return;
-  state.cars.add(e.target.value);
+  withPacks([e.target.value]).forEach(c=>state.cars.add(c));
   const y=scrollY;render();scrollTo(0,y);
 });
 // toggle does not bubble, so listen while capturing: keeps opened track lists open across re-renders
@@ -262,6 +265,7 @@ console.assert(TRACKS.length===154&&Object.keys(CARS).length===151&&RAW.length==
 console.assert(LIC==='RDCBA'&&RAW.every(s=>LIC.includes(s.lic))&&RAW.every(s=>s.cat in CATNAME),'licence or category code'); // class A and the oval, dirt and unranked codes
 console.assert(Object.values(CARS).every(c=>c.big&&c.img&&c.small)&&TRACKS.every(t=>t.kind&&t.region),'car photo or track kind missing');
 console.assert(money(cost(['amg3'],[61,66,30,73,17]).total)==='$73.70','price maths');
+console.assert(cost(['ssc','sse','c420','caca'],[]).items===2&&money(cost(['ssc','sse','c420','caca'],[]).total)==='$23.90'&&withPacks(['caca']).includes('c420'),'a car pack is one purchase');
 console.assert(JSON.stringify(clean({name:'x',cars:['amg3','nope','mx5'],tracks:[17,9999]}))==='{"name":"x","cat":"s","cars":["amg3"],"tracks":[17]}','saved plan cleanup');
 console.assert(esc('<img>')==='&#60;img&#62;','name escaping');
 console.assert(weekDate(0)==='15 Dec'&&weekDate(11)==='2 Mar','week dates');
@@ -270,7 +274,7 @@ console.assert(RING.flat().every(c=>CARS[c])&&PLANS.every(p=>p.cars.every(c=>CAR
 const last=storage.get('iracing.current',null);
 if(last){
   const p=clean(last);
-  state.cat=p.cat;state.cars=new Set(p.cars);state.tracks=new Set(p.tracks);
+  state.cat=p.cat;state.cars=new Set(withPacks(p.cars));state.tracks=new Set(p.tracks);
   $('#planName').value=p.name;opened=String(last.opened||'');
   state.lic=LIC.includes(last.lic)?last.lic:last.canB===false?'C':last.canB?'B':'R'; // canB: what an older copy of this page saved
 }
@@ -283,14 +287,14 @@ if(H.has('plan')&&PLANS[+H.get('plan')]){
   const p=PLANS[+H.get('plan')];
   load(p.cars,p.tracks,p.cat,freeName(p.name+' (my version)'),'');
 }else if(H.has('cars')||H.has('tracks')){
-  state.cars=new Set(hashIds('cars').filter(c=>CARS[c]?.price));state.tracks=new Set(hashIds('tracks').map(Number).filter(t=>TRACKS[t]?.price));
+  state.cars=new Set(withPacks(hashIds('cars').filter(c=>CARS[c]?.price)));state.tracks=new Set(hashIds('tracks').map(Number).filter(t=>TRACKS[t]?.price));
   if(CATNAME[H.get('cat')])state.cat=H.get('cat');
   if(LIC.includes(H.get('lic')))state.lic=H.get('lic');
   state.tab='sched';$('#planName').value='';say('Opened a shared plan.');render();
 }else if(CARS[H.get('car')]||(H.has('track')&&TRACKS[+H.get('track')])){
   const c=CARS[H.get('car')]?H.get('car'):null,t=H.has('track')&&TRACKS[+H.get('track')]?+H.get('track'):null;
   if(c){
-    if(CARS[c].price)state.cars.add(c);
+    if(CARS[c].price)withPacks([c]).forEach(x=>state.cars.add(x));
     const own=SERIES.find(s=>s.cars.includes(c));if(own)state.cat=own.cat;
     state.tab=CARS[c].price?'cars':'sched';
   }
