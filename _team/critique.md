@@ -1,5 +1,212 @@
 # iRacing Guide: critique
 
+## Round 2 (13 Dec 2026)
+
+Critic session, 13 December 2026. I audited the live site, https://egety.github.io/iracing_guide/, at 375, 768, 1280 and 1920 px. Live is local `HEAD` 69cd07f. `git pull` was blocked by the coordinator's uncommitted `_team/work-orders.md`, and I did not stash or reset it. `origin/main` (b4f4acf) only changes `AGENTS.md`, `TODO.md` and `_team/work-orders.md`, so the site files I audited match it.
+
+The working tree also holds a builder's uncommitted work order: `404.html`, `series/`, `planner/`, `assets/times.js`, `assets/data.js`, and new car notes in `setups/`. I did not audit those edits.
+
+What I checked:
+- Every page's console, horizontal scroll, canonical and OG tags.
+- All 59 source links on the setups page.
+- The 11 sitemap URLs.
+- Image sizes on the cars and tracks grids.
+- Sloplint on 13 files: 0 FAIL, the same 2 REFLEX (the hero words) and 1 F3 on `site.css` alone as before.
+
+New screenshots are named `_team/shots/r2-*.jpg`.
+
+**Count of new findings:** 1 blocker, 2 major, 7 minor, 1 polish (11 findings, C41 to C51).
+
+Verdict in one line: round 1 is almost all fixed, and well. The new setups page is the best page on the site. But one of its five animations teaches the opposite of the truth, its sliders don't work well with a screen reader, and the tracks grid got 6 times heavier when the real photos went in.
+
+### Round 1 status
+
+| Id | Status | Evidence |
+|---|---|---|
+| C1 | fixed | `index.html:81` is a static "$11.95"; the count-up code is gone. |
+| C2 | fixed | Bento uses grid areas (build log WO1.2). |
+| C3 | fixed | 29 F, 26 O, 6 OF from the PDF; series rows label "Fixed setup" / "Open setup" (`series/index.html:85`). GT3 Regional Tours stays UNCONFIRMED (in TODO). |
+| C4 | fixed | Below 76rem there is a "Menu" dialog with the tower rows; 64 px opaque header at 375. Exception: 404 page, see C50. |
+| C5 | fixed | "Pause motion" (`aria-pressed`) on the hero; `html.paused` stops the lane; it is hidden under reduced motion. The new setups demos don't honour it (C45). |
+| C6 | partly | Cars: 151 of 151 tiles have `srcset` with the 350 file. Tracks: the new real photos are 1024 px files with no `srcset`, about 6 times heavier (C42). |
+| C7 | fixed | canonical, og:*, twitter card, theme-color, manifest, touch icon, `sitemap.xml` (11 URLs, all 200) on every page. Small note in C51. |
+| C8 | fixed | Combobox ARIA (`site.js:136`), accent folding, 26 topics, Esc. |
+| C9 | fixed | "My licence" chips replace the canB box; visible group labels; "how it works" strip; `jump()` scrolls to the schedule (`planner.js:27`); My plans only when saved (`planner.js:93`). |
+| C10 | fixed | Week cells are `<button aria-pressed>` with full labels (`planner.js:170`); `thead` is sticky inside the box (`site.css:295`); rows are sorted; the mobile first column is 120 px. |
+| C11 | fixed | °C/°F chips, fixed °C bands, worked example by default. |
+| C12 | fixed | Ladder rungs state the rule (`index.html:171-175`); "32 free cars" everywhere; "13 of the 32" on buy is computed; "3 budgets" now matches the gear page. |
+| C13 | fixed | Gear page has 1,321 words, three budget tiers with makers' links, and photos. |
+| C14 | fixed | `cars/#amg3` opens the dialog (checked at 1920); specs and series lists are in the dialogs. |
+| C15 | partly | Tile filter and caption gradient are done. The page-head photos are still store art with brand logos at top right: "Motorsport" on setups, "CHEV" on oval, the AMG wordmark on the home hero at 1920. See `shots/r2-oval-375-pagehead-logo.jpg`. The real fix (owner photos) is in TODO. A cheap step now: `object-position: 30% 50%` plus a larger scale on `.pagehead img`, so the logo corner crops out. |
+| C16 | fixed | `openHash()` runs once; open rows are kept in a Set. |
+| C17 | partly | Tower, steps and facts are neutral now. `--lic-c` (yellow) is still the site's general accent: prices `site.css:99`, nav and contents underline `:31`/`:417`, bullets `:241`, slider `:92`, button hover `:79`. `--lic-b` (green) marks every "selected" state (`:126`, `:131`, `:257`). Fix: add `--color-price` and `--color-selected` tokens with their own hue (or ink), and keep `--lic-*` for licence chips, the ladder and the stripe. |
+| C18 | partly | Three openings differ now; the rest of the sections still open with the same heading-plus-stripe-plus-lede block. Fine to leave. |
+| C19 | fixed | Rung hover lift removed; buy free-car tiles are links. |
+| C20 | fixed | Planner buttons use `.btn`, `.btn--primary` and `.btn--del`. |
+| C21 | fixed | Bottom `.pbar` total on phones (seen at 375: "0 items $0.00"). |
+| C22 | fixed | `sync()` on keystroke; the table is not rebuilt (`planner.js:254`). |
+| C23 | fixed | `OFFER` in `data.js:749`; `[data-offer]` hidden after 22 Dec (7 nodes on buy). The update after 21 Dec is in TODO. |
+| C24 | fixed | Mobile hero shows the photo, caption and a 2 by 5 tower. |
+| C25 | fixed | Decorative `alt=""` where a caption names the item. |
+| C26 | fixed | Dialog title size, 38svh photo cap, 48 px Close button. |
+| C27 | open (TODO) | Needs owner screenshots. |
+| C28 | fixed | Start page tables split; columns dropped when every row reads n of n. |
+| C29 | fixed | Three flat `<link>`s; Teko 500 dropped. Self-hosting is in TODO. |
+| C30 | fixed | "Unofficial fan guide" under the wordmark. |
+| C31 | fixed | Calculator clamps to each input's `max` (`buy/index.html:115`). |
+| C32 | fixed | Empty state offers chips. |
+| C33 | fixed | Free-car grid at 200 px. |
+| C34 | fixed | Rungs align to the top. |
+| C35 | fixed | The tyre reader shows the worked example. |
+| C36 | fixed | No double gap before the footer. |
+| C37 | partly | Scale 1.04 hides the edge; logos remain (see C15). |
+| C38 | open (TODO) | 404 still has no picture; owner photo item. |
+| C39 | fixed | The key hint reads "⌘ K" on Mac and iOS (`site.js:11,19`). |
+| C40 | fixed | Cells say Race, Need car or the price, and the legend says so. |
+
+Summary: 32 fixed, 6 partly, 2 open (both owner items in TODO).
+
+---
+
+### Blocker
+
+### C41 · blocker · The anti-roll bar animation teaches the opposite, and is drawn mirrored
+- **Where:** `assets/demos.js:67-78` (roll `draw`), `setups/index.html:179` (aria-label), `:182-188` (SVG), `:190` (caption). Shot: `shots/r2-setups-1280-roll-softer-mirrored.jpg`.
+- **What:** There are two errors.
+  1. **The physics is wrong.** `'--lift': Math.max(0, roll - 5) * 0.9` with `roll = (1 - v) * 8 + 1` lifts the inside wheel only when the bar is soft (v = 0 gives roll 9 and lift 3.6; v = 1 gives roll 1 and lift 0). The aria-label says so too: "With a softer anti-roll bar … the inside wheel lifts". In reality a stiffer bar moves more of the load transfer to that end, so that end's inside wheel unloads and lifts. That is why a very stiff rear bar lifts the inside rear wheel. A softer bar lets the body roll more, but it keeps the inside wheel loaded. So the demo shows the body roll right and the wheel lift wrong.
+  2. **It is mirrored.** The caption says "Left-hand corner, seen from the front". Seen from the front, the car's left (the inside) is on the viewer's right, and the body should drop to the viewer's left. The SVG rotates positive (clockwise), so the viewer's right side drops and the viewer's left wheel lifts. That is correct only seen from behind.
+- **Why:** This is the page's headline feature, and its own brief says the animations must teach. A beginner who watches it learns the wrong link between bar stiffness and wheel lift. The text next to it is right, so the page contradicts itself.
+- **Fix:**
+  - In `draw`: keep `--roll` as it is, and make the lift grow with stiffness: `'--lift': Math.max(0, v - 0.6) * 9`. This is about 3.6 at fully stiff, and 0 at middle or softer.
+  - Add a sentence at the stiff end: "Very stiff: that end's inside wheel can lift."
+  - Then either change the caption to "seen from behind", or flip the drawing. To flip it, use `rotate(calc(var(--roll) * -1deg))` and move the `d-m` lift class and its `translateY` from the `x="-40"` tyre to the `x="31"` tyre.
+  - Update the aria-label to match: "…the body leans further to the outside; with a stiffer bar, that end's inside wheel can lift…".
+  - Ask the researcher for one line with a source (see "For the researcher").
+
+### Major
+
+### C42 · major · The tracks grid downloads 1024 px screenshots for 280 px tiles
+- **Where:** `assets/trackphotos.js:1-7` (the first photo is the grid tile, "the 1024x576 copy where iRacing has one"); `photo(t,'',false,true)` in `tracks/index.html`. Shot: `shots/r2-tracks-375-grid.jpg`.
+- **What:** At 375 the tiles load files such as `mugello-circuit-1-1024x576.jpg` (89 KB), `06-1-1024x576.jpg` (121 KB) and `auto-club-web-1-1024x576.jpg`. 81 of the 153 track lines use a 1024 file as the tile, and no tile has `srcset` (`srcset: 0` of 155 images). Scrolling the grid pulls about 8 to 9 MB.
+- **Why:** WO3 fixed C6 for the cars. WO4's real photos brought the weight back on the page that has the most pictures. On a phone with a data plan this is the heaviest page on the site.
+- **Fix:** WordPress made a `-350x197` copy of every upload. I checked 13 of the 81 tiles and all 13 returned 200, at 13 to 20 KB each.
+  - In `trackphotos.js`, give each tile a small URL: `p.replace('-1024x576', '-350x197')`.
+  - Emit `srcset="small 350w, big 1024w"` with the same `sizes` the cars use. That rule is already in `photo()`, so pass `small` in.
+  - Keep the 1024 file for the dialog.
+  - The `m<id>/<n>` members-assets files have no small copy. Keep those on the store tile (the `~` rule already does this for large ones).
+  - The builder should HEAD-check all 81 small URLs, as was done in WO4.
+
+### C43 · major · The demo sliders say numbers, not meaning, to assistive tech
+- **Where:** `assets/demos.js:89` (`aria-live="polite"` on the sentence), `:97` and `:120` (live switched off while playing), `:111-115` (range inputs); `assets/site.css:92`.
+- **What:**
+  - (a) There is no `aria-valuetext`, so a screen reader announces "0.35" for a slider whose only meaning is Softer to Stiffer.
+  - (b) The `<label>` wraps the name and the two end words, so the accessible name is "Anti-roll bar Softer Stiffer".
+  - (c) The sentence is `aria-live="polite"` and is rewritten on every `input` event, so dragging queues a stream of announcements. During Play, live is set to `off` and only set back to `polite` in `stop()`, after the last sentence was written. The final state is never announced.
+  - (d) At 375 the range input is 16 px tall: the thumb is the only target, under 44 px.
+  - The build log's "Not checked" lists the screen-reader test. This finding is about the attributes, which are clearly wrong without one.
+- **Why:** The demos are the page's teaching tool. With a keyboard and a screen reader, each one reads as a bare number between 0 and 1.
+- **Fix:**
+  - Set `inp.setAttribute('aria-valuetext', ['Softest', 'Softer', 'Middle', 'Stiffer', 'Stiffest'][Math.round(v * 4)])`. Use per-control words from `controls`: lo and hi, with "middle".
+  - Put the end words in `aria-hidden` spans, outside the label's name, or give the input `aria-label={name}`.
+  - Announce only on `change` (pointer up or key), not on `input`: keep live `off` and copy the sentence into a separate `polite` node on `change` and at the end of Play.
+  - Give `.demo__row input[type=range]` `min-height: 44px` (the track can stay thin).
+
+### Minor
+
+### C44 · minor · Reduced motion takes the sliders away
+- **Where:** `assets/demos.js:100-108`.
+- **What:** Under `prefers-reduced-motion` each demo swaps its slider for two still buttons ("Softer" and "Stiffer") and starts on the end state.
+- **Why:** A slider the user drags is not motion the user didn't ask for. Reduced motion should stop autoplay, Play and the `.d-m` transitions, which `site.css` already removes. It should not take away the in-between states, which are the lesson ("a middle bar: between the two").
+- **Fix:** Keep the sliders under reduced motion. Drop only the Play button and the IntersectionObserver autoplay. The two stills can stay as extra quick buttons.
+
+### C45 · minor · Demos autoplay for 5.1 s and ignore the site's own Pause
+- **Where:** `assets/demos.js:121` (`1700 * (keyframes - 1)` = 5.1 s for the 4-keyframe demos), `:134` (autoplay at 60 % visible).
+- **What:** Each demo plays once by itself when it scrolls in, and it runs for more than 5 s. Up to five can start as you scroll. Pressing "Pause motion" on the home page sets `html.paused` (`index.html:153`), but the demos never check it. There is no Stop: Play stays "Play" while it runs.
+- **Why:** WCAG 2.2.2 covers motion that starts by itself and lasts more than 5 s, and so does Hallmark gate 18. The site has a pause control, so it should mean "pause everything".
+- **Fix:**
+  - Use `1600 * (n - 1)` (4.8 s), or autoplay only the first keyframe pair.
+  - Skip `run()` when `document.documentElement.classList.contains('paused')`.
+  - Make the button read "Stop" with `aria-pressed="true"` while playing.
+  - Keeping the pause state in `localStorage` would carry it from the home page to the setups page. Optional.
+
+### C46 · minor · Demo labels render at about 10 px
+- **Where:** `assets/site.css:450` (`.d-label { font: 500 5px … }` in a 160-wide viewBox). Shot: `shots/r2-setups-375-camber.jpg`.
+- **What:** At 375 the SVG is 295 px wide, so 5 viewBox units are about 9 to 10 CSS px, in the muted grey. The labels carry meaning ("Yellow: the bar", "Rear", "Front", "Car").
+- **Why:** This is under Hallmark gate 75 (functional text at 11 px or more) and hard to read on a phone.
+- **Fix:** Use `font-size: 6.5px` (about 12 px at 375 and 18 px at 1280) and `fill: var(--color-ink-2)`. Or move the key ("Yellow: the gap to the track") out of the SVG into the `figcaption` as HTML text.
+
+### C47 · minor · Ride-height gap markers sit beside the car, not under it
+- **Where:** `setups/index.html:209-210` (bars at x = 9 and x = 148). The car body spans x = 24 to 136 (`translate(80 80)`, path −56 to 56). Shot: `shots/r2-setups-1280-ride.jpg`.
+- **What:** The yellow "gap to the track" bars stand outside both ends of the car, so they don't read as the floor-to-track gap. When the car pitches, the bars change length, but the car's floor visibly doesn't touch them.
+- **Why:** The demo is meant to show rake as two gaps under the floor.
+- **Fix:** Move the bars under the floor, between the floor line and the ground, in the overhangs: about x = 30 for the rear and x = 130 for the front (the wheels sit at 44 and 116). Or draw the gap as a bracket from the floor's own y to the ground line. Anchor the scale at the ground: `transform-origin: bottom` (`transform-box: fill-box`).
+
+### C48 · minor · The contents bar hides half its links below 60rem
+- **Where:** `assets/site.css:414` (`overflow-x: auto; scrollbar-width: none`) and `:419` (static and label hidden under 60rem). Shot: `shots/r2-setups-768-toc-clipped.jpg`.
+- **What:** At 375 the list is 880 px wide in a 343 px box. At 768 it cuts off mid-word ("By discipli"). Nothing shows that it scrolls: no scrollbar, no fade, no arrow. "Read your tyres", "By discipline" and "Sources" are invisible on phones. Below 60rem the bar is also not sticky, so it only helps at the top of a 31,576 px page.
+- **Why:** On mobile, the contents bar is the main way to move around the longest page on the site.
+- **Fix:** Under 60rem, let `.toc ol` wrap to two rows (`flex-wrap: wrap`, smaller padding). Or keep one row and add `mask-image: linear-gradient(90deg, #000 85%, transparent)` with `scroll-snap-type: x proximity`. Also add a "Contents" link back to the bar at the end of each `.setgroup`.
+
+### C49 · minor · The setups page is 31,576 px tall on a phone
+- **Where:** `setups/index.html` (14 `.setting` blocks, each fully open). Sloplint counts 5,565 visible words.
+- **What:** At 375 every setting shows its head, demo, Turn up, Turn down, Careful and Sources in full. The fixer and the tyre reader come after about 20 screens.
+- **Why:** The two most useful tools for a beginner ("Car fighting you?" and "Read your tyres") sit at the bottom of a very long scroll. C48 makes it worse.
+- **Fix:** Pick one:
+  - Move `#diagnose` and `#tyres` above `#settings`. They answer "what do I change", and the settings explain why.
+  - Or, under 60rem, wrap each setting's "Turn up / Turn down / Careful / Sources" in `<details>` with the demo left open.
+
+### C50 · minor · The 404 page shows the no-JS header
+- **Where:** `404.html` `<head>`. Every other page has `<script>document.documentElement.classList.add('js')</script>` (for example `index.html:25`). Shot: `shots/r2-404-375-nojs-header.jpg`.
+- **What:** On `/iracing_guide/does-not-exist/` at 375, the header is 112 px with the old scrolling nav, the Menu button is hidden, and the search button shows "Ctrl K". `site.js` runs, but the `.js` rules (`site.css:38-39`) never apply.
+- **Why:** This page catches every broken link from outside, so it is many people's first view of the site.
+- **Fix:** Add the same one-line script to `404.html`, after the `<base>` script. The builder is editing `404.html` right now (WO: "404 page works everywhere"), so it fits in that change.
+
+### Polish
+
+### C51 · polish · `robots.txt` under `/iracing_guide/` is never read
+- **Where:** `robots.txt`.
+- **What:** Crawlers only read `https://egety.github.io/robots.txt` (the domain root), which this repo doesn't control. The `Sitemap:` line in the project file is never seen.
+- **Fix:** Keep the file, which does no harm. Submit `https://egety.github.io/iracing_guide/sitemap.xml` in Google Search Console and Bing Webmaster Tools (owner task, needs a sign-in). Add one line to `README.md` so nobody relies on `robots.txt`.
+
+---
+
+### Checked and fine
+
+- **Console:** no errors from the site on any of the 12 pages (home, start, buy, planner, setups, cars, tracks, series, oval, dirt, gear, 404). The CORS errors in my log came from my own link checks.
+- **Horizontal scroll:** none at 375, 768 or 1920 on every page I opened (`scrollWidth` equals the viewport minus the scrollbar).
+- **Sources:** all 59 links on the setups page work. 40 of 59 are iRacing PDFs, articles and support pages, all 200. The 16 YouTube videos all exist (oEmbed titles match their labels). Coach Dave and Driver61 answer 403 to scripts: see "For the researcher".
+- **Sitemap:** 11 URLs, all 200. Canonical, OG and twitter tags are on every page; og.jpg is 1200×630.
+- **Fixer** (`#diagnose`): 4 discipline chips and 10 symptoms with `aria-pressed`; ordered fixes with a "one at a time" line; the MX-5 caveat; works at 375.
+- **Tyre reader:** labelled number inputs; °C/°F toggle; the not-live note is sourced to the black box support article; the unit assumption is stated openly on the page.
+- **Demo maths:** camber (rotation direction, hot inside edge), pressure (tall middle, hot centre) and aero balance (arrows and from-above slip) are drawn the right way round.
+- **Play and Reset:** real `<button>`s, 48.8 px tall; Reset stops and restores.
+- **Contents bar at 1280:** sticky under the header; `aria-current="location"` follows the scroll.
+- **Header at 1280:** all 10 links fit. The Menu dialog works at 375 and 768.
+- **Cars:** 151 of 151 tiles have `srcset`; `#amg3` deep link opens the dialog at 1920.
+- **Planner at 375:** licence chips, the "how it works" strip and the pinned total bar.
+- **Buy:** offer nodes are all marked `data-offer`.
+- **Sloplint:** 0 FAIL on 13 files.
+
+### For the researcher
+
+1. **Anti-roll bar and wheel lift (C41).** Find one primary source for "a stiffer bar at one end raises that end's share of lateral load transfer, so its inside wheel unloads or lifts; a softer bar rolls more but keeps it loaded". Check the Skip Barber tuning guide 2011 (already linked on the roll block), iRacing's 2010 Car Setup Guide, or a Commodore's Garage article. Quote the page.
+2. **Unit of the 2010 guide's camber rule.** The tyre reader reads "about 10 degrees, give or take 5" as °C, and the page says this is a guess. The display unit in iRacing follows each member's setting, so the guide could mean either. If the guide meant °F, the band is about 3 to 8 °C, not 5 to 15 °C, and the reader's verdicts shift. Check whether the PDF shows a unit anywhere near the tyre temperature section, or whether a later iRacing source (a Commodore's Garage tire article or a car manual) gives a °C target spread.
+3. **Coach Dave Academy (7 links) and Driver61 (1 link)** return 403 to scripts, so I couldn't verify them. Open them in a browser, check they still say what the setups page cites, and note the access date.
+4. **Small track images (C42).** Confirm the `-350x197` copy exists for all 81 tracks whose tile is a 1024 file. I sampled 13 and all were 200.
+5. **Pagehead art (C15).** Find out whether iRacing's car pages have gallery screenshots, the way the tracks have (`*-screenshot-*-1024x576.jpg`), so the page heads can use an in-sim shot with no brand logo.
+
+### The 5 changes that would most raise the wow factor now
+
+1. **Make the fixer drive the demos.** In "Car fighting you?", each fix ("Softer front bar") gets a "Show me" link. It scrolls to that setting, sets the slider to that end, and plays the change once. The diagnosis and the animation become one lesson, which no other iRacing guide has. `setups.js` already knows each fix's setting, and `demos.js` already has `v` and `sync()`; it needs one exported `set(demo, value)`.
+2. **Show load, not just lean.** Fix C41, then add a small four-tyre load strip (four bars, top view) under the roll, aero and ride demos, so the user sees which tyre is working. It is the most important idea in setup, it is hard to picture, and the planned 3D car (WO8) can reuse the same numbers.
+3. **Put the two tools first on mobile.** Lead the setups page with "Car fighting you?" and "Read your tyres" (C49), with the 14 settings as a reference below. A wrapping contents bar (C48) makes the page feel like an app, not an article.
+4. **Real photos, fast.** Ship C42 so the tracks grid is light, then reuse the same rule for the page heads (C15). That gives in-sim shots everywhere and no brand logos at the top right of every page.
+5. **One motion switch for the whole site.** "Pause motion" pauses the hero, the lane and the demos, and is remembered between pages (C45). It is a small thing that makes the site feel made with care, and it closes the last WCAG 2.2.2 gap.
+
+---
+
+## Round 1 (10 Dec 2026)
+
 Critic session, 10 December 2026. Reviewed the live site (https://egety.github.io/iracing_guide/, identical to local `main` at 81a756c) in a browser at 375, 768, 1280 and 1920 px. Every control was clicked or driven by script. I also read every source file and ran Hallmark `sloplint` (0 FAIL, 0 WARN, 2 dismissed; the render tier could not run because puppeteer-core is not installed) and the Hallmark audit gates, judged from my own screenshots. ui-ux-pro-max guidelines were checked for carousel control, sticky headers, chip semantics and search.
 
 Screenshots are in `_team/shots/` and are named in each finding.
