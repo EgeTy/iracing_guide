@@ -122,7 +122,7 @@ Goal: each setting shown on a GT3-style car in 3D: more tyre pressure visibly in
 | **WO8c** Wire the settings to the viewer: each setting block's existing slider also drives `car3d.set`, the camera moves to the right view (`top` for toe, `front` for camber and pressure, `side` for ride height and wing); decide with the critic whether the viewer is sticky beside the settings on desktop | Ege | `assets/demos.js`, the setting blocks in `setups/index.html`, `site.css` | WO8a merged, WO8b |
 | **WO8d** Exploded view and parts list: an Explode control, a BOM list next to the car (hover or focus highlights the part, each row links to its setting block) | Yunus | `assets/car3d.js` (explode vectors), `assets/bom.js`, the BOM block in `setups/index.html`, `site.css` | WO8a merged, WO8b |
 | **WO8e** Review: 375 px on a phone, speed, reduced motion, no-JS, keyboard and focus; critic writes findings to `_team/critique.md` | Ege | `_team/critique.md` | WO8c and WO8d merged |
-| **WO8f** (optional, decide together) A Blender `.glb` body to replace the primitive body, same part ids | open | `assets/car3d.glb`, `assets/car3d.js` | WO8e |
+| **WO8f** (re-scoped 2026-12-13 at the user's request, now) A realistic, detailed GT3-style car in place of the box car: lofted smooth body, real tyres, rims, brakes, aero parts, PBR materials, environment light and soft shadows, all in three.js (no Blender file). Same API and part ids | Yunus | `assets/car3d.js`, `assets/vendor/three/` (rebuilt with any new three.js parts), the viewer caption in `setups/index.html` | nothing; uses WO8b proportions when ready |
 
 ## WO9: TODO items the team can do without owner input (started 2026-12-13; was called WO8 until it clashed with the 3D-car plan)
 
