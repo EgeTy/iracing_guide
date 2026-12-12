@@ -303,7 +303,18 @@ The critic passed on the researcher's "C41 source" (`_team/content-gaps.md`): th
 
 ### Handoff (keep this block current; read it first if you pick WO8f up)
 - **Branch:** `wo/8f-realistic-car`, from main at c858228 (WO8b research included). Brief: `_team/work-orders.md`, WO8 table row WO8f (and section "WO8f brief" once it is on main).
-- **Done:** nothing built yet. Not committed: this session's permission check refused WIP commits and pushes.
-- **Next:** rewrite `assets/car3d.js` into a realistic GT3-style car with the WO8b proportions (`_team/content-gaps.md`, "WO8b", item 1): lofted body with arches and cabin, lathe tyres, centre-lock rims, discs and calipers, wishbones, splitter, canards, diffuser, swan-neck wing, mirrors; `MeshPhysicalMaterial`, `RoomEnvironment` through `PMREMGenerator`, ACES, a soft contact shadow; rebuild `assets/vendor/three/three.min.js` with the new names. Keep the `window.car3d` API and part ids.
-- **Known problems:** none yet.
-- **How to see the car:** from the worktree, `python -m http.server 8767 --bind 127.0.0.1`, open `http://127.0.0.1:8767/setups/#settings`.
+- **Done (WIP):** `assets/car3d.js` rewritten with the WO8b proportions (`GT3` object at the top).
+  - Body: one lofted shell from cross-sections. `section(z)` builds 10 control points with fillets, `K` holds the lines along the car, and `pick()` chooses a material per strip: paint, glass, trim, intakes, lights.
+  - Arches: crease stations, so the arch walls don't smear the shading.
+  - Ends: a rounded nose and tail.
+  - Aero and details: side intakes, door shut lines, vents, carbon skirts, splitter, canards, diffuser fins, swan-neck wing with endplates and a gurney, mirrors, fender louvres.
+  - Wheels: lathe tyres, ten-spoke dished centre-lock rims, vented discs, calipers, uprights.
+  - Light: `RoomEnvironment` through `PMREMGenerator`, ACES, a key light and a rim light, and a computed soft shadow (`DataTexture`, no colour literals).
+  - `three.min.js` rebuilt with the new names: 152.8 KB gzip, up from 149.
+  - API and part ids unchanged.
+- **Next:** refine the shape until it reads as a modern GT3: the nose and front corners, the front fenders, the rear quarter and tail. Then check every slider, view, explode and highlight through the API. Then 375 and 1280 px, sloplint, the planner, and the docs.
+- **Known problems:**
+  - The shape is still too boxy at the nose and tail.
+  - The canards are thin.
+  - The screenshot harness `_team/shots/car.html` is git-ignored: copy it from this entry if you need it. It mounts the car full-window, forces reduced motion, and reads `?view=...&pressure=...&explode=...&hl=...`.
+- **How to see the car:** from the worktree, run `python -m http.server 8767 --bind 127.0.0.1`, then open `http://127.0.0.1:8767/setups/#settings`.
