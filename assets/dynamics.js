@@ -226,6 +226,30 @@
     return { wn, hz: wn / (2 * Math.PI), zeta: wn ? -re / wn : 1, wd: Math.abs(im) };
   }
 
+  // ---------- linear systems ----------
+  // M q'' + C q' + K q = f  as  x' = A x + B f  with x = [q; q'], so A = [[0, I], [-M^-1 K, -M^-1 C]] and B = [0; M^-1].
+  function mck(M, C, K) {
+    const n = M.length, Mi = inv(M), MiK = mul(Mi, K), MiC = mul(Mi, C), A = zeros(2 * n), B = zeros(2 * n, n);
+    for (let i = 0; i < n; i++) {
+      A[i][n + i] = 1;
+      for (let j = 0; j < n; j++) { A[n + i][j] = -MiK[i][j]; A[n + i][n + j] = -MiC[i][j]; B[n + i][j] = Mi[i][j]; }
+    }
+    return { A, B };
+  }
+  // Frequency response of y = c.x + d u for x' = A x + b u at w rad/s: H(jw) = c (jw I - A)^-1 b + d.
+  // The complex solve runs as a real system of twice the size: [[-A, -wI], [wI, -A]] [xr; xi] = [b; 0].
+  function freq(A, b, c, d, w) {
+    const n = A.length, R = zeros(2 * n);
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j < n; j++) { R[i][j] = -A[i][j]; R[n + i][n + j] = -A[i][j]; }
+      R[i][n + i] = -w; R[n + i][i] = w;
+    }
+    const x = solve(R, b.concat(new Array(n).fill(0)));
+    let re = d || 0, im = 0;
+    for (let i = 0; i < n; i++) { re += c[i] * x[i]; im += c[i] * x[n + i]; }
+    return { re, im, mag: Math.hypot(re, im), phase: Math.atan2(im, re) };
+  }
+
   // ---------- seeded random source (mulberry32): the robustness tests must be repeatable ----------
   function rng(seed) {
     let a = seed >>> 0;
@@ -279,7 +303,7 @@
     version: '12b.1-scaffold',
     rk4,
     mat: { zeros, identity, copy, transpose, mul, matvec, lu, luSolve, solve, inv, det },
-    eig, pole, rng,
+    eig, pole, mck, freq, rng,
     STATUS, table, setting,
   };
 });

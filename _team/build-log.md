@@ -385,7 +385,7 @@ The critic passed on the researcher's "C41 source" (`_team/content-gaps.md`): th
 ## WO12: the dynamics lab, 12b physics core (2026-12-13)
 
 ### Handoff
-- **Done:** step 1, the scaffold that needs no research. `assets/dynamics.js` has the RK4 integrator, matrix helpers, eigenvalues and poles, a seeded random source, and the parameter-table and setting structures. `tests/dynamics.test.js` has 13 checks, all passing.
+- **Done:** step 1, the scaffold that needs no research. `assets/dynamics.js` has the RK4 integrator, matrix helpers, eigenvalues and poles, a seeded random source, and the parameter-table and setting structures. Step 1b added two pure-math tools for linear systems: `mck` (M, C, K to state space) and `freq` (frequency response). `tests/dynamics.test.js` has 16 checks, all passing.
 - **Next:** step 2, the quarter car. It needs research section 1 in `_team/dynamics-research.md`. That file did not exist yet when step 1 finished (checked by path in the main folder), so I am waiting.
 - **Known problems:** none in the scaffold. No physics model exists yet, so `step(dt)` and `run(scenario)` are not there.
 - **How to run:** `node tests/dynamics.test.js` from the repository root. In a browser, `<script src="assets/dynamics.js">` gives `dyn`.
@@ -400,6 +400,11 @@ The critic passed on the researcher's "C41 source" (`_team/content-gaps.md`): th
 - **`dyn.table(name, entries)`:** entries are `{ v, unit, status, source?, how?, ref? }`. It refuses a number that isn't finite, has no unit, or has a status other than STANDARD, SOURCED, REPRESENTATIVE or SKETCH. A SOURCED number needs a `source` and a REPRESENTATIVE one needs `how`. It returns a frozen table with `value(k)` and `values()`.
 - **`dyn.setting(spec)`:** a control from 0 to 1, `{ id, label, status, apply(params, v) }`, with the same status rules. `apply` gets a copy, so the caller's parameters never change, and `v` is clamped to 0..1.
 - There are no parameter values and no settings yet: they come from research sections 4 and 5.
+
+**Step 1b, linear-system tools.** These are pure mathematics, with no physics numbers.
+- **`dyn.mck(M, C, K)`:** returns `{ A, B }` for x' = A x + B f, with x = [q; q'].
+- **`dyn.freq(A, b, c, d, w)`:** H(jw) = c (jwI - A)^-1 b + d, as `{ re, im, mag, phase }`. The complex solve runs as a real system of twice the size.
+- Steps 2 and 3 use them for the quarter-car and full-car poles. Step 6 uses them for Bode plots, once research section 7 says which transfer functions to plot.
 
 **What each test proves.** These are scaffold checks, so they use exact mathematical identities, not physics reference values. Physics reference numbers will come only from `_team/dynamics-reference.py`.
 1. **API:** the module loads and exposes the API.
@@ -417,10 +422,14 @@ The critic passed on the researcher's "C41 source" (`_team/content-gaps.md`): th
    - `pole()` gives back the ωn and ζ a pole was built from.
 5. **rng:** repeatable from its seed, inside [0, 1), and different seeds differ.
 6. **Tables and settings:** both validators refuse every missing field and every unknown status. Settings clamp v and don't change the parameters they are given.
+7. **mck and freq (step 1b):**
+   - A one-mass oscillator's poles give ωn = sqrt(k/m) and ζ = c/(2 sqrt(km)), on three scales up to car-like values.
+   - An undamped two-mass chain has purely imaginary poles at sqrt(k/m) and sqrt(3k/m).
+   - The force-to-displacement response equals 1/(k - mω² + jcω) in real part, imaginary part and magnitude at five frequencies, with -90° at resonance.
 
 **Checked**
 - `node --check assets/dynamics.js`.
-- `node tests/dynamics.test.js`: 13 passed, 0 failed, exit 0.
+- `node tests/dynamics.test.js`: 16 passed, 0 failed, exit 0.
 - Browser pane: loaded as a plain `<script>` on the home page from the worktree server, `typeof dyn` is `object`, `dyn.eig([[0,1],[-100,-2]])` gives -1 ± 9.9499i, and the console is clear.
 
 **Not covered yet:** every model. The 0.1 ms step budget can only be measured once a full-car step exists.

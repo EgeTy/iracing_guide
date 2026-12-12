@@ -17,7 +17,7 @@ const sortC = ev => ev.slice().sort((p, q) => p.re - q.re || p.im - q.im);
 
 // ---------- step 1: scaffold ----------
 check('loads as a module with the scaffold API', () => {
-  for (const k of ['rk4', 'eig', 'pole', 'rng', 'table', 'setting']) assert.equal(typeof dyn[k], 'function', k);
+  for (const k of ['rk4', 'eig', 'pole', 'mck', 'freq', 'rng', 'table', 'setting']) assert.equal(typeof dyn[k], 'function', k);
   for (const k of ['zeros', 'identity', 'mul', 'matvec', 'solve', 'inv', 'det']) assert.equal(typeof dyn.mat[k], 'function', `mat.${k}`);
   assert.deepEqual([...dyn.STATUS], ['STANDARD', 'SOURCED', 'REPRESENTATIVE', 'SKETCH']);
 });
@@ -117,6 +117,28 @@ check('pole() reads natural frequency and damping ratio from s = -zeta wn +/- i 
     const p = dyn.pole(ev[0]);
     near(p.wn, wn, 1e-9 * wn, 'wn'); near(p.zeta, zeta, 1e-9, 'zeta'); near(p.hz, wn / (2 * Math.PI), 1e-9 * wn, 'Hz');
   }
+});
+check('mck: a one-mass oscillator has poles with wn = sqrt(k/m) and zeta = c / (2 sqrt(k m))', () => {
+  for (const [m, c, k] of [[1, 0.4, 4], [300, 3000, 9e4], [40, 900, 3e5]]) {
+    const { A, B } = dyn.mck([[m]], [[c]], [[k]]);
+    assert.deepEqual(B, [[0], [1 / m]]);
+    const p = dyn.pole(dyn.eig(A)[0]);
+    near(p.wn, Math.sqrt(k / m), 1e-9 * Math.sqrt(k / m), 'wn'); near(p.zeta, c / (2 * Math.sqrt(k * m)), 1e-9, 'zeta');
+  }
+});
+check('mck: an undamped two-mass chain has purely imaginary poles at sqrt(k/m) and sqrt(3k/m)', () => {
+  const m = 2, k = 50, { A } = dyn.mck([[m, 0], [0, m]], [[0, 0], [0, 0]], [[2 * k, -k], [-k, 2 * k]]);
+  const w = dyn.eig(A).filter(e => e.im > 0).map(e => { near(e.re, 0, 1e-10, 're'); return e.im; }).sort((a, b) => a - b);
+  near(w[0], Math.sqrt(k / m), 1e-10); near(w[1], Math.sqrt(3 * k / m), 1e-10);
+});
+check('freq: force to displacement of one mass is 1 / (k - m w^2 + j c w)', () => {
+  const m = 2, c = 3, k = 800, { A } = dyn.mck([[m]], [[c]], [[k]]);
+  for (const w of [0, 1, Math.sqrt(k / m), 50, 400]) {
+    const h = dyn.freq(A, [0, 1 / m], [1, 0], 0, w), den = (k - m * w * w) ** 2 + (c * w) ** 2;
+    near(h.re, (k - m * w * w) / den, 1e-12, `re at ${w}`); near(h.im, -c * w / den, 1e-12, `im at ${w}`);
+    near(h.mag, 1 / Math.sqrt(den), 1e-12, `mag at ${w}`);
+  }
+  near(dyn.freq(A, [0, 1 / m], [1, 0], 0, Math.sqrt(k / m)).phase, -Math.PI / 2, 1e-12, 'phase -90 deg at resonance');
 });
 check('rng is repeatable from its seed and stays in [0, 1)', () => {
   const a = dyn.rng(42), b = dyn.rng(42), xs = Array.from({ length: 1000 }, () => a());
