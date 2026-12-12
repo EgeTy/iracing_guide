@@ -298,3 +298,42 @@ The critic passed on the researcher's "C41 source" (`_team/content-gaps.md`): th
 - **Checked at 1280:** the lift is 0 at 0.7 and 2.4 at 1. By eye, the inside tyre is barely off the ground. The eight source links are listed and the console is quiet.
 - **Checked at 375 (iframe):** no horizontal scroll. sloplint on `setups/index.html`: 0 FAIL. `node --check demos.js`.
 - **Not checked:** I did not open the two PDFs myself (the quotes are the researcher's), and the 3D car (`assets/car3d.js`, not mine) may show the bar differently.
+
+## WO11: car packs, offer wording, Steam note, legacy prices (2026-12-13)
+
+**Branch:** `wo/11-packs-offer`, from `origin/main` at 61359be, built in its own worktree `../iracing_guide-wo11`. The shared `iracing_guide` checkout stays on `main`. The commit is on the branch; nothing is pushed. I did not touch `setups/`, `assets/demos.js`, `assets/car3d.js` or `assets/vendor/`.
+
+**Changed files:** `assets/data.js`, `planner/planner.js`, `buy/index.html`, `start/index.html`, `README.md`, `TODO.md`, this log.
+
+**Items**
+1. **Car packs.** `PACKS` in `data.js` holds only the two packs iRacing confirms in words: `ssc` + `sse` and `c420` + `caca`, each one purchase at $11.95.
+   - The `// source:` comment names the two iRacing texts. It also says the price is the standard new-car price from iRacing's support page, derived and not read from the store, so UNCONFIRMED. The UNCONFIRMED packs are listed there as not added.
+   - `cost()` counts a pack once, as one item at the pack price, so it also counts once toward the volume discount.
+   - In the planner, picking or dropping either car of a pack picks or drops both. That runs through `withPacks()` everywhere the planner fills its car set: a card, the add-a-car list, ready and saved plans, shared links, `#car=` links and the restored plan. A series that takes only the other car of the pair shows as race-ready.
+   - The car cards say "one purchase with the …". Under the cars list, when a pack car is shown, a note says the pair is charged once at $11.95, that the price is worked out and not read from the store, and links the sources.
+   - **Asserts:** the schedule checksum (114841) and the size assert don't change, because no series, car or track was added. A new assert checks that the four pack cars cost $23.90 as 2 items, and that `withPacks(['caca'])` includes `c420`.
+2. **Offer wording.** `buy/` (the lead, the table head and the note) and `start/` now say: 40% off for new iRacing accounts, through 21 December 2026, not valid on Steam or Epic accounts or for renewals. The `buy/` note also says each code works once per new account. Both link iRacing's holiday sale terms (`start/` had no link before). The `data-offer` hiding is unchanged, and the date typed into the text stays a TODO item.
+3. **Steam note.** A new line in the buy page's discount notes: on a Steam account, cars and tracks are typically about $1 more, because Steam builds the tax into its price. It links iRacing's "what comes with membership". There is nothing on Epic prices or on Steam and Epic discounts (UNCONFIRMED).
+4. **Legacy prices: no change.**
+   - `cot` stays at $11.95. The report's $2.95 comes from a 2020 iRacing statement quoted only by Race Sim Central, not an official page; the official pages say only that "several discounted cars" cost $2.95.
+   - `tr08` and `dw12` stay free, which agrees with the report: a rookie or unranked series uses them, and iRacing's own folder list shows them.
+   - I added no new legacy cars, because that is not in this order.
+5. **Docs.** README: `PACKS` and `cost()`. TODO: car packs ticked, with an open item for the UNCONFIRMED packs. The legacy and Steam/Epic items are updated with what WO11 did and what is still open. The WO11 line stays "in progress" until the pull request is merged.
+
+**Checked**
+- **A real plan with both packs:** Caterham Academy (Sports Car) and Street Stock Casino (Oval) from the cards, plus Brands Hatch and Paul Ricard ($14.95 each), licence D.
+  - Picking the Academy pressed the 420R too, and picking the Casino pressed the Eagle.
+  - With packs the planner shows "4 items, $53.80 − 10% $48.42".
+  - Without packs (the old formula on the same picks) it was $66.05: 6 items, 15% off.
+  - Cars alone: $23.90 (2 items) against $43.02 (4 items, 10% off) before.
+  - Unpicking the 420R dropped the Academy too.
+- Console quiet on the planner, with no assert failures.
+- No horizontal scroll on planner, buy, start, series and home at 375 and 1280.
+- The new buy and start texts read as above.
+- sloplint on `buy/` and `start/`: 0 FAIL.
+- `node --check` on `data.js` and `planner.js`.
+
+**Not checked, and risks**
+- The real store price of a pack, behind a login.
+- Whether a person who owns only one car of a pair from before the pack gets the other. The planner assumes they own both.
+- The cars and series pages still show each pack car at $11.95 on its own card. That is correct for one purchase, but they don't mention the pairing.
