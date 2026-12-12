@@ -1,8 +1,282 @@
-# Content gaps — iRacing Guide (researcher report, 10 Dec 2026; PDF check, track photos and discount wording added 11 Dec 2026; setups research added 12 Dec 2026)
+# Content gaps — iRacing Guide (researcher report, 10 Dec 2026; PDF check, track photos and discount wording added 11 Dec 2026; setups research added 12 Dec 2026; open facts added 13 Dec 2026; WO8b research added 13 Dec 2026)
 
 Scope: the season is 2027 Season 1 (15 Dec 2026 to 8 Mar 2027). Compared against the site's `assets/data.js` and the pages start, buy, gear, setups, series, cars and tracks.
 **Totals:** 105 missing cars, 62 missing tracks (+1 legacy = 63 entries), 72 missing series, 12 wrong-data items (one of them covers 26 series' setup flags), plus the 9 differences found by the PDF (PDF check) and items 13–16 from the second round.
 Priority: **P1** = fix or add first, **P2** = next, **P3** = nice to have. **UNCONFIRMED** = I could not verify it from an official source.
+
+## WO8b: research for the 3D car (13 Dec 2026)
+Research for WO8 (a 3D car on the setups page). Plan read from `origin/main` (commit `b3d5332`: `git show origin/main:_team/work-orders.md`, section "WO8"). Every row has its source; UNCONFIRMED means I could not read the number in an official text. I downloaded the iRacing GT3 manuals on 13 Dec 2026 and read their text myself. I edited no site file. Order: the C41 note, 1 proportions, 2 slider ranges, 3 one sentence per BOM part, 4 how generic a GT3 shape is, 5 what is not done. The iRacing manuals give no numeric range for tyre pressure, camber or toe, so those ranges come from real-world GT3 documents and are marked as such.
+
+### C41 source: can a very stiff bar lift the inside wheel?
+**Yes, in iRacing's own words, for the end that is stiffer than the other end. Two official sources, plus one that says the opposite half.**
+- **iRacing manual, Dallara IR18** (page 21, "Rear ARB"): "Removing the ARB will dramatically reduce roll stiffness but can provide a large increase in rear end mechanical grip and increase understeer. If the rear ARB is removed and the rear springs are too soft there is a chance of lifting the inside front tire on turn-in, which can result in a wheel lockup under braking." That is the stiffer end (the front, once the rear has no bar) lifting its inside wheel. ([Dallara IR18 manual](https://s100.iracing.com/wp-content/uploads/2026/01/Dallara-IR18-V3.pdf))
+- **iRacing 2010 Car Setup Guide**, "e) Roll Bars" (page 6): "A stiffer anti-roll bar at one end of the car will increase the load on the outside tire at that end. If both bars are made stiffer, the load transferred will remain the same, but overall chassis roll will be reduced". That is the bigger share of the load transfer. ([iRacing Car Setup Guide, 10 Sep 2010](https://ir-core-sites.iracing.com/members/pdfs/iRacing_Car_Setup_Guide_20100910.pdf))
+- **Commodore's Garage #12 and #5** (iRacing.com): a rear that is "too soft (in roll stiffness) when compared to the front" means "rolling over and unloading the left-front tire" (the inside tyre at the stiffer end); "a very soft rear suspension in roll but a very stiff suspension in the front, the right-front tire can become overloaded while the left-front can become under-loaded". ([#12](https://www.iracing.com/commodores-garage-12-tire-data/), [#5](https://www.iracing.com/commodores-garage-5-roll-stiffness/)). The same #5 has the extreme: dirt late models "used to run on three tires everywhere".
+- **Careful:** none of these says "one stiff bar alone lifts a wheel on a GT or road car". They say it is relative roll stiffness between front and rear (and the springs) that decides, and the Dallara text adds "the rear springs are too soft". The Skip Barber tuning guide 2011 (page 9) says nothing about wheel lift: only that a stiffer rear bar "adds oversteer tendency" and a softer one "can be more forgiving" ([Skip Barber tuning guide 2011](https://ir-core-sites.iracing.com/members/pdfs/Skippy_Tuning_Guide_2011_S3_080311.pdf)). The BMW M4 GT3 manual's "unloading and potentially lifting of the inside rear wheel" is about caster jacking, not the bar ([BMW M4 GT3 manual](https://s100.iracing.com/wp-content/uploads/2024/07/BMW-M4-GT3-Manual_V3.pdf)).
+- **Safe wording for the page:** "A stiffer bar takes a bigger share of the load that moves to the outside tyres in a corner. If one end is much stiffer than the other, that end's inside tyre can unload, even lift (iRacing's Dallara IR18 manual warns of it). The softer end rolls more but keeps more of its grip." Cite the Dallara IR18 manual and the 2010 Car Setup Guide instead of Wikipedia.
+
+### 1. GT3 proportions (nine iRacing GT3 cars, plus real-world documents)
+| Item | Value | Source | Status |
+|---|---|---|---|
+| **Length** | 4565 to 5014 mm; mean 4729, median 4664 (my arithmetic). Per car: BMW M4 5014, Ferrari 296 4565, Mercedes-AMG 4710, Corvette Z06 GT3.R 4625, Mustang 4968, Audi R8 EVO II 4599, McLaren 720S 4664, Porsche 992 GT3 R 4619, Acura NSX 4800 | "Tech specs" page of each iRacing manual: [BMW M4 GT3](https://s100.iracing.com/wp-content/uploads/2024/07/BMW-M4-GT3-Manual_V3.pdf), [Ferrari 296 GT3](https://s100.iracing.com/wp-content/uploads/2024/06/Ferrari-296-GT3-V4.pdf), [Mercedes-AMG GT3 2020](https://s100.iracing.com/wp-content/uploads/2026/09/Mercedes-AMG-GT3-2020-Manual_V10.pdf), [Corvette Z06 GT3.R](https://s100.iracing.com/wp-content/uploads/2024/06/Chevrolet-Corvette-Z06-GT3_manual_V2.pdf), [Mustang GT3](https://s100.iracing.com/wp-content/uploads/2024/06/Mustang-GT3_Manual_V2.pdf), [Audi R8 LMS EVO II](https://s100.iracing.com/wp-content/uploads/2024/07/Audi-R8-LMS-EVO-II-GT3_Manual.pdf), [McLaren 720S GT3](https://s100.iracing.com/wp-content/uploads/2024/09/Mclaren-720S-GT3_V2.pdf), [Porsche 911 GT3 R](https://s100.iracing.com/wp-content/uploads/2024/09/Porsche-911-GT3-R-992_V2.pdf), [Acura NSX GT3 EVO](https://s100.iracing.com/wp-content/uploads/2024/12/Acura-GT3_Manual_V2.pdf) | OFFICIAL |
+| **Width** | 1997 to 2050 mm; median 2043. Per car: BMW 2022, Ferrari 2050, Mercedes 2040, Corvette 2050, Mustang 2043, Audi 1997, McLaren 2040, Porsche 2050, Acura 2045. Porsche's own sheet: 2039 mm at the front axle, 2050 mm at the rear axle | same manuals; [Porsche newsroom data sheet](https://newsroom.porsche.com/pdf/e6394154-30be-470f-819a-d4f6e94791ef) | OFFICIAL |
+| **Height** | No height in any iRacing manual. Audi's technical data page lists 4,599 / 1,997 / 1,171 mm (length / width / height) for the R8 LMS GT3 evo II: seen only as search-result text, the page itself did not load text for me | [Audi technical data](https://www.audi.com/en/audi-r8-lms-gt3-2021-14104/technical-data-audi-r8-lms-14108) | UNCONFIRMED (one car, second-hand) |
+| **Wheelbase** | 2507 to 2916 mm; mean 2694, median 2696. Per car: BMW 2916, Ferrari 2660, Mercedes 2630, Corvette 2718, Mustang 2777, Audi 2700, McLaren 2696, Porsche 2507, Acura 2642. Porsche says its rear wheels "moved a little further back, which extends the wheelbase from 2,459 to 2,507 millimetres" | same manuals; [Porsche newsroom](https://newsroom.porsche.com/pdf/e6394154-30be-470f-819a-d4f6e94791ef) | OFFICIAL |
+| **Front track** | Not printed in any iRacing manual, any FIA text or any manufacturer page I could read | (searched: Audi, Mercedes-AMG, Porsche, FIA 257A) | UNCONFIRMED |
+| **Rear track** | same | same | UNCONFIRMED |
+| **Front tyre** | iRacing prints no size and names no brand. Real GT3 slick, Michelin Pilot Sport GT: **30/68-18**, rim 12 in, tread width 306 mm, inflated diameter 678 mm | [Michelin circuit guide](https://cdn.shopify.com/s/files/1/0263/5212/3958/files/michelin-guidepro-motorsport-circuit-en.pdf) (Michelin's file on a reseller's server) | real-world OFFICIAL; what the sim models UNCONFIRMED |
+| **Rear tyre** | Michelin **31/71-18**, rim 13 in, tread 310 mm, inflated diameter 712 mm. iRacing text: "the rear tires are 25 mm (~1") wider compared to the fronts" (BMW M4 GT3, Audi R8 EVO II, Mercedes-AMG 2020 manuals); "wider" without a number in the Acura, Corvette, McLaren and Mustang manuals | Michelin guide as above; the manuals' rear camber paragraph | partly OFFICIAL |
+| **Wheel and rim** | 18-inch rims (every GT3 size in the Michelin list is "-18"). FIA limit for the complete wheel (rim, flange and tyre): at most 14 in wide and 28 in diameter | [FIA Appendix J Art. 257A, 2024, art. 904](https://www.fia.com/sites/default/files/257a_2024.pdf) | OFFICIAL |
+| **Ride height, static, rear** | "Minimum legal rear ride height is 50.0 mm while maximum legal rear ride height is 95.0 mm" (BMW M4 GT3); 50.0 to 92.5 mm (Ferrari 296). Front static range not printed | BMW and Ferrari manuals above | OFFICIAL (rear), UNCONFIRMED (front) |
+| **Ride height, dynamic (telemetry)** | Most downforce: front 35.0 to 40.0 mm, rear 55.0 to 80.0 mm (each +/-2.5 mm). Least drag: 17.5 mm front and rear on every car that prints it. Nordschleife setups use 70 mm minimum | "Aerodynamic targets" in the eight manuals that print them (BMW 35.0/80.0, Ferrari 37.5/58.5, Acura 40.0/55.0, Audi 40.0/62.0, Mercedes 40.0/67.5, Corvette 37.5/57.5, McLaren 35.0/70.0, Mustang 37.5/57.5; the Porsche manual prints none) | OFFICIAL |
+| **Minimum ground clearance** | 50 mm, measured with the tyres at 1.5 bar or more | FIA 257A, art. 1200.1 (link above) | OFFICIAL |
+| **Splitter** | A rule only: side deflectors "must not protrude beyond the perimeter of the splitter seen from above". No size | FIA 257A, art. 1200 (link above) | size UNCONFIRMED |
+| **Wing size** | No manual and no FIA text gives span, chord or height | (searched all nine manuals and 257A) | UNCONFIRMED |
+| **Wing position** | Only "rear wing" and its angle of attack are described; no mounting (stands, swan neck), height or distance behind the axle | iRacing manuals, "Wing angle" paragraph | UNCONFIRMED |
+
+### Use these numbers for the generic GT3 shape
+Metres, for `assets/car3d.js`. "sourced" = rounded from the rows above; "design" = my choice where nothing official exists (do not present design numbers as facts).
+```js
+// Generic GT3 proportions (WO8b, 13 Dec 2026). Sources: _team/content-gaps.md, section "WO8b".
+const GT3 = {
+  length: 4.70,          // sourced: nine cars 4.565 to 5.014 (mean 4.729, median 4.664)
+  width: 2.04,           // sourced: 1.997 to 2.050 (median 2.043)
+  height: 1.16,          // design: Audi R8 LMS evo II 1.171 (one car, second-hand), GT3 cars are low
+  wheelbase: 2.70,       // sourced: 2.507 to 2.916 (mean 2.694, median 2.696)
+  overhangFront: 0.95,   // design: (length - wheelbase) = 2.00 split about 47 / 53
+  overhangRear: 1.05,    // design
+  trackFront: 1.72,      // design, UNCONFIRMED: overall width minus about 0.32 m of tyre and arch
+  trackRear: 1.74,       // design, UNCONFIRMED
+  rim: 0.457,            // sourced: 18 in (Michelin GT sizes all -18)
+  tyreFront: { width: 0.300, diameter: 0.680 },  // Michelin 30/68-18 (real GT3 slick); sim size UNCONFIRMED
+  tyreRear:  { width: 0.310, diameter: 0.710 },  // Michelin 31/71-18; iRacing text says rear is 25 mm wider: 0.325 is also fair
+  rideRearStaticMin: 0.050, rideRearStaticMax: 0.095,  // sourced: BMW M4 GT3 manual (Ferrari max 0.0925)
+  rideFrontDyn: 0.035, rideRearDyn: 0.070,             // sourced: most-downforce targets (front 35 to 40, rear 55 to 80 mm)
+  groundClearanceMin: 0.050,                           // sourced: FIA 257A art. 1200.1
+  wing: { span: 1.90, chord: 0.30, height: 1.20, behindRearAxle: 0.50 } // design, UNCONFIRMED: no source for any of these
+};
+```
+**What to tell the page:** "Proportions are the middle of nine iRacing GT3 cars (length 4.57 to 5.01 m, width 2.00 to 2.05 m, wheelbase 2.51 to 2.92 m); track width, height and the wing are drawn from typical GT3 shapes, not from a manual."
+
+### 2. The real ranges behind each slider
+The iRacing manuals give **no numeric range for tyre pressure, camber or toe** (the controls are described in words), so those rows use real-world GT3 documents and say so. iRacing's garage ranges are visible only in the sim. "Exaggerated" is right for all of them: real angles are small (one degree of toe is about 5 mm across a 300 mm tyre).
+
+| Slider (`car3d` param) | Min | Typical | Max | Source and notes |
+|---|---|---|---|---|
+| **Tyre pressure** (`pressure`) | 140 kPa cold, the minimum before running (1.40 bar, 20.3 psi) | hot target 200 kPa (2.00 bar, 29 psi) | UNCONFIRMED | Pirelli's technical prescriptions for GT3 at the 2023 GT World Challenge Asia round at Buriram: "Minimum Inflation Pressure (Before Running): Class GT3: 1.40 bar", "Target pressure (hot tyre): Class GT3: 2.00 bar" ([Pirelli event bulletin GTWCAsia23_01](https://www.gt-world-challenge-asia.com/documents/notice/133/GTWCAsia23_01+TechBulletin.pdf)). The FIA ground-clearance check uses "a tyre pressure equal to or greater than 1.5 bar" ([FIA 257A](https://www.fia.com/sites/default/files/257a_2024.pdf)). The iRacing manuals print no kPa range; the dash shows kPa or psi ([BMW M4 GT3 manual](https://s100.iracing.com/wp-content/uploads/2024/07/BMW-M4-GT3-Manual_V3.pdf)). The in-sim range is UNCONFIRMED. Direction (official): higher pressure "will reduce rolling drag and heat buildup, but will decrease grip" (same manual, "Cold air pressure"). |
+| **Camber** (`camber`) | 0 (upright) | UNCONFIRMED in the sim: "significant amounts of negative camber", the rear "slightly reduced" against the front | front -4.0 degrees, rear -3.5 degrees (real GT3 maximum) | Same Pirelli bulletin: "Max front camber: Class GT3 -4.0, ... Max rear camber: Class GT3 -3.5". iRacing: "negative camber is desired on all four wheels"; rear camber "slightly reduced ... relative to the front" ([BMW M4 GT3 manual](https://s100.iracing.com/wp-content/uploads/2024/07/BMW-M4-GT3-Manual_V3.pdf)). Another car for scale: BMW M2 CSR rear "approximately -2.0 degrees" ([BMW M2 CSR manual](https://s100.iracing.com/wp-content/uploads/2024/12/BMW-M2-CSR-Manual_V2.pdf)). The Pirelli figure is a real-race limit from the tyre maker, not the sim's garage range. |
+| **Toe** (`toe`) | UNCONFIRMED | UNCONFIRMED | UNCONFIRMED | No number anywhere (manuals, support articles, FIA, Pirelli). Words only: front toe-out (a negative garage value) gives sharper turn-in and less straight-line stability; "at the rear of the car it is typical to run toe-in" ([Ferrari 296 GT3 manual](https://s100.iracing.com/wp-content/uploads/2024/06/Ferrari-296-GT3-V4.pdf), [BMW M4 GT3 manual](https://s100.iracing.com/wp-content/uploads/2024/07/BMW-M4-GT3-Manual_V3.pdf)). The BMW's front-toe paragraph contradicts itself (round 4); use the Ferrari wording. |
+| **Ride height, front** (`rideFront`) | 17.5 mm dynamic (least-drag target) | 35.0 to 40.0 mm dynamic (most-downforce target) | static range UNCONFIRMED | Dynamic targets in the eight manuals' "Aerodynamic targets" (table below). |
+| **Ride height, rear** (`rideRear`) | 50.0 mm static legal minimum (BMW, Ferrari) | 55.0 to 80.0 mm dynamic (most-downforce target) | 95.0 mm static legal maximum (BMW), 92.5 mm (Ferrari) | [BMW M4 GT3 manual](https://s100.iracing.com/wp-content/uploads/2024/07/BMW-M4-GT3-Manual_V3.pdf) and [Ferrari 296 GT3 manual](https://s100.iracing.com/wp-content/uploads/2024/06/Ferrari-296-GT3-V4.pdf), rear ride height paragraph. Dynamic least-drag target: 17.5 mm on every manual that prints it. |
+| **Rear wing angle** (`wing`) | -2 (BMW, Ferrari) to +2 (Audi) at the least-drag target | +6 to +11 at the most-downforce target | the sim's full range is UNCONFIRMED (only the two targets are printed) | Table below. Direction (official): "Higher Rear Wing Angle = More understeer, more downforce, more drag, higher cornering speed, lower straight line speed" ([BMW M4 GT3 manual](https://s100.iracing.com/wp-content/uploads/2024/07/BMW-M4-GT3-Manual_V3.pdf)). |
+| **Anti-roll bar** (the parts `arb-front`, `arb-rear`) | softest step | | stiffest step | Table below. The steps are blade or arm positions, not a stiffness in N/mm: no official stiffness number found, UNCONFIRMED. |
+| **Body roll** (`roll`) | 0 | UNCONFIRMED | UNCONFIRMED | No manual prints a roll angle. The only official unit: roll stiffness in "pounds per degree", example "250lb/" for a whole car ([Commodore's Garage #5](https://www.iracing.com/commodores-garage-5-roll-stiffness/)). Draw it exaggerated and say so. |
+
+**Wing and ride-height targets, per car** (iRacing manuals, "Setup tips, Aerodynamic targets and adjustments"; dynamic ride heights are read in telemetry, +/-2.5 mm; the last column keeps the aero balance when the wing moves one step):
+
+| Car | Most downforce: wing, front mm, rear mm | Least drag: wing, front mm, rear mm | Each +1 wing needs |
+|---|---|---|---|
+| [BMW M4 GT3](https://s100.iracing.com/wp-content/uploads/2024/07/BMW-M4-GT3-Manual_V3.pdf) | +6, 35.0, 80.0 | -2, 17.5, 17.5 | front -1.5 mm or rear +4.5 mm |
+| [Ferrari 296 GT3](https://s100.iracing.com/wp-content/uploads/2024/06/Ferrari-296-GT3-V4.pdf) | +10, 37.5, 58.5 | -2, 17.5, 17.5 | front -1.0 or rear +3.0 |
+| [Acura NSX GT3 EVO](https://s100.iracing.com/wp-content/uploads/2024/12/Acura-GT3_Manual_V2.pdf) | +11, 40.0, 55.0 | +1, 17.5, 17.5 | front -1 or rear +2 |
+| [Audi R8 LMS EVO II](https://s100.iracing.com/wp-content/uploads/2024/07/Audi-R8-LMS-EVO-II-GT3_Manual.pdf) | 7, 40.0, 62.0 | 2, 17.5, 17.5 | front -2.4 or rear +7.2 |
+| [Mercedes-AMG GT3 2020](https://s100.iracing.com/wp-content/uploads/2026/09/Mercedes-AMG-GT3-2020-Manual_V10.pdf) | +9, 40.0, 67.5 | -1, 17.5, 17.5 | front -1.2 or rear +3.6 |
+| [Corvette Z06 GT3.R](https://s100.iracing.com/wp-content/uploads/2024/06/Chevrolet-Corvette-Z06-GT3_manual_V2.pdf) | +9.5, 37.5, 57.5 | +0.5, 17.5, 17.5 | front -1.5 or rear +4.0 |
+| [McLaren 720S GT3](https://s100.iracing.com/wp-content/uploads/2024/09/Mclaren-720S-GT3_V2.pdf) | +10.5, 35.0, 70.0 | +0.5, 17.5, 17.5 | front -1.5 or rear +4.5 |
+| [Ford Mustang GT3](https://s100.iracing.com/wp-content/uploads/2024/06/Mustang-GT3_Manual_V2.pdf) | +9, 37.5, 57.5 | +0.5, 17.5, 17.5 | front -1.5 or rear +4.0 |
+| [Porsche 911 GT3 R (992)](https://s100.iracing.com/wp-content/uploads/2024/09/Porsche-911-GT3-R-992_V2.pdf) | none printed: UNCONFIRMED | none printed | none printed |
+
+The wing numbers are not on one scale across cars (BMW -2 to +6, Acura +1 to +11), so the page must not compare "wing +6" between cars. It can say "about 5 to 12 steps between least drag and most downforce" (my arithmetic from the table: 8, 12, 10, 5, 10, 9, 10, 8.5).
+
+**Anti-roll bar steps** (iRacing manuals, front and rear corner sections; same links as above):
+
+| Car | Front | Rear |
+|---|---|---|
+| BMW M4 GT3 | 11 configurations, D1-D1 (softest) to D6-D6 (stiffest) | 7 configurations, D1-D1 to D4-D4 |
+| Mercedes-AMG GT3 2020 | six positions, D1 (softest) to D6 (stiffest) | 7 configurations, D1 to D7 |
+| Acura NSX GT3 EVO | 1 (softest) to 8 | 1 to 5 |
+| Ford Mustang GT3 | 1 (softest) to 5 | 1 to 5 |
+| Corvette Z06 GT3.R | 6 (softest) down to 0 (stiffest) | 6 down to 0 |
+| McLaren 720S GT3 | #1 (softest) to #8; the text says "decreased to the minimum setting of #8" (self-contradicting wording) | #1 to #7 |
+| Audi R8 LMS EVO II | not read | 6 options, 1-1 (softest) to 3-3 (stiffest) |
+| Ferrari 296 GT3, Porsche 911 GT3 R | "higher values" are stiffer, no range printed | same |
+
+Direction on every car: stiffer front bar = more understeer, stiffer rear bar = more oversteer ("Stiffer front ARB -> More Understeer ... Stiffer rear ARB -> More Oversteer", [BMW M4 GT3 manual](https://s100.iracing.com/wp-content/uploads/2024/07/BMW-M4-GT3-Manual_V3.pdf), Setup tips). The Corvette runs 6 to 0 and the Mercedes D1 to D7, so the page must not print step numbers as if they were universal.
+
+### 3. One plain sentence and a source per BOM part
+Part ids are the plan's. "Setting block" is the anchor the part belongs to; where I chose between two blocks it says "proposal". Left, right, front and rear variants (`tyre-fl|fr|rl|rr`, `wheel-*`, `upright-*`, `wishbone-*`, `spring-*`, `damper-*`, `disc-*`) share the sentence of their base part. Each sentence can be used as it stands.
+
+| Part id | One plain sentence | Setting block | Source |
+|---|---|---|---|
+| `body` | The body is the shell and floor of the car; how high it sits above the track and how much its nose is lower than its tail decide how much downforce it makes. | `ride-height` (proposal; `aero-balance` is the other fair choice) | [BMW M4 GT3 manual](https://s100.iracing.com/wp-content/uploads/2024/07/BMW-M4-GT3-Manual_V3.pdf), front ride height ("Increasing front ride height will decrease front downforce as well as decrease overall downforce") and "rake" in the wing paragraph |
+| `wing` | The rear wing pushes the rear of the car down; more angle gives more grip in medium and fast corners but costs top speed. | `aero-balance` | [BMW M4 GT3 manual](https://s100.iracing.com/wp-content/uploads/2024/07/BMW-M4-GT3-Manual_V3.pdf), "Wing angle": "Increasing the rear wing angle results in more total cornering grip capability in medium to high speed corners but will also result in a reduction of straight line speed" |
+| `splitter` | The splitter is the flat blade under the nose; it pushes the front down and needs clean air passing under it. | `aero-balance` | [Commodore's Garage #4](https://www.iracing.com/commodores-garage-4-aerodynamics-101/): "it is necessary to have air passing underneath it ... the lower the splitter, the more downforce it will produce"; BMW M4 GT3 manual: lower front rebound "will allow more splitter lift" |
+| `tyre` | The tyre is the only part that touches the road; its air pressure changes how stiff it is, how hot it runs and how much grip it gives. | `pressure` | [BMW M4 GT3 manual](https://s100.iracing.com/wp-content/uploads/2024/07/BMW-M4-GT3-Manual_V3.pdf), "Cold air pressure": "Higher pressures will reduce rolling drag and heat buildup, but will decrease grip" |
+| `wheel` | The wheel is the metal rim that carries the tyre; camber and toe are the angles at which the car holds it. | `camber` (proposal; `toe` also fair) | [FIA 257A definitions](https://www.fia.com/sites/default/files/257a_2024.pdf) ("Wheel: Flange and rim"); BMW M4 GT3 manual: "Camber is the vertical angle of the wheel relative to the center of the chassis" |
+| `upright` | The upright is the block that holds the wheel bearing; the wishbones and the steering link bolt to it, so it is what the suspension moves and turns. | `toe` (proposal: the steering link that sets toe attaches here) | No iRacing text defines "upright": UNCONFIRMED as an official sentence. Closest: [Commodore's Garage #23](https://www.iracing.com/commodores-garage-23-camber/): the arms "pull the ball joints on the wheel spindle assembly inward at the top of the tire" |
+| `wishbone` | The two wishbones at each corner are arms that hold the wheel in place and let it move up and down; their geometry sets how the wheel tilts as the car rolls and rides over bumps. | `camber` | BMW M4 GT3 manual, tech specs ("independent double wishbone suspension front and rear"); [Commodore's Garage #23](https://www.iracing.com/commodores-garage-23-camber/) (camber gain through suspension travel) |
+| `spring` | The spring holds the car up and sets how far a corner moves under load; a stiffer spring keeps the car steadier for the aero but gives less mechanical grip on bumps. | `springs` | BMW M4 GT3 manual, "Spring rate": "Stiffer springs will result in a smaller variance in ride height between high and low load cases ... however, they will also result in increased tire load variation" |
+| `damper` | The damper (shock absorber) slows how fast the spring moves, so the tyre stays in contact and the body does not bounce or pitch. | `dampers` | [iRacing Shock Tuning guide](https://s100.iracing.com/wp-content/uploads/2021/08/Shock-Tuning-User-Guide.pdf), "Shock basics": shocks "control changing wheel loads and body pitch/roll" and "absorb bumps and dips in the track surface" |
+| `disc` | The brake disc is what the pads clamp to slow the wheel; brake bias sets how much of the braking force goes to the front discs. | `brake-bias` | BMW M4 GT3 manual, "Brake pressure bias": "Brake Bias is the percentage of braking force that is being sent to the front brakes" |
+| `arb-front` | The front anti-roll bar links the two front wheels so the car leans less in a corner; stiffer means less lean and more understeer. | `anti-roll` | BMW M4 GT3 manual, front "ARB blades": "Increasing the number of ARB arms will increase the roll stiffness of the front suspension, resulting in less body roll but increasing mechanical understeer" |
+| `arb-rear` | The rear anti-roll bar does the same for the back; stiffer means less lean and more oversteer. | `anti-roll` | BMW M4 GT3 manual, rear "ARB blades": "Increasing the ARB assembly stiffness will increase the roll stiffness of the rear suspension, resulting in less body roll but increasing mechanical oversteer" |
+
+### 4. Is a generic GT3 shape fair?
+**Yes for what all nine share; no for the points below, so the caption must say "generic GT3-style car, not any one make".** Common in iRacing's own tech specs: double-wishbone suspension (the Porsche's rear is multilink), 18-inch wheels, a rear wing with a settable angle, wing and splitter tuned together with ride height ("rake"), rear tyres wider than the front, length 4.6 to 5.0 m and width about 2.0 m. Where the real cars differ most:
+
+| Difference | What the sources show |
+|---|---|
+| **Engine position and type** | iRacing's tech specs list five engine families: inline 6 (BMW), V6 (Ferrari, Acura), V8 (Mercedes, Corvette, Mustang, McLaren), V10 (Audi), flat 6 (Porsche). Position is stated in no iRacing manual. Official: the Porsche 911 GT3 R has a "water-cooled six-cylinder boxer, rear-mounted" ([Porsche newsroom](https://newsroom.porsche.com/pdf/e6394154-30be-470f-819a-d4f6e94791ef)); Multimatic lists the Mustang GT3's "rear-mounted six-speed transaxle gearbox" ([Multimatic](https://multimaticmotorsports.com/cars/mustang-gt3/)), which puts the engine ahead of the rear axle. Corvette Z06 GT3.R mid-engine is in a secondary source only (Wikipedia's spec box): UNCONFIRMED officially. BMW M4 and Mercedes-AMG front-engined, Audi, McLaren, Ferrari and Acura mid-engined: UNCONFIRMED here (no source I could read states it). The 3D car draws no engine and must not imply a layout. |
+| **Wheelbase and overhangs** | 2,507 mm (Porsche) to 2,916 mm (BMW), a spread of 409 mm, with lengths from 4,565 to 5,014 mm (part 1). Wheelbase divided by length runs from 0.54 (Porsche) to 0.59 (Audi, Corvette) (my arithmetic). The generic car sits in the middle (0.57). |
+| **Width** | 1,997 mm (Audi) to 2,050 mm (Ferrari, Corvette, Porsche): a spread of 2.6%. Small. |
+| **Rear wing mounting and size** | Described in no iRacing manual and no FIA text: UNCONFIRMED. Only the angle control is documented, and the useful angle range differs per car (part 2). Stands (swan-neck or under-wing), span and height can only be checked in iRacing's car photos. The generic car draws one wing on two simple stands, and the caption says it is not a model of any car. |
+| **Suspension layout** | Most list a double wishbone at both ends; the Porsche has a "multilink rear" ([Porsche 911 GT3 R manual](https://s100.iracing.com/wp-content/uploads/2024/09/Porsche-911-GT3-R-992_V2.pdf)), as does the Acura ([Acura NSX GT3 EVO manual](https://s100.iracing.com/wp-content/uploads/2024/12/Acura-GT3_Manual_V2.pdf)); the Ferrari has "outboard springs and dampers" ([Ferrari 296 GT3 manual](https://s100.iracing.com/wp-content/uploads/2024/06/Ferrari-296-GT3-V4.pdf)). One wishbone pair, one spring and one damper per corner is a fair simplification, labelled as one. |
+| **Weight** | Dry 1,250 kg (Porsche) to 1,350 kg (Ferrari) in the tech specs. It does not change the drawing. |
+| **Anti-roll bar hardware** | Blade-based on the manuals read, but the number of steps and the direction differ (the Corvette runs 6 to 0, the Mercedes D1 to D7). Do not print step numbers as universal. |
+
+**Suggested caption:** "A generic GT3-style car, not a model of any make. Proportions are the middle of nine iRacing GT3 cars; the real cars differ in engine position, wheelbase and wing mounting. Angles and movements are drawn larger than real so you can see them."
+
+### 5. Not done or UNCONFIRMED
+- In-sim ranges for pressure, camber, toe and front static ride height: need the garage open in the sim with a GT3 car.
+- Front and rear track width, car height (only the Audi, second-hand), wing size and mounting, engine position for six of the nine cars, the tyre brand and sizes the sim models, and the Lamborghini Temerario GT3 (no manual found).
+- The Porsche manual prints no aero targets; I did not read the Audi manual's front ARB range.
+- The Michelin file is on a reseller's file server and the Pirelli bulletin covers one round of one series in 2023: both are real-world references, not iRacing data.
+
+## Open facts (13 Dec 2026)
+Six questions from `TODO.md`. Every claim has its source next to it. Anything I could not confirm is marked UNCONFIRMED and should not go on the site. Official = iracing.com, support.iracing.com, the Steam store page iRacing runs, the Sporting Code and the 2027 S1 schedule PDF. I fetched every page below myself on 13 Dec 2026 unless it says "search result only". I edited no site file. `git pull` could not run: it aborts with "Please commit your changes or stash them before you merge" because the working tree has other sessions' uncommitted edits (`_team/work-orders.md` and others); I did not stash anything, I read the newest TODO from `origin/main` instead (HEAD `b4f4acf`, the TODO text is the same).
+
+**Short answers.** (1) GT3 Regional Tours: UNCONFIRMED for all three; iRacing's own pages do not say. (2) Three car packs are confirmed by iRacing's own text (Street Stock Casino + Eagle, Caterham 420R + Academy, the ARCA Impala / Gen 4 Grand National / Gen 4 Cup package); the rest are UNCONFIRMED. Prices are not published outside the login-only store. (3) Steam: cars and tracks are "typically" $1 more (official); the Holiday sale excludes Steam and Epic accounts (official); Epic car prices are not stated anywhere I could read. (4) iRacing publishes a list of 27 `[Legacy]` cars; the official $2.95 legacy price comes from a 2020 statement that I only have second-hand; only two legacy cars race in 2027 S1. (5) Nothing beyond "a few driver preference adjustments": UNCONFIRMED. (6) No export button is documented; the telemetry folder is documented only in a 2011 tool guide.
+
+### 1. GT3 Regional Tours: fixed or open?
+**Answer: UNCONFIRMED for GT3 Regional Tour by SensitHaptics (Americas), (Europe) and (Asia Pacific).** Nothing official says either. What each source says:
+
+| Source | What it says about setup type |
+|---|---|
+| iracing.com series pages: [Americas](https://www.iracing.com/series/gt3-regional-tour-americas/), [Europe](https://www.iracing.com/series/gt3-regional-tour-europe/), [Asia Pacific](https://www.iracing.com/series/gt3-regional-tour-asia-pacific/) | The only text is "iRacing's regional series options ... continue to expand with the creation of the iRacing GT3 Regional Tour. Each region features a diverse selection of tracks that are local ..." Nothing about setups. |
+| iracing.com for a series that IS fixed: [GT3 Challenge](https://www.iracing.com/series/iracing-gt3-challenge/) | The page says so in words: "iRacing's fixed setup GT3 Challenge". The Regional Tour pages do not. (This is absence of evidence, not proof of open.) |
+| iracing.com "This Week in iRacing", e.g. [16-22 Dec 2025](https://www.iracing.com/this-week-in-iracing-december-16-to-december-22-2025/) (the same sentence is in the weekly posts from the 2025 S4 launch on) | "The Regional racing format debuted in GT3 racing in 2025 Season 4! ... Nothing changes with the core GT3 fixed and open schedules. Each region will run hourly on the :45." This says the tours are added next to the GT3 fixed and open schedules; it does not say which one the tours are. |
+| Release notes [2025 S4](https://support.iracing.com/support/solutions/articles/31000177148-2025-season-4-release-notes-2025-09-08-02-), [2026 S4](https://support.iracing.com/support/solutions/articles/31000179517-2026-season-4-initial-release-notes-2026-09-09-01-), [2027 S1](https://support.iracing.com/support/solutions/articles/31000180089-2027-season-1-initial-release-notes-2026-12-08-01-) | The words "Regional Tour" do not appear in the 2025 S4 and 2026 S4 notes; in the 2027 S1 notes "regional" appears once, for Career Mode paths. Nothing about the tours' setup. |
+| 2027 S1 schedule PDF (`2027S1.pdf`, local) | Titles: "GT3 Regional Tour by SensitHaptics - Americas / - Europe / -Asia Pacific - 2027 Season 1", no "Fixed" and no setup field. The GT3 Challenge title reads "GT3 Challenge Fixed by Fanatec". The PDF puts "Fixed" in a title only when a series exists in both versions (round 3), so an untitled single-version series can still be fixed: the PDF cannot settle it. |
+| [optimal-lap.gg](https://optimal-lap.gg/) (the "says fixed" source) | I could not find the page that says it. The site's home page is a setup and coaching marketplace in waitlist stage whose catalogue is labelled "Sample data". Treat it as UNCONFIRMED, as the TODO already does. |
+| Support articles | [Graduating from Rookie Class](https://support.iracing.com/support/solutions/articles/31000173706-graduating-from-rookie-class) says the rookie series "feature Fixed setups"; no article lists the Regional Tours. |
+
+**What to do:** keep `O` with the UNCONFIRMED comment, or show "setup type not confirmed" for these three on the page. Only a person with the sim can settle it: open the series in the iRacing UI and read its details, or open the garage in a session. Check the series details in the UI first; the garage of an official session shows what is locked.
+
+### 2. Car packs: which cars are sold in one purchase
+The store itself (members site) is behind a login, and iracing.com's car pages show no prices or packs, so the **price of a pack is UNCONFIRMED in the store**. What iRacing states in words:
+
+| Pack | Cars unlocked | Price | Source |
+|---|---|---|---|
+| **Street Stock Casino M2 + Eagle T3** | `ssc` + `sse` (the Panther C1, `sstk`, is free) | "we have packaged the two cars together into one single package at our standard new car price"; the standard price of an extra car is $11.95 ([support: how much does it cost](https://support.iracing.com/support/solutions/articles/31000140123-how-much-does-it-cost-to-use-iracing)), so **$11.95 for both** (derived, UNCONFIRMED in the store) | [iRacing development update, May 2024](https://www.iracing.com/?p=274568); [iRacing 101: New Street Stocks](https://www.iracing.com/iracing-101-new-street-stocks/): "iRacers who choose to buy the new Street Stocks receive both cars in the purchase as a 2-for-1 deal" |
+| **Caterham 420R + Academy** | `c420` + `caca` | "BOTH cars ship in the same package - so paying the price of one car gets you two!" so **$11.95 for both** (derived, UNCONFIRMED in the store) | [2026 S4 release notes](https://support.iracing.com/support/solutions/articles/31000179517-2026-season-4-initial-release-notes-2026-09-09-01-) (section "Caterham - Academy and 420R") |
+| **ARCA Menards Chevrolet Impala / Gen 4 Grand National / [Legacy] Gen 4 Cup** | Release notes: "The [Legacy] status has been removed from this car package, and its contents have been reorganized. It now includes: ARCA Menards Chevrolet Impala, Gen 4 Grand National, [Legacy] Gen 4 Cup. All iRacing Members who had access to this package of vehicles will retain that access, and also be granted the new Gen 4 Grand National." Mapping to site ids: `g4cup` = Gen 4 Cup and `g4gn` = Gen 4 Grand National are likely, UNCONFIRMED; the "ARCA Menards Chevrolet Impala" (folder `stockcars2\chevy`) is **not on the site** and is not the 2025 ARCA Chevrolet SS (`arc`) | not stated; UNCONFIRMED | [2026 S4 release notes](https://support.iracing.com/support/solutions/articles/31000179517-2026-season-4-initial-release-notes-2026-09-09-01-) (section "ARCA Menards / Gen 4 Grand National / Gen 4 Cup") and the [support list of car folders](https://support.iracing.com/support/solutions/articles/31000172625-filepath-for-active-iracing-cars) |
+| Dirt Micro Sprint winged + non-winged | `mic` + `micn`, both free | "Dirt Micro Sprint (Winged & Non-Winged) [FREE!]" | [2024 S2 release notes](https://support.iracing.com/support/solutions/articles/31000172630-2024-season-2-release-notes-2024-03-05-01-) |
+
+**Hints only, UNCONFIRMED (no official sentence says "one purchase"):**
+- **Ford GT GT2 + GT3** (`fgt2`): the release notes use one heading, "Ford GT GT2 / GT3" ([2024 S1](https://support.iracing.com/support/solutions/articles/31000172086-2024-season-1-release-notes-2023-12-05-04-)), and the support folder list nests `\fordgt` and `\fordgt\gt3`. Probably one car with two models. The site has only `fgt2` ("Ford GT-R") and no GT3 entry: the iracing.com car list shows "Ford GT GTE" and "Ford GT-R" only, so whether the GT3 exists as a separate item is UNCONFIRMED (the support list and the PDF call the GT2 "Ford GT GT2"; the cars page calls it "Ford GT-R"; the PDF has no GT3 entry).
+- **SK Modified + NASCAR Whelen Tour Modified** (`skm`, `wmod`): the notes call them "Modified - SK / NASCAR Whelen Tour Modified (both models)" ([2023 S4](https://support.iracing.com/support/solutions/articles/31000170655-2023-season-4-release-notes-2023-09-05-03-)), folders `\skmodified` and `\skmodified\tour`.
+- **NASCAR Xfinity (2018-style) "all 3 models"**: same 2023 S4 note; one purchase or three is unknown.
+- **Pro 2 / Pro 4 / Pro 2 Lite trucks**: the notes say "Lucas Oil Off Road Pro Trucks (Pro 2 and Pro 4)" ([2024 S1](https://support.iracing.com/support/solutions/articles/31000172086-2024-season-1-release-notes-2023-12-05-04-)); folder `\protrucks\pro2lite|pro2truck|pro4truck`. The Pro 2 Lite is free on the site (`p2l` 0).
+- **Dirt late models** (`\dirtlatemodel\350|358|438` = Limited, Pro, Super) and **dirt sprint cars** (`\dirtsprint\winged\305|360|410`, `\nonwinged\360|410`): the shared folders show the same physics family; nothing says they are sold together. The site prices them separately at $11.95; keep that until a source says otherwise.
+- **Formula Vee body styles**: the iracing.com car list shows "Formula Vee - Classic / Sabre / Conqueror" ([cars page](https://www.iracing.com/cars/)); the 2026 S3 notes say "two new body types for the Formula Vee; Cutlass and Conqueror" ([2026 S3](https://support.iracing.com/support/solutions/articles/31000179016-2026-season-3-initial-release-notes-2026-06-09-01-)). "Sabre" vs "Cutlass" is a naming mismatch inside iRacing's own pages; the site uses "Sabre + Conqueror". I cannot tell which is current: UNCONFIRMED.
+- **BMW M2 Racing (G87)** is in the free base content since 2026 S3 ([notes](https://support.iracing.com/support/solutions/articles/31000179016-2026-season-3-initial-release-notes-2026-06-09-01-): "added to the iRacing base content package, meaning ALL iRacing Members receive access ... for FREE!"). The site has it free (`m2cs` 0): consistent.
+
+**Why it matters for the site:** the planner prices `ssc`+`sse` and `c420`+`caca` as two $11.95 purchases; per iRacing it is one purchase each. Paste-ready (confirmed packs only; `ids` are existing ids in `data.js`, new ids none):
+
+```js
+// one purchase unlocks every car in `ids`; `price` is paid once. The pack price is iRacing's standard new-car price ($11.95), derived, not read from the store (login only): UNCONFIRMED.
+// sources: https://www.iracing.com/iracing-101-new-street-stocks/ and https://support.iracing.com/support/solutions/articles/31000179517-2026-season-4-initial-release-notes-2026-09-09-01-
+const PACKS=[
+  {ids:['ssc','sse'],price:11.95,name:'Street Stock Casino + Eagle'},
+  {ids:['c420','caca'],price:11.95,name:'Caterham 420R + Academy'},
+];
+// UNCONFIRMED, do not add: ['fgt2' + Ford GT GT3], ['skm','wmod'], ['g4cup','g4gn' + ARCA Menards Chevrolet Impala], Xfinity x3, Pro trucks
+```
+
+### 3. Steam and Epic accounts: prices and excluded offers
+**Official statements:**
+- **Cars and tracks (Steam):** "Note that for Steam customers, cars and tracks are typically ($1) US dollar more than iRacing direct customers. This is to account for end-user taxes (VAT or Sales Tax), which are built into the Steam pricing, but added on checkout to iRacing Direct customers." ([What comes with membership](https://www.iracing.com/what-comes-with-membership/)). Direct prices on the same page: extra car $11.95, track $11.95 or $14.95, "discounted" $2.95 and $4.95. So a Steam customer typically pays about $12.95 / $12.95 / $15.95 (my arithmetic, "typically" is iRacing's word; the exact Steam in-sim price is not published: UNCONFIRMED). **Epic:** no statement about car or track prices anywhere I could read: UNCONFIRMED.
+- **Membership (Steam):** the Steam store page (US dollars as served to me on 13 Dec 2026) shows 1 month $8.57 (intro offer $6.37, "-25%"), 6 months $36.99 (intro $27.31, "-26%"), 12 months $61.59 (intro $42.89, "-30%"); "Special introductory pricing on Steam only available for new accounts. Pricing subject to change." ([Steam store page](https://store.steampowered.com/app/266410/iRacing/), [Steam 6-month bundle page](https://store.steampowered.com/sub/41750)). Direct prices: 1 month $14.75, 3 months $37.50, 12 months $124.50, 24 months $222.50, and the holiday sale takes 40% off for new members: $8.85 / $22.50 / $74.70 / $133.50 ([membership page](https://www.iracing.com/membership/), [Holiday sale](https://www.iracing.com/holiday-sale/)). The Steam subscription prices are well below the direct ones; I could not reconcile this (region of my connection? an old Steam price list?). **Do not show Steam subscription prices on the site until someone loads the Steam page from the target region.** iRacing says Steam subscription prices "will also increase at a similar rate" as the August 2026 direct rise, and that "Pricing for cars and tracks will not change" ([pricing update, 9 Jul 2026](https://www.iracing.com/iracing-subscription-pricing-update-july-2026/)).
+- **Epic Games Store (search-result text of the store page; the page itself returns HTTP 403 to scripts, so I could not read it):** "Only new iRacing accounts can be purchased through EGS", renewals are done on the iRacing site "at regular iRacing prices", and the introductory discount applies only to new accounts ([store.epicgames.com/p/iracing](https://store.epicgames.com/p/iracing)): UNCONFIRMED by my own fetch.
+- **Renewals and merging (Steam):** a direct account cannot be renewed through Steam and a Steam account cannot be combined with a direct one ([Steam store page](https://store.steampowered.com/app/266410/iRacing/); [support: can I renew my direct account through Steam](https://support.iracing.com/support/solutions/articles/31000167303-can-i-renew-my-direct-iracing-account-through-steam-): "YOU CANNOT RENEW AN EXISTING (ACTIVE OR INACTIVE) DIRECT IRACING ACCOUNT THROUGH STEAM"; [how to generate a Steam key](https://support.iracing.com/support/solutions/articles/31000165400-how-to-generate-a-steam-key): "if you initially purchased iRacing directly through iRacing, all purchases must also be made through iRacing and not through Steam").
+
+**Offers they are excluded from (official terms):**
+| Offer | Excluded accounts | Source |
+|---|---|---|
+| Holiday sale: 40% off new memberships, through 21 Dec 2026 | "Offer not valid on Steam or Epic accounts or for renewing existing accounts." "Each code can be used once per new iRacing account." | [iracing.com/holiday-sale](https://www.iracing.com/holiday-sale/) |
+| Black Friday 2025: 25% off renewals, through 2 Dec 2025 (past) | "Only valid on existing iRacing accounts. Offer not valid on Steam accounts." | [iracing.com/black-friday-sale](https://www.iracing.com/black-friday-sale/) (this page still shows the 2025 text) |
+| Volume discounts, race participation credits, referral credits | **No page says Steam or Epic accounts are excluded or included**: UNCONFIRMED either way. The volume-discount page excludes content priced $5 or less ("Tech Tracks, Legacy Cars and Tracks"). | [volume discounts](https://www.iracing.com/volume-discounts/) |
+
+For the site's `OFFER` banner: say "new iRacing direct accounts only (not Steam or Epic accounts, not renewals), through 21 Dec 2026".
+
+### 4. Retired and legacy cars
+**Official list.** iRacing's support article "Filepath for active iRacing cars" (modified 1 May 2026) is the only official car list that carries the `[Legacy]` tag: [support.iracing.com/.../31000172625](https://support.iracing.com/support/solutions/articles/31000172625-filepath-for-active-iracing-cars). It lists **27 `[Legacy]` cars** (below). The iracing.com [cars page](https://www.iracing.com/cars/) does not use the tag. iRacing's definition (2020 S3 statement, second-hand): "Legacy and Other Free Content: These are cars and tracks that are not typically used in an official series and typically were replaced by a more current version of the content ... Under the new model, these Cars will be $2.95 and Tracks will be $4.95. Legacy content that is used in our Rookie series will remain free. Legacy content is not eligible for our standard volume discounts." I only have this quoted by [Race Sim Central](https://racesimcentral.net/?p=8426), which adds that the discount is for new members only; the iRacing original is not on iracing.com that I could find: **UNCONFIRMED as to the current price of each car**. Official, current: [what comes with membership](https://www.iracing.com/what-comes-with-membership/) ("several discounted cars and tracks priced at $2.95 and $4.95") and [volume discounts](https://www.iracing.com/volume-discounts/) ("anything selling for $5 or less is excluded from any volume discount program ... Legacy Cars and Tracks"). Also [iRacing 2020 S4 free-content post](https://www.iracing.com/multiple-cars-and-tracks-move-to-free-content-for-2020-season-4/): Corvette C7 DP and HPD ARX 01-C "at the discounted price of $2.95 apiece".
+**Round 1 correction:** my "Legacy and retired" group priced all 40 cars at the $11.95 placeholder. For the 27 official `[Legacy]` cars the right price is **$2.95** (free where a rookie series uses them); the other older cars in that group (Huracán GT3 EVO, RS 3 LMS first gen, 488 GT3 Evo 2020, Porsche 919, Audi R18, Corvette C7 DP, W12, MP4-30, FW31, Formula Renault 2.0/3.5, Supercars Mustang GT and ZB Commodore, M4 F82 GT4, Cup Gen 6 2018 to 2019) are **not** tagged `[Legacy]` in iRacing's list and keep $11.95 or their own price, UNCONFIRMED.
+**Still sold?** Legacy cars are sold to new members (2020 statement above); whether each individual car is on sale today is only visible in the logged-in store: UNCONFIRMED per car. **Retired cars are not sold:** the only official retired car I found is "[Retired] Legends Ford '34 Coupe - Rookie", retired in the 2025 S2 release: "will no longer be usable or selectable for any activity within iRacing" ([2025 S2 notes](https://support.iracing.com/support/solutions/articles/31000175822-2025-season-2-release-notes-2024-03-10-03-)). The support folder list above still shows that car without a tag, so it is not a clean "active only" list. Owners keep what they bought: [Will I ever lose use of the content I have licensed?](https://support.iracing.com/support/solutions/articles/31000133504-will-i-ever-lose-use-of-the-content-property-i-have-licensed-).
+
+**Which `[Legacy]` cars race in 2027 S1** (searched the car lists of every series in the 2027 S1 PDF): only **two**, both already on the site: `cot` "[Legacy] NASCAR Cup Chevrolet Impala COT" and `tr08` "[Legacy] NASCAR Truck Chevrolet Silverado - 2008". The Dallara DW12 (`dw12`, `[Legacy]`) races in the "Dallara DW12 Dash" series. None of the others appears in any series car list of the PDF, except that `g4cup` cannot be matched (see its row). `m10c`/`m10r` (MX-5 2010) are `[Legacy]`, free, and race nowhere, as already reported.
+
+| Official `[Legacy]` car (support list) | Folder | Site id | Races 2027 S1 | Price |
+|---|---|---|---|---|
+| ARCA Menards Chevrolet Impala | `stockcars2\chevy` | not on site (new id `armi`, no photo found) | no | UNCONFIRMED (in the ARCA/Gen 4 package) |
+| Gen 4 Cup | `stockcars2\chevy\gen4cup` | `g4cup` (mapping UNCONFIRMED) | UNCONFIRMED: the PDF's "NASCAR Gen 4 Cup Series" lists "Gen 4 Chevrolet Monte Carlo - 2003" and "Gen 4 Ford Taurus - 2003" (`g4c`, `g4f`), which the support list does not tag `[Legacy]` | package |
+| Audi R8 LMS GT3 | `audir8gt3` | `r8v1` (new) | no | $2.95 |
+| BMW Z4 GT3 | `bmwz4gt3` | `z4` (new) | no | $2.95 |
+| Dallara DW12 | `dallaradw12` | `dw12` | yes (DW12 Dash) | free (as on site) |
+| Dallara IR-05 | `dallara` | `ir05` (new) | no | $2.95 |
+| Ferrari 488 GT3 | `ferrari488gt3` | `f4883` (new) | no | $2.95 |
+| Mazda MX-5 Cup 2010 / Roadster 2010 | `mx5\cup`, `mx5\roadster` | `m10c`, `m10r` | no | free (as on site) |
+| Mercedes-AMG GT3 | `mercedesamggt3` | `amgv1` (new) | no | $2.95 |
+| McLaren MP4-12C GT3 | `mclarenmp4` | `mp12c` (new) | no | $2.95 |
+| NASCAR Cup Chevrolet Impala COT 2009 | `stockcars\impala` | `cot` | yes | $2.95 (site has 11.95) |
+| NASCAR Cup Chevrolet SS 2013 / Ford Fusion 2016 | `stockcars\chevyss`, `stockcars\fordfusion` | `g6ss`, `g6fus` (new) | no | $2.95 |
+| NASCAR Nationwide Chevrolet Impala 2012 | `stockcars2\chevy\cot` | `ximp` (new) | no | $2.95 |
+| NASCAR Truck Chevrolet Silverado 2008 | `trucks\silverado` | `tr08` | yes | free (as on site) |
+| NASCAR Xfinity Camaro 2014 / Mustang 2016 / Camry 2015 | `stockcars2\nwcamaro2014`, `nwford2013`, `camry2015` | `xcam`, `xmus`, `xcmy` (new) | no | $2.95 |
+| Porsche 911 GT3 Cup (991) | `porsche911cup` | `cup991` (new) | no | $2.95 |
+| Porsche 911 GT3 Cup (992.1) | `porsche992cup` | `old1` | no | $2.95 (as on site) |
+| Porsche 911 GT3 R | `porsche911rgt3` | `p991r` (new) | no | $2.95 |
+| Pro Mazda | `formulamazda` | `pm` (new) | no | $2.95 |
+| Riley MkXX Daytona Prototype 2008 | `rileydp` | `rdp` (new) | no | $2.95 |
+| V8 Supercar Ford Falcon 2009 / FG Falcon 2014 / Holden VF Commodore 2014 | `fordv8sc`, `v8supercars\ford2014`, `v8supercars\holden2014` | `v8f09`, `v8fg`, `v8vf` (new) | no | $2.95 |
+
+**Paste-ready** (appended under a new `#Legacy` group at the end of the `CARS` block; ids are new, no existing id changes; the $2.95 price follows iRacing's 2020 legacy statement, so it is UNCONFIRMED per car; photos HEAD-checked 200 at `-350x197`, `-1024x576` and the plain `.jpg`). The 19 cars also carry the `[Legacy]` tag in the support list. Not in this list because no photo was found: `armi`.
+```
+#Legacy
+r8v1|Audi R8 LMS GT3|2.95|2016/02/Audi-R8-LMS-GT3
+z4|BMW Z4 GT3|2.95|2013/12/BMW-Z4-GT3-1
+ir05|Dallara IR05 (2009)|2.95|2020/05/legacy_DallaraIndycar_2009
+f4883|Ferrari 488 GT3|2.95|2017/09/Ferrari-488-GT3-2
+amgv1|Mercedes-AMG GT3 (2016)|2.95|2016/02/Mercedes-AMG-GT3-Legacy
+mp12c|McLaren MP4-12C GT3|2.95|2026/09/mclaren-mp4-12c-gt3-feature
+g6ss|NASCAR Chevrolet SS Cup|2.95|2020/05/legacy_NASCARCupChevroletSS_2013
+g6fus|NASCAR Cup Ford Fusion|2.95|2013/01/NASCAR-Cup-Ford-Fusion-Legacy
+ximp|NASCAR Xfinity Chevrolet Impala SS (2011)|2.95|2020/05/legacy_NASCARNationwideChevroletImpala_2012
+xcam|NASCAR Xfinity Chevrolet Camaro (2018)|2.95|2020/05/legacy_NASCARXfinityChevroletCamaro_2014
+xmus|NASCAR Xfinity Ford Mustang (2018)|2.95|2020/05/legacy_NASCARXfinityFordMustang_2016
+xcmy|NASCAR Xfinity Toyota Camry (2018)|2.95|2020/05/legacy_NASCARXfinityToyotaCamry_2015
+cup991|Porsche 911 GT3 Cup (991)|2.95|2017/01/Porsche-911-Cup-991
+p991r|Porsche 911 GT3 R (991)|2.95|2021/06/Porsche-911-GT3-R-1
+pm|Pro Mazda|2.95|2012/11/Pro-Mazda-Tile
+rdp|Riley MkXX Daytona Prototype|2.95|2020/05/legacy_RileyMkXXDaytonaProto_2008
+v8f09|V8 Supercar Ford Falcon (2009)|2.95|2020/05/legacy_V8SupercarFordFalcon_2009
+v8fg|V8 Supercar Ford FG Falcon (2014)|2.95|2015/05/V8-Supercar-Ford-FG-Falcon-2014-feature-1
+v8vf|V8 Supercar Holden VF Commodore (2014)|2.95|2013/12/Legacy-V8-Supercar-Holden-VF-Commodore-2014-feature-1
+```
+And one change to an existing id: `cot|NASCAR Chevrolet Impala SS COT (legacy)|11.95|...` should read `2.95` (same source, UNCONFIRMED).
+
+### 5. What does a fixed-setup series lock beyond the driver adjustments?
+**UNCONFIRMED: no official text lists it.** The most that iRacing says:
+- "Fixed setup races ... No changes are possible, save for a few driver preference adjustments" ([setup beginner's guide](https://support.iracing.com/support/solutions/articles/31000168572-iracing-setup-a-beginner-s-guide-on-how-to-get-started)).
+- Rookie series "feature Fixed setups, meaning your car will be identical to everyone else's" ([Graduating from Rookie Class](https://support.iracing.com/support/solutions/articles/31000173706-graduating-from-rookie-class)).
+- Fixed eNASCAR races: "All 40 drivers are on the same base setup, with only minor changes available, such as wheel pinion or brake cylinders. These adjustments are mostly options meant for setup comfort" ([iracing.com, May 2024](https://www.iracing.com/the-fixed-setup-is-in-enascar-goes-fixed-setup-racing-again-at-talladega/)).
+- ARCA manual: "Steering Ratio can be altered" in the fixed series ([ARCA manual](https://s100.iracing.com/wp-content/uploads/2025/03/ARCA_25_Manual_V1.pdf)).
+- Sporting Code glossary: "Fixed Setup - An event classification where participants are required to utilize an identical pre-built package of the customizable settings for a vehicle" ([Sporting Code](https://ir-core-sites.iracing.com/members/pdfs/iRacing_Sporting_Code.pdf)); the code has no rule listing locked or free items.
+So tyre pressure, brake bias and wing in fixed series stay UNCONFIRMED (no official list). A person with the sim can read it in a fixed series' garage: free items are the ones with an enabled control. Safe copy for the page: "no setup changes apart from a few driver-preference items that vary by car".
+
+### 6. Garage export button and telemetry folder path
+- **Export button: not documented.** iRacing's support text names Save As, Share and Shared Setups only: [Load custom setups](https://support.iracing.com/support/solutions/articles/31000133513-load-custom-setups-onto-your-racecar-) ("select Share on the Garage screen"; shared setups appear under Shared Setups) and [Where does the Simulator place my Chassis Setup files](https://support.iracing.com/support/solutions/articles/31000133493-where-does-the-simulator-place-my-chassis-setup-files-when-i-save-them-) (modified 9 Sep 2025): "a folder named iRacing is created in your Documents folder ... a subfolder is created (called setups) and then in that folder other folders with the names of each of the car's ... Any chassis setup changes you make and subsequently save will be saved to the corresponding folder"; the folder of a car "can be found at the top of the Load Car Setup Screen by clicking Garage, then My Setups". So the way to "export" is to copy the `.sto` file from that folder; whether the current garage has a button of that name can only be seen in the sim: UNCONFIRMED. A search-result summary of the 2026 S2 changelog (traxion.gg, third party, not read by me) says "the Shared Setups button is now only available at valid times": UNCONFIRMED.
+- **Telemetry folder:** no iRacing support article or manual gives it. The only iRacing document is the 2011 ATLAS quick-start: Alt-L arms logging and a new file is saved in `[My Documents]\iRacing\telemetry\` on each time in the car ([ATLAS quick-start](https://ir-core-sites.iracing.com/members/atlas/atlas_quickstart.pdf)). The support hot-key page lists Alt+L as the telemetry toggle ([hot keys](https://support.iracing.com/support/solutions/articles/31000133517)). Whether the current path still is `Documents\iRacing\telemetry` (flat or per-car sub-folder) is UNCONFIRMED; a person with the sim can check by pressing Alt+L, driving a lap and looking in the folder.
 
 ## Setups research (12 Dec 2026)
 
