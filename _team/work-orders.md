@@ -100,3 +100,26 @@ Goal: `setups/` becomes one of the main pages: a detailed car setup guide with a
 - Per-discipline cards and, for the main open-setup cars, a short "start here" setup note, only where the researcher found a source.
 - A "where setups live" block: in-garage setup screen, importing and exporting `.sto` files, the baseline and default setups, setup folders.
 - Every fact has a source; UNCONFIRMED items do not appear on the page.
+
+---
+
+## WO8: a 3D car on the setups page, with three.js (started 2026-12-13; from `TODO.md`, "3D car for the settings")
+
+Goal: each setting shown on a GT3-style car in 3D: more tyre pressure visibly inflates the tyre, toe turns the front wheels as seen from above, and the same for camber, ride height and rake, wing and body roll. An exploded view with a parts list (BOM style), each part linked to its setting block. Two developers share this order: **one owner per task, one branch per task** (`wo/8x-<slug>`, a pull request the other person merges, Rule 3). Write your name next to a task in `TODO.md` before you start it.
+
+**Fixed decisions.** three.js, copied into `assets/vendor/three/` (MIT, licence file kept, no CDN), loaded through an import map only on `setups/`, only when the 3D block scrolls into view. The car is built from three.js primitives in `assets/car3d.js` (a generic GT3 shape, no make, no livery); a Blender `.glb` body is a later, optional task (WO8f). Colours come from `tokens.css` through `getComputedStyle`. Render on demand (only when something changes), pixel ratio capped at 2. The 2D SVG demos stay: they are the fallback with no JS, no WebGL or `prefers-reduced-motion`. Angles are exaggerated so they can be seen, and the caption says so.
+
+**The API (WO8a builds it; WO8c and WO8d use it, so do not change it without telling the other person).** `assets/car3d.js` is an ES module. When ready it sets `window.car3d` and fires `car3d:ready` on `document`:
+- `car3d.set(param, v)`: `v` from 0 to 1, tweened (instant under reduced motion). Params, 0.5 = the neutral middle unless noted: `pressure` (all four tyres: 0 low and flatter, 1 high and taller), `camber` (0 upright, 1 most negative), `toe` (front axle: 0 toe-in, 0.5 straight, 1 toe-out), `rideFront`, `rideRear` (0 low, 1 high), `wing` (0 flattest, 1 steepest), `roll` (0 none, 1 most body roll, as in a corner).
+- `car3d.view(name)`: camera preset, `'three-quarter'` (default), `'front'`, `'top'`, `'side'`, `'rear'`.
+- `car3d.explode(t)`: 0 assembled, 1 fully exploded; each part moves out along its own vector.
+- `car3d.highlight(id | null)` and `car3d.parts`: `[{ id, label, setting }]`, where `setting` is the anchor of the setting block (`'pressure'`, `'camber'`, `'toe'`, `'ride-height'`, `'aero-balance'`, `'anti-roll'`, `'springs'`, `'dampers'`, `'brake-bias'` or `null`). Part ids: `body`, `wing`, `splitter`, `tyre-fl|fr|rl|rr`, `wheel-*`, `upright-*`, `wishbone-*`, `spring-*`, `damper-*`, `disc-*`, `arb-front`, `arb-rear`.
+
+| Task | Owner | Files | Needs |
+|---|---|---|---|
+| **WO8a** 3D core: vendor three.js, `assets/car3d.js` with the car, the API above, lazy loading and fallbacks; one viewer block at the top of `#settings` with view buttons and two sliders of its own (tyre pressure, toe) | Yunus | `assets/vendor/three/`, `assets/car3d.js`, a `car3d` block appended to `site.css`, the viewer block in `setups/index.html`, `README.md`, `_team/builder-notes.md` | nothing |
+| **WO8b** Research for the 3D: GT3 proportions (wheelbase, track, tyre sizes, ride heights) and the real ranges behind each slider (pressure, camber, toe, wing) from the GT3 manuals; one plain sentence and a source per BOM part | Ege | `_team/content-gaps.md`, new section | nothing |
+| **WO8c** Wire the settings to the viewer: each setting block's existing slider also drives `car3d.set`, the camera moves to the right view (`top` for toe, `front` for camber and pressure, `side` for ride height and wing); decide with the critic whether the viewer is sticky beside the settings on desktop | Ege | `assets/demos.js`, the setting blocks in `setups/index.html`, `site.css` | WO8a merged, WO8b |
+| **WO8d** Exploded view and parts list: an Explode control, a BOM list next to the car (hover or focus highlights the part, each row links to its setting block) | Yunus | `assets/car3d.js` (explode vectors), `assets/bom.js`, the BOM block in `setups/index.html`, `site.css` | WO8a merged, WO8b |
+| **WO8e** Review: 375 px on a phone, speed, reduced motion, no-JS, keyboard and focus; critic writes findings to `_team/critique.md` | Ege | `_team/critique.md` | WO8c and WO8d merged |
+| **WO8f** (optional, decide together) A Blender `.glb` body to replace the primitive body, same part ids | open | `assets/car3d.glb`, `assets/car3d.js` | WO8e |

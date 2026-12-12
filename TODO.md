@@ -20,7 +20,15 @@ Make the car setup page detailed and one of the main pages. Follow Hallmark and 
 - [x] Setup guidance per discipline (road, formula, oval, dirt): notes and manual links per discipline, and a start-here note for the BMW M2 CSR.
 - [ ] A short start-here note for more cars. Only the BMW M2 CSR has one; the other cars link to their manuals (`_team/content-gaps.md`, section 6, lists which have an iRacing manual).
 - [ ] Open for a person with the sim: what a fixed-setup series locks beyond the few driver preferences, whether the garage has an export button, and the current telemetry folder path (all UNCONFIRMED, so not on the page).
-- [x] Give the page a prominent place: home page entry, header and search topics.
+- [ ] **3D car for the settings (user request, 2026-12-13).** Show each setting on a real-looking car, for example a GT3: raising tyre pressure visibly inflates the tyre, toe turns the wheels as seen from above, and the same for camber, ride height and rake, and wing angle. Option to show the car as an exploded view with a parts list (BOM style): every part labelled, each linked to its setting block.
+  - **Decided 2026-12-13: three.js.** Work order **WO8** in `_team/work-orders.md` has the fixed decisions, the API between the tasks and the file list per task. One owner per task, one branch per task (`wo/8x-<slug>`) and a pull request the other person merges. Write your name next to a task before you start it.
+  - [ ] **WO8a** 3D core: three.js copied into `assets/vendor/three/`, `assets/car3d.js` (a GT3-style car built from primitives, the API), lazy loading and fallbacks, one viewer with tyre pressure and toe sliders. **Yunus, in progress** (branch `wo/8a-3d-core`).
+  - [ ] **WO8b** Research: GT3 proportions, the real ranges behind each slider, one sourced sentence per part. **Ege.** Can start now.
+  - [ ] **WO8c** Wire every setting block's slider to the 3D car and move the camera per setting. **Ege**, after WO8a is merged and WO8b.
+  - [ ] **WO8d** Exploded view and BOM parts list, each part linked to its setting. **Yunus**, after WO8a is merged and WO8b.
+  - [ ] **WO8e** Review at 375 px: speed, reduced motion, no-JS, keyboard. **Ege** (critic), after WO8c and WO8d.
+  - [ ] **WO8f** (optional) A Blender `.glb` body in place of the primitive one, same part ids. Decide together after WO8e.
+  - Floor rules: the current 2D SVG demos stay as the fallback with no JS, no WebGL or `prefers-reduced-motion`; the 3D view only adds to them. No real make or livery.
 - [x] Every fact with a source (UNCONFIRMED marked in `_team/content-gaps.md`); update `README.md` and `sitemap.xml` if files or pages change. (Done in WO7b; `sitemap.xml` did not change because no page was added.)
 
 ### Later
