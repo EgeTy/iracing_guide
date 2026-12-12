@@ -255,3 +255,11 @@ The critic session sent C41, C42 and C50 first, and I built them before the coor
 - In-SVG labels at 6.5 px were checked at 375 and 1280 only.
 - `setups/index.html`, `site.css` and `demos.js` will meet Yunus's WO8a and WO8c branches. My edits there are small, but `mount()` in `demos.js` was rewritten as a whole.
 - WO10 follow-up (coordinator): the C41 sentence 'Very stiff: that end's inside wheel can lift' now has a source on the roll block: Wikipedia, Anti-roll bar (general vehicle dynamics, not iRacing). A researcher check for an iRacing or manual source is still open.
+
+## Setups: where to start (2026-12-13, plain session, user request)
+
+**Changed files:** `setups/index.html` (new `#order` block inside "How a setup works", 7 steps in the existing `.steps` component, plus a contents link), `assets/site.js` (search topic "Where to start a setup"), `README.md` (setups row), `TODO.md`, `_team/content-gaps.md` (section 9, the research).
+
+**Checked:** 375 and 1280 px with no horizontal scroll and no console errors; the contents bar highlights the new link; planner page loads with no failed asserts; `sloplint setups/index.html assets/site.js`: 0 FAIL, 0 WARN.
+
+**Skipped / not checked:** no new CSS. The order of steps 4 to 7 comes from the 2011 Skip Barber guide only, and the page says so; the GT3 wing-before-bars step and the place of springs, dampers, differential and gearing are our reading. No screen reader.

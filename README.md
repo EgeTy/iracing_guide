@@ -17,7 +17,7 @@ Unofficial fan project. Not affiliated with or endorsed by iRacing.com Motorspor
 | `/cars/`, `/tracks/` | Every car and track with photos, prices and the series that use them |
 | `/series/` | All series with 4 or more weeks, 12 weeks each, current week highlighted. Each expanded row shows how often it races, the race length and the race rules from the schedule PDF (minimum entries, split, dropped weeks, incident limit) |
 | `/oval/`, `/dirt/` | Starter guides: the free cars, rookie series, licence path and etiquette for oval and for dirt (filled in from the data by `assets/discipline.js`) |
-| `/setups/` | A setups guide with a sticky contents bar: fixed vs open, how a setup works, 14 settings in `.setting` blocks (tyres, aero, suspension, brakes, differential, gearing; five with animations), a handling fixer by kind of car and corner phase, a tyre temperature reader, notes and manual links by discipline, and where setups live (`.sto` files, baseline setups, black box). Every effect links its iRacing source. Linked from the home page and early in the main nav |
+| `/setups/` | A setups guide with a sticky contents bar: fixed vs open, how a setup works, where to start (a sourced order of setup work), 14 settings in `.setting` blocks (tyres, aero, suspension, brakes, differential, gearing; five with animations), a handling fixer by kind of car and corner phase, a tyre temperature reader, notes and manual links by discipline, and where setups live (`.sto` files, baseline setups, black box). Every effect links its iRacing source. Linked from the home page and early in the main nav |
 | `/gear/` | PC requirements, wheels and pedals by budget, force-feedback settings, what to upgrade first |
 
 Search anything with `Ctrl+K` (or `/`).
