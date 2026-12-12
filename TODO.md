@@ -5,7 +5,6 @@ Open work for the iRacing Guide. Add new items under "Open", and move an item to
 ## Open
 
 ### Next
-- [ ] **WO11** Ege, in progress (2026-12-13, branch `wo/11-packs-offer`): the two confirmed car packs charged once in the planner, the 40% offer wording (new direct accounts only), the Steam $1 note, and the legacy-price check. It edits `assets/data.js`, `planner/planner.js`, `buy/index.html` and `start/index.html`: please avoid those four files until it is merged. Details: `_team/work-orders.md` (WO11) and the three items under Later.
 - [ ] Owner screenshots, then a hero and start-guide photo pass (C27, C38; 51 tracks still show the store tile).
 - [ ] 2027 Season 2 data update when iRacing publishes the schedule PDF (README, "Updating for a new season").
 - [ ] After 21 Dec 2026: update or remove `OFFER` in `assets/data.js` (the 40% offer ends). `OFFER` only hides the `data-offer` text; the end date is also typed into the page text (`buy/`, `start/`), so edit those too.
@@ -45,6 +44,7 @@ Make the car setup page detailed and one of the main pages. Follow Hallmark and 
 
 ## Done
 
+- [x] 2026-12-13: WO11 (Ege): the two confirmed car packs are charged once in the planner (a real plan with both packs and two tracks: $48.42, was $66.05), the 40% offer text follows iRacing's terms (new accounts only, not Steam or Epic, not renewals), the buy page has the Steam $1 note, legacy prices left as they are (the $2.95 figure has only a second-hand source). Still open: the store price of a pack (login only), the UNCONFIRMED packs, and whether the volume-discount tier counts a pack as one item.
 - [x] 2026-12-13: second critic round (C41 to C51, 11 findings) and its fixes, work order WO10: anti-roll bar demo teaches the right way round and cites iRacing, track tiles use the 350 px photos, demo sliders read as meaning, reduced motion keeps the sliders, wrapping contents bar, folded setting blocks on phones, separate price and selected colours.
 - [x] 2026-12-13: Yunus's PR #1 (setups: where to start) and PR #2 (WO8a, the 3D core) merged.
 - [x] 2026-12-13: planner switch for the 3 unranked series (a sixth category chip and a free-start plan); series rules from the PDF on the series page (minimum entries, split, drops, incident limit, for 128 series checked against the PDF text by script and the rest from the researcher's table); the 404 page works outside the Pages URL (WO9).
