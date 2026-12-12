@@ -5,6 +5,7 @@ Open work for the iRacing Guide. Add new items under "Open", and move an item to
 ## Open
 
 ### Next
+- [ ] **WO11** Ege, in progress (2026-12-13, branch `wo/11-packs-offer`): the two confirmed car packs charged once in the planner, the 40% offer wording (new direct accounts only), the Steam $1 note, and the legacy-price check. It edits `assets/data.js`, `planner/planner.js`, `buy/index.html` and `start/index.html`: please avoid those four files until it is merged. Details: `_team/work-orders.md` (WO11) and the three items under Later.
 - [ ] Owner screenshots, then a hero and start-guide photo pass (C27, C38; 51 tracks still show the store tile).
 - [ ] 2027 Season 2 data update when iRacing publishes the schedule PDF (README, "Updating for a new season").
 - [ ] After 21 Dec 2026: update or remove `OFFER` in `assets/data.js` (the 40% offer ends). `OFFER` only hides the `data-offer` text; the end date is also typed into the page text (`buy/`, `start/`), so edit those too.
