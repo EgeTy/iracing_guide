@@ -64,6 +64,10 @@ const rows = RAW.map((s, i) => [s, i]).filter(([s]) => SERIES.includes(s)).sort(
 // how often a series races and how long: "Heat 8 laps, ..." for dirt heats, per-week lengths when they change
 const timing = s => { const r = RACE_TIMES[s.name], f = s.setup === 'OF' && RACE_TIMES[s.name + ' - Fixed']; if (!r) return '';
   return `<p class="muted">${esc(r.every)}. ${f && f.len !== r.len ? `Race length: ${esc(r.len)} open, ${esc(f.len)} fixed.` : `Race length: ${esc(r.len)}.`}</p>`; };
+// race rules from the PDF: official with N entries, split at, drops, incident rule; a field the PDF leaves empty says nothing. Open and fixed versions can differ.
+const ruleText = r => [r.min != null && `At least ${r.min} entries make a race official.`, r.split != null && `Splits at ${r.split} entries.`, r.drops != null && (r.drops ? `${r.drops} weeks are dropped, so only your best weeks count.` : 'No weeks are dropped.'), r.rule].filter(Boolean).join(' ');
+const rules = s => { const o = RACE_RULES[s.name], f = s.setup === 'OF' && RACE_RULES[s.name + ' - Fixed']; if (!o) return '';
+  const a = ruleText(o), b = f && ruleText(f); return `<p class="muted">${b && b !== a ? `Open setup: ${esc(a)}<br>Fixed setup: ${esc(b)}` : esc(a)}</p>`; };
 const weekLen = (s, w) => { const r = RACE_TIMES[s.name]; return r && r.wk && r.wk[w] ? `<br><span class="muted">${esc(r.wk[w])}</span>` : ''; };
 // series that began before 15 Dec, and the 13th week of the three unranked series
 const note = s => s.name.startsWith('Winter iRacing') ? '<p class="muted">Titled 2026 Season: it runs 14 weeks from 12 Nov to 8 Feb. Only the weeks from 15 Dec are shown.</p>'
@@ -79,7 +83,7 @@ function draw() {
   const q = state.q.toLowerCase();
   const list = rows.filter(([s]) => (state.cat === 'all' || s.cat === state.cat) && (state.lic === 'all' || s.lic === state.lic) && (!q || s.name.toLowerCase().includes(q)));
   $('#list').innerHTML = list.map(([s, i]) => `<details id="s${i}"${opened.has('s' + i) ? ' open' : ''}><summary><span class="lic ${s.lic}">${s.lic}</span>${head(s, i)[0]}<span class="sname"><span>${esc(s.name)}</span><span class="muted small">${s.setup.includes('F') ? 'Fixed setup' : 'Open setup'}</span></span>${head(s, i)[1]}</summary>
-    <div class="stack"><p class="muted">${s.byWeek ? 'A different car every week, shown under each track.' : 'Car: ' + esc(needs(s))}</p>${timing(s)}${note(s)}
+    <div class="stack"><p class="muted">${s.byWeek ? 'A different car every week, shown under each track.' : 'Car: ' + esc(needs(s))}</p>${timing(s)}${rules(s)}${note(s)}
     <div class="week-row">${s.weeks.map((t, w) => t == null ? `<figure><div class="ph"></div><figcaption class="muted">Week ${w + 1}<br>No race</figcaption></figure>` : `<figure class="${w + 1 === week ? 'now' : ''}"><a class="tile" href="../tracks/#t${t}">${photo(TRACKS[t])}</a><figcaption><b>Week ${w + 1}</b> ${weekDate(w)}<br>${esc(TRACKS[t].name)} ${tag(TRACKS[t].price)}${weekLen(s, w)}${s.byWeek ? `<br><span class="muted">${esc(needs({ cars: s.byWeek[w] }))}</span>` : ''}</figcaption></figure>`).join('')}</div></div></details>`).join('') || '<p class="muted">No series match.</p>';
   $('#count').textContent = `${list.length} of ${rows.length} series`;
   document.querySelectorAll('[data-cat]').forEach(b => b.setAttribute('aria-pressed', b.dataset.cat === state.cat));

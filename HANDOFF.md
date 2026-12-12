@@ -18,10 +18,7 @@ From the "Skipped / not checked" lines in `_team/build-log.md`:
 - **Social cards:** the tags are live, but no one has seen a card in a real Discord, Reddit or Facebook preview.
 - **Car packs** (for example the Caterham 420R and the Academy sold together) are not modelled, so the planner may double-count them. The community source is UNCONFIRMED.
 - **Retired and legacy cars** are not added (P3).
-- **The 3 unranked series** have no planner switch.
-- **Series rules** from the PDF (minimum entries, split, incident limit) are not shown; only frequency and length are.
 - **Fonts** load from Google, not self-hosted. There is no service worker or offline support.
-- **The 404 page** only works on the Pages URL (`<base href="/iracing_guide/">`).
 - **Steam and Epic prices** differ, which is UNCONFIRMED and not shown.
 - **The 40% offer** hides itself after 21 Dec 2026. Next season, update `OFFER` in `assets/data.js`.
 

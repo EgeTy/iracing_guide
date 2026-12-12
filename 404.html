@@ -3,17 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- A server sends this page for a missing URL at any depth, so every link needs the site root. The base is the GitHub Pages root (right with no JS); the script moves it to / on a local server or a custom domain. -->
+<base href="/iracing_guide/">
+<script>if (location.pathname.indexOf('/iracing_guide/') !== 0) document.querySelector('base').href = '/';</script>
+<script>document.documentElement.classList.add('js')</script>
 <title>Red flag: page not found | iRacing Guide</title>
 <meta name="description" content="This page does not exist. Head back to the iRacing Guide.">
 <meta name="theme-color" content="#10131a">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
-<base href="/iracing_guide/">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Teko:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/tokens.css"><link rel="stylesheet" href="assets/base.css"><link rel="stylesheet" href="assets/site.css">
 </head>
-<body data-root="/iracing_guide/" data-page="404">
+<body data-page="404">
+<script>document.body.dataset.root = document.querySelector('base').getAttribute('href');</script>
 <header class="top" id="top"></header>
 <main id="main" class="container section" style="display:grid;gap:var(--space-lg);justify-items:start;min-height:60svh;align-content:center">
   <i class="stripe stripe--s" aria-hidden="true" style="background:var(--lic-r)"></i>

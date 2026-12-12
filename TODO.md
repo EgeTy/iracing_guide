@@ -18,7 +18,7 @@ Make the car setup page detailed and one of the main pages. Follow Hallmark and 
 - [x] Animations that teach, for example how a setting changes the car's behaviour (camber, tyre pressure, ride height, aero balance).
 - [x] Deepen the existing handling-symptom checker and the tyre temperature reader. (Done in WO7b: the fixer covers road, formula, oval and dirt by corner phase. The reader uses the 2010 guide's rule of thumb; iRacing gives no separate bands per discipline.)
 - [x] Setup guidance per discipline (road, formula, oval, dirt): notes and manual links per discipline, and a start-here note for the BMW M2 CSR.
-- [ ] A short start-here note for more cars. Only the BMW M2 CSR has one; the other cars link to their manuals (`_team/content-gaps.md`, section 6, lists which have an iRacing manual).
+- [x] A short start-here note for more cars. Done 2026-12-13 in WO9: the BMW M4 GT3, Ferrari 296 GT3, Hyundai Elantra N TCR, Late Model Stock and ARCA manuals each have a collapsed note (what the manual says to start with, no setup copied). The cars with no manual on iRacing's page, and the manuals the researcher did not read (Civic Type R, Veloster N and Audi RS 3 TCR, Mazda MX-5 Cup beyond the setting facts, Gen 4 Cup, dirt cars), have no note.
 - [ ] Open for a person with the sim: what a fixed-setup series locks beyond the few driver preferences, whether the garage has an export button, and the current telemetry folder path (all UNCONFIRMED, so not on the page).
 - [ ] **3D car for the settings (user request, 2026-12-13).** Show each setting on a real-looking car, for example a GT3: raising tyre pressure visibly inflates the tyre, toe turns the wheels as seen from above, and the same for camber, ride height and rake, and wing angle. Option to show the car as an exploded view with a parts list (BOM style): every part labelled, each linked to its setting block.
   - **Decided 2026-12-13: three.js.** Work order **WO8** in `_team/work-orders.md` has the fixed decisions, the API between the tasks and the file list per task. One owner per task, one branch per task (`wo/8x-<slug>`) and a pull request the other person merges. Write your name next to a task before you start it.
@@ -29,6 +29,7 @@ Make the car setup page detailed and one of the main pages. Follow Hallmark and 
   - [ ] **WO8e** Review at 375 px: speed, reduced motion, no-JS, keyboard. **Ege** (critic), after WO8c and WO8d.
   - [ ] **WO8f** (optional) A Blender `.glb` body in place of the primitive one, same part ids. Decide together after WO8e.
   - Floor rules: the current 2D SVG demos stay as the fallback with no JS, no WebGL or `prefers-reduced-motion`; the 3D view only adds to them. No real make or livery.
+- [x] Give the page a prominent place: home page entry, header and search topics.
 - [x] Every fact with a source (UNCONFIRMED marked in `_team/content-gaps.md`); update `README.md` and `sitemap.xml` if files or pages change. (Done in WO7b; `sitemap.xml` did not change because no page was added.)
 
 ### Later
@@ -36,13 +37,11 @@ Make the car setup page detailed and one of the main pages. Follow Hallmark and 
 - [ ] Check the social cards in a real Discord, Reddit and Facebook preview.
 - [ ] Model car packs (for example Caterham 420R and Academy sold together); the source is UNCONFIRMED.
 - [ ] Add retired and legacy cars (P3).
-- [ ] Planner switch for the 3 unranked series.
-- [ ] Show series rules from the PDF (minimum entries, split, incident limit).
 - [ ] Self-host the fonts; consider offline support.
-- [ ] Make the 404 page work outside the Pages URL (`<base href="/iracing_guide/">`).
 - [ ] Steam and Epic prices differ (UNCONFIRMED); verify before showing.
 - [ ] Setup flag of the three GT3 Regional Tours (`assets/data.js`, RAW): marked open (`O`) without an official source. optimal-lap.gg says fixed; the 2027 S1 PDF does not say. Confirm on iracing.com or in the sim, then change the flag and remove the `UNCONFIRMED` comment above RAW.
 
 ## Done
 
+- [x] 2026-12-13: planner switch for the 3 unranked series (a sixth category chip and a free-start plan); series rules from the PDF on the series page (minimum entries, split, drops, incident limit, for 128 series checked against the PDF text by script and the rest from the researcher's table); the 404 page works outside the Pages URL (WO9).
 - [x] 2026-12-11: first full review cycle, work orders WO1 to WO6 (see `_team/build-log.md`).

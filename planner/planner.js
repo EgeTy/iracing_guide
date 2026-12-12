@@ -1,6 +1,6 @@
 const state={cat:'s',tab:'plans',lic:'R',cars:new Set(),tracks:new Set()}; // lic: the highest licence class you hold
 const $=s=>document.querySelector(s);
-const CATNAME={s:'Sports Car',f:'Formula',o:'Oval',do:'Dirt oval',dr:'Dirt road'}; // u (unranked) has no switch: its 3 free-car series are on the series page
+const CATNAME={s:'Sports Car',f:'Formula',o:'Oval',do:'Dirt oval',dr:'Dirt road',u:'Unranked'};
 const hasTrack=(t,set=state.tracks)=>TRACKS[t].price===0||set.has(t)||(t===NCOMBINED&&set.has(NGP)&&set.has(NORD));
 const hasCar=s=>s.cars.some(c=>CARS[c].price===0||state.cars.has(c));
 const allowed=s=>LIC.indexOf(s.lic)<=LIC.indexOf(state.lic);
@@ -259,7 +259,7 @@ console.assert(RAW.reduce((a,s)=>a+s.weeks.reduce((x,t)=>x+(t||0),0),0)===114841
 console.assert(SETS.flat().every(c=>CARS[c]),'unknown car id');
 console.assert(RAW.every(s=>s.weeks.every(t=>t===null||TRACKS[t])),'unknown track id');
 console.assert(TRACKS.length===154&&Object.keys(CARS).length===151&&RAW.length===133&&SETS.length===97,'data size changed'); // WO4: 63 tracks, 70 cars, 72 series and 49 car sets added
-console.assert(LIC==='RDCBA'&&RAW.every(s=>LIC.includes(s.lic))&&RAW.every(s=>s.cat in CATNAME||s.cat==='u'),'licence or category code'); // WO4: class A and the oval, dirt and unranked codes
+console.assert(LIC==='RDCBA'&&RAW.every(s=>LIC.includes(s.lic))&&RAW.every(s=>s.cat in CATNAME),'licence or category code'); // class A and the oval, dirt and unranked codes
 console.assert(Object.values(CARS).every(c=>c.big&&c.img&&c.small)&&TRACKS.every(t=>t.kind&&t.region),'car photo or track kind missing');
 console.assert(money(cost(['amg3'],[61,66,30,73,17]).total)==='$73.70','price maths');
 console.assert(JSON.stringify(clean({name:'x',cars:['amg3','nope','mx5'],tracks:[17,9999]}))==='{"name":"x","cat":"s","cars":["amg3"],"tracks":[17]}','saved plan cleanup');
@@ -291,12 +291,12 @@ if(H.has('plan')&&PLANS[+H.get('plan')]){
   const c=CARS[H.get('car')]?H.get('car'):null,t=H.has('track')&&TRACKS[+H.get('track')]?+H.get('track'):null;
   if(c){
     if(CARS[c].price)state.cars.add(c);
-    const own=SERIES.find(s=>s.cars.includes(c));if(own&&own.cat!=='u')state.cat=own.cat;
+    const own=SERIES.find(s=>s.cars.includes(c));if(own)state.cat=own.cat;
     state.tab=CARS[c].price?'cars':'sched';
   }
   if(t!=null){
     if(TRACKS[t].price)state.tracks.add(t);
-    if(!inCat().some(s=>s.weeks.includes(t))){const own=SERIES.find(s=>s.weeks.includes(t)&&s.cat!=='u');if(own)state.cat=own.cat}
+    if(!inCat().some(s=>s.weeks.includes(t))){const own=SERIES.find(s=>s.weeks.includes(t));if(own)state.cat=own.cat}
     if(!c)state.tab=TRACKS[t].price?'tracks':'plans';
   }
   render();
