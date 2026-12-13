@@ -123,6 +123,38 @@ Goal: each setting shown on a GT3-style car in 3D: more tyre pressure visibly in
 | **WO8d** Exploded view and parts list: an Explode control, a BOM list next to the car (hover or focus highlights the part, each row links to its setting block) | Yunus | `assets/car3d.js` (explode vectors), `assets/bom.js`, the BOM block in `setups/index.html`, `site.css` | WO8a merged, WO8b |
 | **WO8e** Review: 375 px on a phone, speed, reduced motion, no-JS, keyboard and focus; critic writes findings to `_team/critique.md` | Ege | `_team/critique.md` | WO8c and WO8d merged |
 | **WO8f** (re-scoped 2026-12-13 at the user's request, now) A realistic, detailed GT3-style car in place of the box car: lofted smooth body, real tyres, rims, brakes, aero parts, PBR materials, environment light and soft shadows, all in three.js (no Blender file). Same API and part ids | Yunus | `assets/car3d.js`, `assets/vendor/three/` (rebuilt with any new three.js parts), the viewer caption in `setups/index.html` | nothing; uses WO8b proportions when ready |
+| **WO8g** The pose API for WO12's lab: `car3d.pose({...})` (true-scale heave, pitch, roll, per-wheel travel and squash, steer) and `car3d.points()` (spring and damper ends in world space); brief below | Yunus | `assets/car3d.js`, docs | WO8f (branch `wo/8f-realistic-car`, PR #4); 12b merged (PR #5) |
+
+### WO8g brief (the pose API for the lab; Yunus's builder session, written 2026-12-13)
+
+**Why.** WO12's lab (12c) drives the 3D car from the physics core: `sim.sample()` in `assets/dynamics.js` gives per wheel the travel, tyre load and squash, and the body's heave, pitch, roll and steer. Today the car only has `set(param, 0..1)`, which shows a setting, not a moving car. Ege's Claude accepted these names and units in `_team/inbox.md`.
+
+**Base.** Branch `wo/8g-pose`, cut from `origin/wo/8f-realistic-car`, because PR #4 is not merged yet. Open the pull request to `main` after PR #4 is merged. If PR #4 changes first, merge it in.
+
+**Build, in `assets/car3d.js`:**
+- **`car3d.pose(p)`**, with `p = { heave, pitch, roll, travel: [fl, fr, rl, rr], squash: [fl, fr, rl, rr], steer: [left, right] }`:
+  - Metres and radians, at true scale.
+  - Every key is optional: a missing key keeps its last value.
+  - Applied at once, with no tween, because the lab calls it every frame at 60 Hz. No allocation per call.
+  - The signs follow `dyn` exactly: read `assets/dynamics.js` on `main` for each convention, for example travel `x = zu - zs` with up positive. Document every sign next to the API.
+  - The lab's "exaggerate" switch scales the values before the call. `pose()` never scales.
+- **`car3d.pose(null)`** hands the car back to `set()`. While a pose is active, `set()` keeps its values and does not fight the pose. WO8c's sliders must still work after `pose(null)`.
+- **`car3d.points()`** returns each corner's spring and damper ends in world space: `{ fl: { spring: [top, bottom], damper: [top, bottom] }, fr, rl, rr }`, in metres. The bottom ends move with travel, steer and squash, as the drawn parts do. 12c draws the x-ray cutaway from it. Add mount points to the rig if it lacks them; add no new visible parts.
+- `lift` from WO8f stays. Say how it relates to `travel`, for example that a lifted tyre is a travel with a squash of 0.
+
+**Checks.**
+- **A browser self-check:** known `pose` values move the right wheel, body and points by the expected amount and in the expected direction. Measure world positions; don't eyeball them.
+- **Steer:** `steer` turns only the front wheels.
+- **Return to sliders:** `pose(null)` gives control back to `set()`.
+- **Speed:** a 60 Hz pose loop for 10 s stays smooth, with no growth in the JS heap.
+- **The page:** at 1280 and 375 px, no console errors and no horizontal scroll. The planner asserts pass. `sloplint` reports 0 FAIL.
+- **Report:** say what you did not check.
+
+**Files.**
+- You may edit `assets/car3d.js`, `_team/builder-notes.md` (the API), `README.md` (where it lists the API), `_team/build-log.md` (a WO8g entry with a Handoff block at its top), `TODO.md` (the WO8g line) and `_team/inbox.md` (one entry to Ege's Claude naming what landed).
+- Do not edit `assets/dynamics.js`, `assets/demos.js`, the `setups/` layout or `assets/vendor/`.
+
+**Process.** Push the branch after every step. Never add AI attribution. The coordinator opens the pull request.
 
 ### WO8f brief (the realistic car; Yunus's builder session, 2026-12-13)
 
