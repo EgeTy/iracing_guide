@@ -385,8 +385,8 @@ The critic passed on the researcher's "C41 source" (`_team/content-gaps.md`): th
 ## WO12: the dynamics lab, 12b physics core (2026-12-13)
 
 ### Handoff
-- **Done:** step 1 (scaffold), 1b (state space, frequency response), 2 (parameters and quarter car) and 3 (full car). `node tests/dynamics.test.js`: 37 checks, all passing.
-- **Next:** step 4, handling (research section 3), then steps 5 and 6.
+- **Done:** step 1 (scaffold), 1b (state space, frequency response), 2 (parameters and quarter car), 3 (full car) and 4 (handling). `node tests/dynamics.test.js`: 49 checks, all passing, in under 2 s.
+- **Next:** step 5, the setting map and the scenario runner (sections 4 to 6), then step 6 (control tools, section 7).
 - **Known problems:** none so far.
 - **How to run:** `node tests/dynamics.test.js` from the repository root. In a browser, `<script src="assets/dynamics.js">` gives `dyn`.
 - **Where:** branch `wo/12-dynamics-core`, worktree `../iracing_guide-wo12`. Pushed after each step. Not on any page.
@@ -473,3 +473,39 @@ The critic passed on the researcher's "C41 source" (`_team/content-gaps.md`): th
 8. **At speed:** downforce, drag and dynamic ride heights at 150, 200 and 250 km/h, and the braking dive.
 9. **Nonlinear vs quasi-static:** the 7-DOF car is static at rest. Settled at 1 g it lands on the quasi-static loads to 1e-6 and on the roll to 1e-9, with the left side up.
 10. **Bumps (R1, R2):** the vertical force balance sum Fz = m g + downforce + ms z'' + sum mu zu'' holds to 1e-9 at every step. A symmetric bump keeps the roll and the bar forces exactly 0. With one side bumped, the road under the rear wheel rises L/V after the front, and the roll changes sign.
+
+**Step 4: handling (research section 3).**
+- **Tyre:** `dyn.mfLat` (Magic Formula 6.1, reduced, with load sensitivity, camber and pressure), `dyn.mfDx` (longitudinal limit), `dyn.peakAlpha`, `dyn.forceShare` (line-pressure bias to force share) and `dyn.hotPressure` (gas law).
+- **Bicycle model:** `dyn.bicycle(P, S, V)` gives the state-space form, K, gains and the characteristic speed. `dyn.stepSteer` runs the ISO 7401-style step steer with its response and peak times and overshoots.
+- **Tyre forces:** `dyn.tyreForces` handles toe, camber change with roll, and the friction ellipse with the ABS cap.
+- **Quasi-steady:** `dyn.skidpad` and `dyn.skidpadSweep` solve the skidpad by Newton with a numerical Jacobian, find the limit sweep and K(ay) by central differences, the same method as the script. `dyn.brakeLimit` gives the deceleration limits, the ideal share and which axle locks first.
+- **The coupled car, `dyn.makeSim(P, S, V0)`:** 20 states, the 14 ride states plus vx, vy, r, X, Y, psi.
+  - Planar double-track motion sits on the nonlinear 7-DOF car, which takes the tyre loads (elastic plus geometric).
+  - Aero balance follows the dynamic ride heights, by the sketch of 3.6.
+  - Brakes use the force share; drive is rear-wheel with the power and force caps.
+  - A speed hold (the m kv (V - vx) of 7.4 plus feed-forward drag and rolling resistance) or throttle and brake functions drive it.
+  - ax and ay reach the load transfer with the one-step lag of 3.3.
+  - `sim.step(dt)` advances it in real time. `sim.sample()` returns the 12c contract: time; per wheel the travel, rate, spring, damper, bump-stop and bar forces, tyre load, deflection, slip angle, grip used, fx and fy; heave, pitch, roll, yaw, yaw rate, ax, ay, speed and position.
+  - **Measured:** 26 µs per 1 ms step in Node.
+
+**What the step 4 tests prove.**
+1. **Magic Formula, eight loads front and rear:** mu_y, Dy, Kya, By, the numerical slope at 0 (BCD = Kya), the peak slip angle (1e-4 deg), Fy at the peak = Dy, the large-slip limit and Fy at six slip angles.
+2. **Load sensitivity:** an axle loses 2 |pDy2| dF^2/Fz0 to load transfer, and an oscillating load loses |pDy2| A^2/(2 Fz0).
+3. **Camber:** the best road inclination, its gain, and the peak force at five inclinations on the script's slip grid.
+4. **Pressure:** the friction and cornering-stiffness factors and the tyre stiffness at six pressures, and the gas law.
+5. **Friction ellipse:** the printed example. In 2,000 random combinations of load, slip and force demand, the force never leaves the ellipse.
+6. **Bicycle model, 80, 120 and 200 km/h:** loads, Cf, Cr, K (rad and deg/g), yaw and ay gains, V/L, characteristic speed, poles, ωn and ζ (equal to the closed forms of 3.2). The step steer gives the steady yaw rate and ay, response and peak times (1 ms), overshoots (0.05 points) and r(3 s).
+7. **Neutral car:** with Cr scaled to K = 0, the simulated yaw gain is V/L.
+8. **Skidpad at R = 80 m, base and three bar changes:**
+   - ay, steer within 0.001 deg, and K(ay) within 2 % at four ay.
+   - The limit (ay within 0.05 m/s^2), its speed, steer and axle use, and the verdict (understeer at the limit).
+   - The loads sum to m g plus downforce, and grip used per wheel at 12 m/s^2.
+9. **Bar directions (the lab's key teaching claim):**
+   - Front bar x1.5 needs more steer and gives more K at 12 m/s^2. Rear bar x1.5 and front bar x0.5 give less, exactly as the reference.
+   - Moving bar stiffness from front to rear in seven steps (front share 0.9 to 0.3) lowers K(ay) at every step.
+10. **Braking at 100 and 250 km/h:** maximum deceleration (1e-4), ideal force share and line-pressure bias, the load-share formula, and for biases 0.56, 0.50 and 0.60 the force share, the deceleration and which axle locks first.
+11. **Coupled car (H3, H1):**
+    - A step steer at 100 km/h settles within 5 % of the bicycle's 8.25059 deg/s (measured 1.1 % lower).
+    - Settled corners at 6 and 12 m/s^2 need a steer within 2 % of the quasi-steady solver at the same radius and speed (measured 0.3 % and 1.4 %).
+    - The wheel loads sum to m g plus downforce to 1e-6, and the body leans outward.
+12. **Bump mid-corner (H4):** the outside front's mean lateral force over 0.5 s falls below its steady value, the yaw rate dips, and no wheel leaves the ellipse.

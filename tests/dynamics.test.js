@@ -429,5 +429,181 @@ check('7-DOF bumps: vertical force balance at every step, a symmetric bump never
   assert.ok(Math.max(...rolls) > 0 && Math.min(...rolls) < 0, 'roll changes sign');
 });
 
+// ---------- step 4: handling (research section 3; references from section 9, SECTION 3) ----------
+const DEGR = dyn.DEG;
+check('Magic Formula: mu_y, Dy, Kya, By, the BCD slope, the peak, the large-slip limit and Fy at six slip angles (section 9: Magic Formula rows)', () => {
+  const rows = [
+    ['F', 2000, '1.751429', '3502.8571', '69339.623', '14.139401', '6.21993', '2833.8710', ['1184.97', '2204.78', '3294.07', '3492.36', '3381.99', '3225.39']],
+    ['F', 3500, '1.700000', '5950.0000', '105000.000', '12.605042', '6.97706', '4813.6511', ['1802.48', '3408.20', '5370.77', '5949.98', '5817.89', '5550.87']],
+    ['F', 5000, '1.648571', '8242.8571', '124155.405', '10.758701', '8.17442', '6668.6115', ['2141.22', '4116.02', '6903.71', '8190.22', '8176.15', '7835.49']],
+    ['F', 7000, '1.580000', '11060.0000', '131250.000', '8.476492', '10.37529', '8947.7280', ['2274.05', '4441.97', '7981.06', '10544.88', '11056.34', '10804.62']],
+    ['R', 2500, '1.750233', '4375.5814', '110649.545', '18.062831', '4.86890', '3539.9197', ['1864.03', '3297.60', '4329.50', '4277.05', '4103.99', '3928.01']],
+    ['R', 4300, '1.700000', '7310.0000', '165120.000', '16.134454', '5.45083', '5913.9142', ['2802.76', '5090.73', '7106.95', '7222.92', '6948.92', '6636.33']],
+    ['R', 6000, '1.652558', '9915.3488', '193711.168', '13.954640', '6.30228', '8021.6857', ['3312.29', '6175.60', '9286.04', '9891.61', '9587.67', '9143.32']],
+    ['R', 8500, '1.582791', '13453.7209', '206385.883', '10.957451', '8.02614', '10884.2889', ['3557.75', '6827.91', '11377.94', '13387.70', '13326.34', '12760.94']],
+  ];
+  for (const [ax, Fz, mu, Dy, Kya, By, pk, lim, fys] of rows) {
+    const k = dyn.mfLat(P, 0, Fz, 0, P.p0, ax), w = `${ax} ${Fz}`;
+    closeTo(k.muy, mu, 1e-6, `${w} mu_y`); closeTo(k.Dy, Dy, 1e-6, `${w} Dy`); closeTo(k.Kya, Kya, 1e-6, `${w} Kya`); closeTo(k.By, By, 1e-6, `${w} By`);
+    const e = 1e-7, slope = (dyn.mfLat(P, e, Fz, 0, P.p0, ax).Fy - dyn.mfLat(P, -e, Fz, 0, P.p0, ax).Fy) / (2 * e);
+    closeTo(slope, Kya, 1e-6, `${w} BCD slope`); closeTo(k.By * k.Cy * k.Dy, Kya, 1e-12, `${w} B C D = Kya`);
+    const ap = dyn.peakAlpha(P, Fz, ax);
+    assert.ok(Math.abs(ap / DEGR - Number(pk)) <= 1e-4, `${w} peak alpha ${ap / DEGR} vs ${pk}`);
+    closeTo(dyn.mfLat(P, ap, Fz, 0, P.p0, ax).Fy, Dy, 1e-6, `${w} Fy at the peak = Dy`);
+    closeTo(k.Dy * Math.sin(k.Cy * Math.PI / 2), lim, 1e-6, `${w} large-slip limit`);
+    [1, 2, 4, 7, 10, 15].forEach((a, i) => closeTo(dyn.mfLat(P, a * DEGR, Fz, 0, P.p0, ax).Fy, fys[i], 1e-6, `${w} Fy at ${a} deg`));
+  }
+  closeTo(Math.tan(Math.PI / (2 * P.pCy1)) / dyn.mfLat(P, 0, P.Fz0F).By / DEGR, '9.43876', 1e-6, 'peak alpha with Ey = 0');
+});
+check('load sensitivity: an axle loses 2 |pDy2| dF^2 / Fz0 of grip to load transfer; an oscillating load loses |pDy2| A^2 / (2 Fz0) (section 9: front axle peak force, oscillating load)', () => {
+  const F = 3500, dF = 1000, Fz0 = P.Fz0F;
+  closeTo(2 * P.pDy1 * F + 2 * P.pDy2 * F * (F - Fz0) / Fz0 + 2 * P.pDy2 * dF * dF / Fz0, '11831.4286', 1e-6, 'closed form');
+  closeTo(dyn.dyPeak(P, F + dF) + dyn.dyPeak(P, F - dF), '11831.4286', 1e-6, 'sum of Dy'); closeTo(2 * Math.abs(P.pDy2) * dF * dF / Fz0, '68.5714', 1e-6, 'loss');
+  const A = 1500, n = 100000; let sum = 0;
+  for (let i = 0; i < n; i++) sum += dyn.dyPeak(P, F + A * Math.sin(2 * Math.PI * i / n));
+  closeTo(sum / n, '5911.4286', 1e-6, 'mean Dy'); closeTo(dyn.dyPeak(P, F), '5950.0000', 1e-6, 'Dy(F)'); closeTo(Math.abs(P.pDy2) * A * A / (2 * Fz0), '38.5714', 1e-6, 'drop');
+});
+check('camber: the best road inclination and the peak force at five inclinations (section 9: camber)', () => {
+  const gopt = P.pVy3 / (2 * P.pDy1 * P.pDy3);
+  closeTo(gopt, '0.050588', 1e-6, 'gs_opt'); closeTo(Math.asin(gopt) / DEGR, '2.8997', 1e-6, 'deg'); closeTo(P.pVy3 ** 2 / (4 * P.pDy1 * P.pDy3), '0.043506', 1e-6, 'gain');
+  for (const [g, best, f0] of [[-3, '5471.9639', '-315.0625'], [0, '5949.9999', '0.0000'], [1.5, '6066.8139', '157.5852'], [Math.asin(gopt) / DEGR, '6102.2705', '304.5412'], [4.5, '6056.0517', '472.3238']]) {
+    let mx = -Infinity;
+    for (let i = 0; i <= 4000; i++) mx = Math.max(mx, dyn.mfLat(P, i * 20 / 4000 * DEGR, 3500, g * DEGR).Fy);
+    closeTo(mx, best, 1e-6, `best at ${g}`); closeTo(dyn.mfLat(P, 0, 3500, g * DEGR).Fy, f0, 1e-6, `Fy(0) at ${g}`);
+  }
+});
+check('pressure: the friction and cornering-stiffness factors and the tyre vertical stiffness; the gas law (section 9: pressure, gas law check)', () => {
+  for (const [p, mu, kya, kt] of [[170, '0.977500', '0.940000', '295350.0'], [185, '1.000000', '0.970000', '312675.0'], [192.5, '1.002812', '0.985000', '321337.5'], [200, '1.000000', '1.000000', '330000.0'], [215, '0.977500', '1.030000', '347325.0'], [230, '0.932500', '1.060000', '364650.0']]) {
+    const dpi = (p - P.p0) / P.p0;
+    closeTo(dyn.mfLat(P, 0, P.Fz0F, 0, p).muy / dyn.mfLat(P, 0, P.Fz0F).muy, mu, 1e-6, `mu at ${p}`);
+    closeTo(1 + P.pPy3 * dpi + P.pPy4 * dpi * dpi, mu, 1e-6, `mu formula at ${p}`);
+    closeTo(dyn.mfLat(P, 0, P.Fz0F, 0, p).Kya / dyn.mfLat(P, 0, P.Fz0F).Kya, kya, 1e-6, `Kya at ${p}`);
+    closeTo(dyn.makeCar(P, { ...SU, pressure: p }).kt[0], kt, 1e-6, `ktF at ${p}`);
+  }
+  closeTo(dyn.hotPressure(140, 20, 80), '189.393', 1e-6, '140 kPa cold at 80 C'); closeTo(dyn.hotPressure(140, 20, 92.885), '200', 1e-4, 'reaches 200 kPa near 92.885 C');
+});
+check('the friction ellipse bounds the combined force (section 9: friction ellipse example)', () => {
+  const fy0 = dyn.mfLat(P, 4 * DEGR, 3500).Fy, Dx = dyn.mfDx(P, 3500), fy = fy0 * Math.sqrt(1 - (3000 / Dx) ** 2);
+  closeTo(Dx, '5775.0000', 1e-6, 'Dx'); closeTo(fy0, '5370.7708', 1e-6, 'Fy0'); closeTo(fy, '4589.2285', 1e-6, 'Fy');
+  closeTo((3000 / Dx) ** 2 + (fy / dyn.dyPeak(P, 3500)) ** 2, '0.864762', 1e-6, 'ellipse');
+  const r = dyn.rng(5), out = dyn.newTyreOut();
+  for (let i = 0; i < 2000; i++) {
+    const Fz = [0, 1, 2, 3].map(() => 500 + 9000 * r()), dem = [0, 1, 2, 3].map(() => (r() * 2 - 1) * 20000);
+    dyn.tyreForces(P, SU, Fz, (r() - 0.5) * 0.05, 10 + 60 * r(), (r() - 0.5) * 4, (r() - 0.5), (r() - 0.5) * 0.2, dem, out);
+    for (let k = 0; k < 4; k++) assert.ok(out.used[k] <= 1 + 1e-9 && Math.abs(out.fx[k]) <= out.Dx[k] + 1e-9, `combined force inside the ellipse (${out.used[k]})`);
+  }
+});
+check('linear bicycle: K, gains, characteristic speed, poles and the step steer at 80, 120 and 200 km/h (section 9: linear bicycle model)', () => {
+  const rows = [
+    [80, ['3430.763', '4219.368', '207471.21', '326473.28', '0.00071677', '0.402739', '7.276524', '8.230453', '161.7005', '61.3750', '-16.03427', '5.39557', '16.91774', '0.947778'],
+      ['0.126999', '2.82221', '136.20', '370.20', '0.093', '202.20', null, '0.126999']],
+    [120, ['3637.198', '4504.445', '214797.88', '339334.47', '0.00070178', '0.394314', '9.579229', '12.345679', '319.3076', '62.0273', '-11.09155', '5.73994', '12.48877', '0.888122'],
+      ['0.167189', '5.57297', '150.80', '324.90', '1.337', '267.10', '0.132', '0.167189']],
+    [200, ['4297.790', '5416.692', '234091.37', '372305.67', '0.00065867', '0.370092', '11.738104', '20.576132', '652.1169', '64.0249', '-7.28024', '6.18990', '9.55598', '0.761852'],
+      ['0.204869', '11.38159', '134.10', '284.50', '9.650', '302.80', '1.846', '0.204869']],
+  ];
+  for (const [kmh, b, st] of rows) {
+    const V = kmh / 3.6, bk = dyn.bicycle(P, SU, V), w = `${kmh} km/h`;
+    closeTo(bk.FzF, b[0], 1e-6, `${w} FzF`); closeTo(bk.FzR, b[1], 1e-6, `${w} FzR`); closeTo(bk.Cf, b[2], 1e-6, `${w} Cf`); closeTo(bk.Cr, b[3], 1e-6, `${w} Cr`);
+    closeTo(bk.K, b[4], 1e-6, `${w} K`); closeTo(bk.K * G / DEGR, b[5], 1e-6, `${w} K deg/g`);
+    closeTo(bk.yawGain, b[6], 1e-6, `${w} yaw gain`); closeTo(V / P.L, b[7], 1e-6, `${w} V/L`); closeTo(bk.ayGain, b[8], 1e-6, `${w} ay gain`); closeTo(bk.vch, b[9], 1e-6, `${w} Vch`);
+    const ev = dyn.eig(bk.A), p = ev.find(e => e.im > 0);
+    closeTo(p.re, b[10], 1e-5, `${w} pole re`); closeTo(p.im, b[11], 1e-5, `${w} pole im`);
+    const pl = dyn.pole(p); closeTo(pl.wn, b[12], 1e-5, `${w} wn`); closeTo(pl.zeta, b[13], 1e-5, `${w} zeta`);
+    // the closed forms of 3.2 give the same poles
+    const { Cf, Cr } = bk, D = dyn.derived(P), m = P.mass, wn2 = Cf * Cr * P.L ** 2 / (m * P.Iz * V * V) * (1 + bk.K * V * V / P.L), twoZw = (Cf + Cr) / (m * V) + (D.a ** 2 * Cf + D.b ** 2 * Cr) / (P.Iz * V);
+    near(pl.wn ** 2, wn2, 1e-9 * wn2, 'wn^2 formula'); near(2 * pl.zeta * pl.wn, twoZw, 1e-9 * twoZw, '2 zeta wn formula');
+    const s = dyn.stepSteer(bk, P);
+    closeTo(s.rss, st[0], 1e-6, `${w} steady yaw rate`); closeTo(s.ayss, st[1], 1e-6, `${w} steady ay`); closeTo(s.rEnd, st[7], 1e-6, `${w} r(3 s)`);
+    assert.ok(Math.abs(s.resp * 1000 - Number(st[2])) <= 1, `${w} response time ${s.resp * 1000}`); assert.ok(Math.abs(s.peakT * 1000 - Number(st[3])) <= 1, `${w} peak time`);
+    assert.ok(Math.abs(s.over - Number(st[4])) <= 0.05, `${w} overshoot ${s.over}`); assert.ok(Math.abs(s.ayResp * 1000 - Number(st[5])) <= 1, `${w} ay response time`);
+    if (st[6] == null) assert.ok(s.ayOver <= 0.01, `${w} no ay overshoot`); else assert.ok(Math.abs(s.ayOver - Number(st[6])) <= 0.05, `${w} ay overshoot ${s.ayOver}`);
+  }
+});
+check('a neutral-steer car (K = 0) has the yaw gain V/L (section 9: check, Cr scaled so that K = 0)', () => {
+  const V = 30, bk = dyn.bicycle(P, SU, V), D = dyn.derived(P), Cr = D.a * bk.Cf / D.b, m = P.mass, a = D.a, b = D.b, Cf = bk.Cf;
+  closeTo(Cr, '259556.15', 1e-6, 'Cr for K = 0');
+  const n = { ...bk, Cr, K: m * (b * Cr - a * Cf) / (P.L * Cf * Cr), A: [[-(Cf + Cr) / (m * V), -(a * Cf - b * Cr) / (m * V) - V], [-(a * Cf - b * Cr) / (P.Iz * V), -(a * a * Cf + b * b * Cr) / (P.Iz * V)]] };
+  near(n.K, 0, 1e-15, 'K'); closeTo(dyn.stepSteer(n, P).rEnd / DEGR, '11.111111', 1e-6, 'simulated yaw gain = V/L'); closeTo(V / P.L, '11.111111', 1e-6, 'V/L');
+});
+const sweeps = {};
+const sweep = (name, kF, kR) => (sweeps[name] = sweeps[name] || dyn.skidpadSweep(P, SU, 80, kF, kR));
+check('quasi-steady skidpad, R = 80 m: steer, K(ay), grip used, the limit and its verdict, for the base car and three bar changes (section 9: quasi-steady skidpad)', () => {
+  closeTo(dyn.bicycle(P, SU, Math.sqrt(2 * 80)).K, '0.00072506', 1e-6, 'linear K at the ay = 2 speed');
+  const ref = {
+    base: [P.karbF, P.karbR, [['1.9999', '2.01878', '0.00073043'], ['6.0000', '2.21265', '0.00102497'], ['9.9993', '2.53558', '0.00196689'], ['11.9978', '2.81672', '0.00305633']], ['36.7852', '16.8888', '6.32428', '0.9819', '0.8454', '16668.730']],
+    'front bar x1.5': [P.karbF * 1.5, P.karbR, [['1.9999', '2.01674', '0.00071803'], ['6.0000', '2.21382', '0.00107807'], ['9.9993', '2.56713', '0.00221231'], ['11.9979', '2.88718', '0.00350857']], ['36.7070', '16.8208', '6.66938', '0.9850', '0.8382', '16659.586']],
+    'rear bar x1.5': [P.karbF, P.karbR * 1.5, [['1.9999', '2.01970', '0.00073586'], ['6.0000', '2.21190', '0.00099890'], ['9.9993', '2.52009', '0.00184811'], ['11.9978', '2.78239', '0.00283695']], ['36.8281', '16.9262', '6.24061', '0.9813', '0.8484', '16673.767']],
+    'front bar x0.5': [P.karbF * 0.5, P.karbR, [['1.9999', '2.02209', '0.00075071'], ['6.0000', '2.21104', '0.00094202'], ['9.9993', '2.48657', '0.00158446'], ['11.9976', '2.70699', '0.00234796']], ['36.8867', '16.9731', '5.56473', '0.9761', '0.8561', '16680.645']],
+  };
+  for (const [name, [kF, kR, ats, lim]] of Object.entries(ref)) {
+    const sw = sweep(name, kF, kR);
+    [2, 6, 10, 12].forEach((ayt, i) => {
+      const x = sw.at[ayt], [ay, delta, K] = ats[i];
+      assert.ok(x, `${name} ay ${ayt} solved`);
+      closeTo(x.sol.ay, ay, 1e-6, `${name} ay`); assert.ok(Math.abs(x.sol.u[0] / DEGR - Number(delta)) <= 0.001, `${name} delta at ${ayt}: ${x.sol.u[0] / DEGR} vs ${delta}`);
+      assert.ok(Math.abs(x.K - Number(K)) <= 0.02 * Number(K), `${name} K(ay) at ${ayt}: ${x.K} vs ${K}`);
+    });
+    const L = sw.limit;
+    assert.ok(Math.abs(L.sol.ay - Number(lim[1])) <= 0.05, `${name} limit ay ${L.sol.ay}`); assert.ok(Math.abs(L.V - Number(lim[0])) <= 0.01, `${name} limit V ${L.V}`);
+    assert.ok(Math.abs(L.sol.u[0] / DEGR - Number(lim[2])) <= 0.01, `${name} limit delta ${L.sol.u[0] / DEGR}`);
+    assert.ok(Math.abs(L.sol.axleUsed[0] - Number(lim[3])) <= 0.002 && Math.abs(L.sol.axleUsed[1] - Number(lim[4])) <= 0.002, `${name} axle use ${L.sol.axleUsed}`);
+    assert.ok(L.sol.axleUsed[0] > L.sol.axleUsed[1], `${name}: front axle nearer its limit, understeer at the limit`);
+    const sum = L.sol.Fz.reduce((a, b) => a + b, 0); near(sum, P.mass * G + L.sol.q.FLf + L.sol.q.FLr, 1e-9 * sum, `${name} loads sum to m g + downforce`);
+    closeTo(sum, lim[5], 1e-5, `${name} load sum`);
+  }
+  // grip used per wheel at 12 m/s^2, base car: 0.7207 0.6573 0.6527 0.6441
+  sweep('base').at[12].sol.used.forEach((u, i) => closeTo(u, ['0.7207', '0.6573', '0.6527', '0.6441'][i], 1e-6, `grip used ${i}`));
+});
+check('anti-roll bar directions at 12 m/s^2 match the reference exactly, and moving bar stiffness from front to rear lowers K(ay) at every step', () => {
+  const at = n => sweep(n).at[12], base = at('base');
+  assert.ok(at('front bar x1.5').sol.u[0] > base.sol.u[0] && at('front bar x1.5').K > base.K, 'front bar x1.5: more steer, more understeer');
+  assert.ok(at('rear bar x1.5').sol.u[0] < base.sol.u[0] && at('rear bar x1.5').K < base.K, 'rear bar x1.5: less');
+  assert.ok(at('front bar x0.5').sol.u[0] < base.sol.u[0] && at('front bar x0.5').K < base.K, 'front bar x0.5: less');
+  const total = P.karbF + P.karbR, R = 80, Ks = [];
+  for (const share of [0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3]) {
+    const kF = total * share, kR = total - kF, s = [-0.05, 0, 0.05].map(dv => dyn.skidpad(P, SU, R, Math.sqrt((12 + dv) * R), null, kF, kR));
+    Ks.push((s[2].u[0] - s[0].u[0]) / (s[2].ay - s[0].ay));
+  }
+  for (let i = 1; i < Ks.length; i++) assert.ok(Ks[i] < Ks[i - 1], `K(ay) falls at step ${i}: ${Ks.join(', ')}`);
+});
+check('braking: the deceleration limit, the ideal share and which axle locks first, at 100 and 250 km/h (section 9: braking from 100 and 250 km/h)', () => {
+  for (const [kmh, dec, bt, bp, bl, rows] of [
+    [100, '17.08172', '0.677923', '0.539034', '0.696785', [[0.56, '0.696133', '16.45987', 'front'], [0.50, '0.642857', '16.11590', 'rear'], [0.60, '0.729730', '15.42466', 'front']]],
+    [250, '24.66416', '0.668594', '0.528481', '0.694772', [[0.56, '0.696133', '23.44450', 'front'], [0.50, '0.642857', '23.68887', 'rear'], [0.60, '0.729730', '22.12023', 'front']]]]) {
+    const b = dyn.brakeLimit(P, SU, kmh / 3.6);
+    closeTo(b.ideal.decel, dec, 1e-4, 'max deceleration'); closeTo(b.ideal.bbTrue, bt, 1e-6, 'ideal force share'); closeTo(b.ideal.bpTrue, bp, 1e-6, 'ideal line-pressure bias'); closeTo(b.ideal.bbLoad, bl, 1e-6, 'load-share formula');
+    for (const [bias, fs, d, lock] of rows) { const w = b.withBias(bias); closeTo(w.forceShare, fs, 1e-6, 'force share'); closeTo(w.decel, d, 1e-4, `decel at ${bias}`); assert.equal(w.locksFirst, lock, `locks first at ${bias}`); }
+  }
+});
+const steadySim = (ay, R = 80, S = SU, Pp = P) => {
+  const V = Math.sqrt(ay * R), sp = dyn.skidpad(Pp, S, R, V), sim = dyn.makeSim(Pp, S, V);
+  sim.y[14] = V * Math.cos(sp.u[1]); sim.y[15] = V * Math.sin(sp.u[1]); sim.y[16] = V / R; sim.inputs.hold = V; sim.inputs.steer = () => sp.u[0];
+  for (let i = 0; i < 4000; i++) sim.step(1e-3);
+  return { sim, sp, V };
+};
+check('the coupled double-track car: step steer within 5 % of the bicycle, and a settled corner within 2 % of the quasi-steady steer (scenarios H3, H1)', () => {
+  const V = 100 / 3.6, bk = dyn.bicycle(P, SU, V), d0 = 4 * (P.L + bk.K * V * V) / (V * V);
+  closeTo(d0 / DEGR, '0.96467', 1e-6, 'ISO 7401 steer for 4 m/s^2'); // section 9: ISO 7401-style step steer
+  const sim = dyn.makeSim(P, SU, V); sim.inputs.hold = V; sim.inputs.steer = t => d0 * Math.min(Math.max((t - 1) / 0.1, 0), 1);
+  for (let i = 0; i < 5000; i++) sim.step(1e-3);
+  const r = sim.sample().yawRate / DEGR, ref = Number('8.25059'); // section 9: steady yaw rate 8.25059 deg/s
+  assert.ok(Math.abs(r - ref) <= 0.05 * ref, `double-track yaw rate ${r} vs bicycle ${ref}`);
+  for (const ay of [6, 12]) {
+    const { sim: s2, sp } = steadySim(ay), o = s2.sample(), Rd = o.speed / o.yawRate, q = dyn.skidpad(P, SU, Rd, o.speed);
+    assert.ok(Math.abs(sp.u[0] - q.u[0]) <= 0.02 * q.u[0], `ay ${ay}: steer ${sp.u[0] / DEGR} vs quasi-steady ${q.u[0] / DEGR} deg at the same R and V`);
+    const sum = o.wheels.reduce((a, w) => a + w.load, 0), want = P.mass * G + s2.last.aero.FLf + s2.last.aero.FLr;
+    near(sum, want, 1e-6 * want, `ay ${ay}: wheel loads sum to m g + downforce`);
+    assert.ok(o.roll > 0 && o.wheels[1].load > o.wheels[0].load, 'left turn: the body leans right, the right wheels carry more');
+  }
+});
+check('a bump at the outside front mid-corner lowers its mean lateral force and the yaw rate dips (scenario H4, load sensitivity)', () => {
+  const { sim, V } = steadySim(12), s0 = sim.sample(), t1 = sim.t + 0.01, fy = [], rs = [];
+  sim.ex.roads[1] = dyn.halfSine(0.025, 1.0, V, t1);
+  while (sim.t < t1 + 0.5) { sim.step(1e-3); const s = sim.sample(); fy.push(s.wheels[1].fy); rs.push(s.yawRate); assert.ok(s.wheels.every(w => w.grip <= 1 + 1e-9), 'inside the ellipse'); }
+  assert.ok(fy.reduce((a, b) => a + b, 0) / fy.length < s0.wheels[1].fy, 'mean FR lateral force falls');
+  assert.ok(Math.min(...rs) < s0.yawRate, 'yaw rate dips');
+});
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exitCode = fail ? 1 : 0;

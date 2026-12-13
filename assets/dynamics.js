@@ -561,8 +561,224 @@
     return o;
   }
 
+  // ======================================================================================================
+  // Section 3: handling. Slip angle positive gives a positive (leftward) force (3.1, the Gillespie and Rajamani sign).
+  // ======================================================================================================
+  // Magic Formula 6.1, reduced, pure side slip (3.4). gy: road inclination (rad), p: hot pressure (kPa), axle 'F' or 'R'.
+  function mfLat(P, alpha, Fz, gy = 0, p = P.p0, axle = 'F') {
+    const Fz0 = P['Fz0' + axle], dfz = (Fz - Fz0) / Fz0, dpi = (p - P.p0) / P.p0, gs = Math.sin(gy);
+    const muy = (P.pDy1 + P.pDy2 * dfz) * (1 + P.pPy3 * dpi + P.pPy4 * dpi * dpi) * (1 - P.pDy3 * gs * gs) * P.LMUY;
+    const Dy = muy * Fz;
+    const Kya = P['LKY' + axle] * P.pKy1 * Fz0 * (1 + P.pPy1 * dpi) * Math.sin(P.pKy4 * Math.atan(Fz / (P.pKy2 * (1 + P.pPy2 * dpi) * Fz0)));
+    const Cy = P.pCy1, By = Kya / (Cy * Dy), Ey = P.pEy1 + P.pEy2 * dfz, SVy = P.pVy3 * Fz * gs, SHy = (P.pKy6 * Fz * gs - SVy) / Kya;
+    const x = alpha + SHy, Bx = By * x;
+    return { Fy: Dy * Math.sin(Cy * Math.atan(Bx - Ey * (Bx - Math.atan(Bx)))) + SVy, Dy, Kya, By, Cy, Ey, SVy, muy };
+  }
+  // longitudinal force limit Dx (3.5)
+  function mfDx(P, Fz, gy = 0, p = P.p0, axle = 'F') {
+    const Fz0 = P['Fz0' + axle], dfz = (Fz - Fz0) / Fz0, dpi = (p - P.p0) / P.p0;
+    return (P.pDx1 + P.pDx2 * dfz) * (1 + P.pPx3 * dpi) * (1 - P.pDx3 * Math.sin(gy) ** 2) * Fz * P.LMUX;
+  }
+  // slip angle of the peak force: where Cy atan(phi) = pi/2 (3.4), by bisection
+  function peakAlpha(P, Fz, axle = 'F') {
+    const k = mfLat(P, 0, Fz, 0, P.p0, axle), target = Math.tan(Math.PI / (2 * k.Cy));
+    let lo = 1e-6, hi = 1;
+    for (let i = 0; i < 200; i++) { const mid = 0.5 * (lo + hi), x = k.By * mid; if (x - k.Ey * (x - Math.atan(x)) < target) lo = mid; else hi = mid; }
+    return 0.5 * (lo + hi);
+  }
+  // front share of brake FORCE from iRacing-style line-pressure bias and the front/rear brake gain (section 5, SKETCH gain)
+  const forceShare = (P, S) => S.brakeBias * P.brakeGain / (S.brakeBias * P.brakeGain + (1 - S.brakeBias));
+  // hot pressure from cold by the gas law at constant volume (STANDARD; absolute pressures, kPa gauge in and out)
+  const hotPressure = (cold, tCold, tHot, pa = 101.325) => (cold + pa) * (273.15 + tHot) / (273.15 + tCold) - pa;
+
+  // linear bicycle model at speed V (3.2): axle cornering stiffness from Kya at static plus aero corner loads
+  function bicycle(P, S, V, D = derived(P)) {
+    const ae = aero(P, S, V), FzF = D.cornerF * G + ae.FLf / 2, FzR = D.cornerR * G + ae.FLr / 2;
+    const Cf = 2 * mfLat(P, 0, FzF, 0, S.pressure, 'F').Kya, Cr = 2 * mfLat(P, 0, FzR, 0, S.pressure, 'R').Kya;
+    const m = P.mass, a = D.a, b = D.b, L = P.L, Iz = P.Iz, K = m * (b * Cr - a * Cf) / (L * Cf * Cr);
+    return {
+      Cf, Cr, K, FzF, FzR, V,
+      A: [[-(Cf + Cr) / (m * V), -(a * Cf - b * Cr) / (m * V) - V], [-(a * Cf - b * Cr) / (Iz * V), -(a * a * Cf + b * b * Cr) / (Iz * V)]],
+      B: [Cf / m, a * Cf / Iz],
+      yawGain: V / (L + K * V * V), ayGain: V * V / (L + K * V * V), vch: K > 0 ? Math.sqrt(L / K) : null, vcrit: K < 0 ? Math.sqrt(-L / K) : null,
+    };
+  }
+  // ISO 7401-style step steer on the linear bicycle (7.3): steer ramp to d0 over tr; times from 50 % of the steer input
+  function stepSteer(bk, P, d0 = DEG, tr = 0.1, T = 3, dt = 1e-4) {
+    const { A, B, V, K } = bk, st = rk4(2), x = new Float64Array(2), dx = new Float64Array(2), L = P.L;
+    const f = (t, y, d) => { const u = d0 * Math.min(Math.max(t / tr, 0), 1); d[0] = A[0][0] * y[0] + A[0][1] * y[1] + B[0] * u; d[1] = A[1][0] * y[0] + A[1][1] * y[1] + B[1] * u; };
+    const rss = V / (L + K * V * V) * d0, ayss = V * rss, n = Math.round(T / dt);
+    let t90 = null, ta90 = null, rpk = -Infinity, tpk = 0, aypk = -Infinity;
+    for (let i = 0; i <= n; i++) {
+      const t = i * dt; f(t, x, dx); const r = x[1], ay = dx[0] + V * x[1];
+      if (t90 == null && r >= 0.9 * rss) t90 = t;
+      if (ta90 == null && ay >= 0.9 * ayss) ta90 = t;
+      if (r > rpk) { rpk = r; tpk = t; }
+      if (ay > aypk) aypk = ay;
+      if (i < n) st(f, t, x, dt);
+    }
+    const t50 = tr / 2;
+    return { rss, ayss, resp: t90 - t50, peakT: tpk - t50, over: 100 * (rpk - rss) / rss, ayResp: ta90 - t50, ayOver: 100 * (aypk - ayss) / ayss, rEnd: x[1] };
+  }
+
+  // per-wheel tyre forces in the body frame (3.3 to 3.5). Fz, fxDem: per wheel [FL, FR, RL, RR]; phi: body roll.
+  // xs, ys: wheel positions from the whole-car CG. Writes into out (allocation-free when out is reused).
+  function tyreForces(P, S, Fz, phi, vx, vy, r, delta, fxDem, out = newTyreOut(), D = derived(P)) {
+    const xs = [D.a, D.a, -D.b, -D.b], ys = [P.tf / 2, -P.tf / 2, P.tr / 2, -P.tr / 2], tF = S.toeF * DEG, tR = S.toeR * DEG;
+    const dl = [delta - tF, delta + tF, -tR, tR], cam = [S.camberF * DEG, -S.camberF * DEG, S.camberR * DEG, -S.camberR * DEG], cc = [P.ccF, P.ccF, P.ccR, P.ccR];
+    for (let i = 0; i < 4; i++) {
+      const axle = i < 2 ? 'F' : 'R', vxi = vx - ys[i] * r, vyi = vy + xs[i] * r, fz = Math.max(Fz[i], 0);
+      const al = dl[i] - Math.atan2(vyi, Math.max(Math.abs(vxi), 1));
+      const gy = cam[i] - (1 - cc[i]) * phi;
+      if (fz <= 0) { out.FX[i] = out.FY[i] = out.fx[i] = out.fy[i] = out.used[i] = 0; out.alpha[i] = al; out.fymax[i] = 0; out.Dx[i] = 0; continue; } // wheel in the air
+      const k = mfLat(P, al, fz, gy, S.pressure, axle), Dx = mfDx(P, fz, gy, S.pressure, axle);
+      const fx = Math.min(Math.max(fxDem[i], -S.absCap * Dx), Dx), fy = k.Fy * Math.sqrt(Math.max(0, 1 - (fx / Dx) ** 2));
+      const c = Math.cos(dl[i]), s = Math.sin(dl[i]);
+      out.FX[i] = fx * c - fy * s; out.FY[i] = fx * s + fy * c;
+      out.fymax[i] = k.Dy + Math.abs(k.SVy);
+      out.used[i] = Math.sqrt((fx / Dx) ** 2 + (fy / out.fymax[i]) ** 2);
+      out.alpha[i] = al; out.fx[i] = fx; out.fy[i] = fy; out.Dx[i] = Dx;
+    }
+    return out;
+  }
+  function newTyreOut() { const z = () => new Float64Array(4); return { FX: z(), FY: z(), fx: z(), fy: z(), used: z(), alpha: z(), fymax: z(), Dx: z() }; }
+
+  // quasi-steady circle (3.3): unknowns delta, beta and the rear drive force; quasi-static loads with aero.
+  // Newton with a numerical Jacobian, as the reference script. Returns null when it fails (a lifted wheel or no convergence).
+  function skidpad(P, S, R, V, guess = null, karbF = P.karbF, karbR = P.karbR, D = derived(P)) {
+    const xs = [D.a, D.a, -D.b, -D.b], ys = [P.tf / 2, -P.tf / 2, P.tr / 2, -P.tr / 2], m = P.mass;
+    const resid = u => {
+      const [delta, beta, Fd] = u, vx = V * Math.cos(beta), vy = V * Math.sin(beta), r = V / R, ay = vx * r, ax = -vy * r;
+      const q = quasiLoads(P, S, ax, ay, V, karbF, karbR, D);
+      if (q.Fz.some(f => f <= 0)) return null;
+      const t = tyreForces(P, S, q.Fz, q.phi, vx, vy, r, delta, [0, 0, Fd / 2, Fd / 2], newTyreOut(), D);
+      let FX = 0, FY = 0, Mz = 0;
+      for (let i = 0; i < 4; i++) { FX += t.FX[i]; FY += t.FY[i]; Mz += xs[i] * t.FY[i] - ys[i] * t.FX[i]; }
+      const res = [FX - q.FD - P.fr * q.Fz.reduce((s, f) => s + f, 0) - m * ax, FY - m * ay, Mz];
+      const axleUsed = [(Math.abs(t.fy[0]) + Math.abs(t.fy[1])) / (t.fymax[0] + t.fymax[1]), (Math.abs(t.fy[2]) + Math.abs(t.fy[3])) / (t.fymax[2] + t.fymax[3])];
+      return { res, info: { Fz: q.Fz, q, used: Array.from(t.used), alpha: Array.from(t.alpha), Fy: Array.from(t.fy), ay, axleUsed } };
+    };
+    let u = guess ? guess.slice() : [P.L / R, 0, 0];
+    const scale = [1e-6, 1e-6, 1e-2];
+    for (let it = 0; it < 60; it++) {
+      const e = resid(u);
+      if (!e) return null;
+      if (Math.max(...e.res.map(Math.abs)) < 1e-7) return { u, ...e.info };
+      const J = zeros(3);
+      for (let j = 0; j < 3; j++) {
+        const du = u.slice(); du[j] += scale[j];
+        const e2 = resid(du); if (!e2) return null;
+        for (let i = 0; i < 3; i++) J[i][j] = (e2.res[i] - e.res[i]) / scale[j];
+      }
+      let step;
+      try { step = solve(J, e.res.map(x => -x)); } catch (err) { return null; }
+      const big = Math.max(Math.abs(step[0]), Math.abs(step[1]));
+      if (big > 0.05) step = step.map(s => s * 0.05 / big);
+      u = u.map((x, i) => x + step[i]);
+    }
+    return null;
+  }
+  // the sweep of the reference script: the limit by raising V until the solver fails or ay falls, and K(ay) = d delta / d ay
+  // by central differences at fixed R around each target ay
+  function skidpadSweep(P, S, R, karbF = P.karbF, karbR = P.karbR, ayTargets = [2, 6, 10, 12]) {
+    const D = derived(P), out = { at: {} };
+    let u = null, V = 8, stepV = 0.5, last = null;
+    while (stepV > 0.002) {
+      const sol = skidpad(P, S, R, V, u, karbF, karbR, D);
+      if (!sol || (last && sol.ay < last.sol.ay)) { V -= stepV; stepV /= 2; V += stepV; continue; }
+      u = sol.u; last = { V, sol }; V += stepV;
+    }
+    out.limit = last;
+    for (const ayt of ayTargets) {
+      const res = [-0.05, 0, 0.05].map(dv => skidpad(P, S, R, Math.sqrt((ayt + dv) * R), null, karbF, karbR, D));
+      out.at[ayt] = res.every(Boolean) ? { sol: res[1], K: (res[2].u[0] - res[0].u[0]) / (res[2].ay - res[0].ay) } : null;
+    }
+    return out;
+  }
+  // straight-line braking at speed V (3.5): the deceleration with the ideal force share, and with the setup's bias
+  function brakeLimit(P, S, V, D = derived(P)) {
+    const m = P.mass, gyF = S.camberF * DEG, gyR = S.camberR * DEG, axleDx = q => [2 * mfDx(P, q.Fz[0], gyF, S.pressure, 'F'), 2 * mfDx(P, q.Fz[2], gyR, S.pressure, 'R')];
+    let ax = -1.2 * G, q, DxF, DxR;
+    for (let i = 0; i < 100; i++) {
+      q = quasiLoads(P, S, ax, 0, V, P.karbF, P.karbR, D); [DxF, DxR] = axleDx(q);
+      const axn = -(DxF + DxR + q.FD + P.fr * q.Fz.reduce((s, f) => s + f, 0)) / m;
+      if (Math.abs(axn - ax) < 1e-10) break;
+      ax = axn;
+    }
+    const bbLoad = (m * G * D.b / P.L - m * ax * D.h / P.L + q.FLf) / (m * G + q.FLf + q.FLr), bt = DxF / (DxF + DxR);
+    const ideal = { decel: -ax, bbTrue: bt, bpTrue: bt / (P.brakeGain * (1 - bt) + bt), bbLoad };
+    const withBias = bp => {
+      const bb = forceShare(P, { ...S, brakeBias: bp });
+      let axb = -G, lim;
+      for (let i = 0; i < 200; i++) {
+        const qq = quasiLoads(P, S, axb, 0, V, P.karbF, P.karbR, D), [F, Rr] = axleDx(qq);
+        lim = F / bb < Rr / (1 - bb) ? 'front' : 'rear';
+        const axn = -(Math.min(F / bb, Rr / (1 - bb)) + qq.FD + P.fr * qq.Fz.reduce((s, f) => s + f, 0)) / m;
+        if (Math.abs(axn - axb) < 1e-10) break;
+        axb = axn;
+      }
+      return { bias: bp, forceShare: bb, decel: -axb, locksFirst: lim };
+    };
+    return { ideal, withBias };
+  }
+
+  // ------------------------------------------------------------------------------------------------------
+  // The coupled car: double-track planar motion (3.3) on the 7-DOF ride model (2.3), with Magic Formula tyres, the friction
+  // ellipse, brakes, rear drive and aero. State (20): ride 14, then vx, vy, r, X, Y, psi. ax and ay for the load transfer come
+  // from the previous derivative evaluation (the one-step lag of 3.3). Inputs per time: steer (road-wheel angle, rad), brake
+  // force demand (N), throttle 0..1, or a speed to hold; roads per wheel [f(t) -> [zr, dzr]].
+  // ------------------------------------------------------------------------------------------------------
+  function makeSim(P, S, V0 = 0, D = derived(P)) {
+    const car = makeCar(P, S, D), y = new Float64Array(20), dy = new Float64Array(20), tyre = newTyreOut(), st = rk4(20);
+    y[14] = V0;
+    const xs = [D.a, D.a, -D.b, -D.b], ys = [P.tf / 2, -P.tf / 2, P.tr / 2, -P.tr / 2], bb = forceShare(P, S), m = P.mass;
+    const ex = { roads: [flat, flat, flat, flat], ax: 0, ay: 0, FLf: 0, FLr: 0 }, fxDem = new Float64Array(4);
+    const sim = { P, S, D, car, y, dy, tyre, t: 0, ex, inputs: { steer: () => 0, brake: () => 0, throttle: () => 0, hold: null, kv: 2 }, last: { ax: 0, ay: 0, FD: 0, aero: null } };
+    function f(t, s, d) {
+      const vx = s[14], vy = s[15], r = s[16], inp = sim.inputs;
+      const zbF = s[0] - D.as_ * s[1], zbR = s[0] + D.bs * s[1], ae = aero(P, S, vx, S.rideFront + zbF, S.rideRear + zbR);
+      ex.FLf = ae.FLf; ex.FLr = ae.FLr; ex.ax = sim.last.ax; ex.ay = sim.last.ay;
+      const o = rideEval(car, t, s, d, ex);
+      // longitudinal demand: a speed to hold (feedforward drag and rolling, plus m kv (V - vx)), or throttle and brake
+      const froll = P.fr * (o.fz[0] + o.fz[1] + o.fz[2] + o.fz[3]);
+      let drive = 0, brake = 0;
+      if (inp.hold != null) { const want = m * inp.kv * (inp.hold - vx) + ae.FD + froll; if (want >= 0) drive = want; else brake = -want; }
+      else { drive = Math.min(1, Math.max(0, inp.throttle(t))) * Math.min(P.FdMax, P.power / Math.max(vx, 5)); brake = Math.max(0, inp.brake(t)); }
+      fxDem[0] = fxDem[1] = -bb * brake / 2; fxDem[2] = fxDem[3] = (drive - (1 - bb) * brake) / 2;
+      tyreForces(P, S, o.fz, s[2], vx, vy, r, inp.steer(t), fxDem, tyre, D);
+      let FX = 0, FY = 0, Mz = 0;
+      for (let i = 0; i < 4; i++) { FX += tyre.FX[i]; FY += tyre.FY[i]; Mz += xs[i] * tyre.FY[i] - ys[i] * tyre.FX[i]; }
+      const ax = (FX - ae.FD - Math.sign(vx) * froll) / m, ay = FY / m;
+      d[14] = ax + vy * r; d[15] = ay - vx * r; d[16] = Mz / P.Iz;
+      const c = Math.cos(s[19]), sn = Math.sin(s[19]);
+      d[17] = vx * c - vy * sn; d[18] = vx * sn + vy * c; d[19] = r;
+      sim.pending = { ax, ay, FD: ae.FD, aero: ae };
+    }
+    sim.f = f;
+    // one real-time step: RK4 with the lag values from the start of the step, then refresh them
+    sim.step = function (dt) {
+      st(f, sim.t, y, dt); sim.t += dt;
+      f(sim.t, y, dy); sim.last = sim.pending;
+      return sim;
+    };
+    // the contract 12c draws from: per wheel and body outputs of the current state
+    sim.sample = function () {
+      const o = car.out, v = Math.hypot(y[14], y[15]);
+      return {
+        t: sim.t,
+        wheels: [0, 1, 2, 3].map(i => ({
+          travel: o.x[i], rate: o.v[i], spring: o.fs[i], damper: o.fd[i], bumpStop: o.fb[i], bar: o.farb[i],
+          load: o.fz[i], deflection: o.defl[i], slip: tyre.alpha[i], grip: tyre.used[i], fx: tyre.fx[i], fy: tyre.fy[i],
+        })),
+        heave: y[0], pitch: y[1], roll: y[2], yaw: y[19], yawRate: y[16], ax: sim.last.ax, ay: sim.last.ay, speed: v, vx: y[14], vy: y[15], X: y[17], Y: y[18],
+      };
+    };
+    f(0, y, dy); sim.last = sim.pending; // refresh the outputs and lag values for t = 0
+    return sim;
+  }
+
   return {
-    version: '12b.3-full-car',
+    version: '12b.4-handling',
     rk4,
     mat: { zeros, identity, copy, transpose, mul, matvec, lu, luSolve, solve, inv, det },
     eig, pole, mck, fresp, freq, rng,
@@ -570,5 +786,6 @@
     CONST, GT3, SETUP, G, RHO, DEG, derived,
     corner, damper, flat, halfSine, sineRoad, qcEval, qcRun, qcEnergy, qcA, qcStatic, modes, dyPeak,
     rollStiffness, aero, quasiLoads, ridePitch, fullCarMatrices, makeCar, rideEval,
+    mfLat, mfDx, peakAlpha, forceShare, hotPressure, bicycle, stepSteer, tyreForces, newTyreOut, skidpad, skidpadSweep, brakeLimit, makeSim,
   };
 });
