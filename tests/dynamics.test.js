@@ -105,6 +105,12 @@ check('eig: diagonal, rotation, trace and determinant identities on random matri
     near(pr.re, d, 1e-7 * Math.max(1, Math.abs(d), mag ** n * 1e-12), 'product of eigenvalues = det');
   }
 });
+check('expm: a rotation generator gives cos and sin, a diagonal gives exp, and exp(A) exp(-A) = I (scaling and squaring)', () => {
+  for (const w of [0.3, 5, 40]) { const E = dyn.mat.expm([[0, w], [-w, 0]]); near(E[0][0], Math.cos(w), 1e-10, `cos ${w}`); near(E[0][1], Math.sin(w), 1e-10, `sin ${w}`); }
+  const Dg = dyn.mat.expm([[-3, 0], [0, 2]]); near(Dg[0][0], Math.exp(-3), 1e-12, 'exp(-3)'); near(Dg[1][1], Math.exp(2), 1e-10, 'exp(2)'); near(Dg[0][1], 0, 1e-14, 'off-diagonal');
+  const r = dyn.rng(7), A = Array.from({ length: 5 }, () => Array.from({ length: 5 }, () => 4 * r() - 2)), I = dyn.mat.mul(dyn.mat.expm(A), dyn.mat.expm(A.map(row => row.map(a => -a))));
+  I.forEach((row, i) => row.forEach((v, j) => near(v, i === j ? 1 : 0, 1e-9, `I[${i}][${j}]`)));
+});
 check('eig of M^-1 K gives the squared natural frequencies of a symmetric two-mass chain', () => {
   // two masses m, three springs k (wall-k-m-k-m-k-wall): w^2 = k/m and 3k/m exactly
   const m = 2, k = 50, K = [[2 * k, -k], [-k, 2 * k]], Minv = [[1 / m, 0], [0, 1 / m]];
@@ -786,33 +792,66 @@ check('ISO 7401 step-steer metrics at 100 km/h and 4 m/s^2 (section 9: ISO 7401-
   for (const [v, r] of [[s.resp, '147.00'], [s.peakT, '342.90'], [s.ayResp, '240.70']]) assert.ok(Math.abs(v * 1000 - Number(r)) <= 1, `${v * 1000} ms vs ${r}`);
   assert.ok(Math.abs(s.over - 0.479) <= 0.05 && Math.abs(s.ayOver - 0.031) <= 0.05, `overshoots ${s.over}, ${s.ayOver}`);
 });
-check('the preview driver holds a circle; raised slowly enough, its steer matches the quasi-steady solver within 2 % (scenario H1, dynamic)', () => {
-  // the catalogue's 0.5 m/s^2 per second leaves the car accelerating at about 0.7 m/s^2 at 10 m/s^2; half that rate is "slow enough"
-  const err = rate => { const r = dyn.run({ ...dyn.SCENARIOS.H1, T: 9 / rate, speed: { skidpad: { R: 80, ay0: 2, rate } } });
-    return [6, 10].map(ayT => { const s = r.samples.reduce((b, x) => (Math.abs(x.ay - ayT) < Math.abs(b.ay - ayT) ? x : b)), R = s.speed / s.yawRate, q = dyn.skidpad(P, SU, R, s.speed);
-      assert.ok(Math.abs(R - 80) < 0.02 * 80, `radius ${R} at ay ${s.ay}`); return Math.abs(s.steer - q.u[0]) / q.u[0]; }); };
-  const fast = err(0.5), slow = err(0.25);
-  slow.forEach((e, i) => assert.ok(e <= 0.02, `rate 0.25, ay ${[6, 10][i]}: steer ${e * 100} % off the quasi-steady solver`));
-  assert.ok(slow[1] < fast[1], 'slower is closer');
+check('H1 skidpad at 0.25 m/s^2 per second: the steer\'s drift from the solver is the 7-DOF car\'s own offset plus the rate\'s (scenario H1; section 9: SECTION 10, H1)', () => {
+  // at constant speed the driven 7-DOF car sits within the 2 % target of the quasi-steady solver (its own offset, from the
+  // ride and roll the solver leaves out); raising the speed adds what section 10.4 explains, which section 9 measures on the planar car
+  const path = dyn.SCENARIOS.H1.driver.path, q10 = dyn.skidpad(P, SU, 80, Math.sqrt(800)).u[0];
+  const steady = ayT => { const r = dyn.run({ title: 'steady', V: Math.sqrt(ayT * 80), T: 25, dt: 1e-3, driver: { path } }), w = r.samples.filter(s => s.t > 20);
+    const R = w.reduce((a, s) => a + s.speed / s.yawRate, 0) / w.length, V = w.reduce((a, s) => a + s.speed, 0) / w.length, st = w.reduce((a, s) => a + s.steer, 0) / w.length;
+    assert.ok(Math.abs(R - 80) < 0.02 * 80, `steady radius ${R}`); const q = dyn.skidpad(P, SU, R, V).u[0]; return (st - q) / q; };
+  const off6 = steady(6), off10 = steady(10);
+  assert.ok(Math.abs(off6) <= 0.02 && Math.abs(off10) <= 0.02, `constant speed: ${off6 * 100} % at ay 6, ${off10 * 100} % at ay 10`);
+  // the section 9 method: the steer averaged over +/-0.25 s around where ay first reaches 10, against the solver at ay 10
+  const drift = rate => { const r = dyn.run({ ...dyn.SCENARIOS.H1, T: 9 / rate, speed: { skidpad: { R: 80, ay0: 2, rate } } }, undefined, { every: 10 });
+    const tc = r.samples.find(s => s.ay >= 10).t, w = r.samples.filter(s => Math.abs(s.t - tc) <= 0.25); return (w.reduce((a, s) => a + s.steer, 0) / w.length - q10) / q10; };
+  const d25 = drift(0.25), d50 = drift(0.5);
+  for (const [d, ref] of [[d25, '1.313'], [d50, '2.318']]) assert.ok(Math.abs((d - off10) * 100 - Number(ref)) <= 0.25, `drift less the constant-speed offset ${(d - off10) * 100} % vs the planar car's ${ref} %`);
+  assert.ok(d25 < d50, 'slower is closer');
 });
-check('corner entry, mid and exit: understeer on entry, the rear working harder on the exit throttle (scenario H6)', () => {
-  const r = dyn.run('H6'), arc0 = 200, apex = 200 + 80 * Math.PI / 4;
-  const straight = r.samples.filter(s => s.dist < arc0 - 20); assert.ok(maxOf(straight.map(s => Math.abs(s.Y))) < 0.1, 'the driver holds the straight');
+check('corner entry, mid and exit: understeer on entry, and the 2.5 s throttle ramp exits where a full-throttle step spins (scenario H6; section 9: SECTION 10, H6)', () => {
+  closeTo(dyn.brakeLimit(P, SU, 250 / 3.6).withBias(0.56).decel, '23.4445', 1e-6, 'lock-limited deceleration at 250 km/h');
+  closeTo(dyn.brakeLimit(P, SU, 120 / 3.6).withBias(0.56).decel, '17.0778', 1e-6, 'at 120 km/h');
+  closeTo(dyn.brakingDistance(P, SU, 250 / 3.6, 120 / 3.6), '92.089', 1e-6, 'braking distance integrated over speed');
+  closeTo(((250 / 3.6) ** 2 - (120 / 3.6) ** 2) / (2 * dyn.brakeLimit(P, SU, 250 / 3.6).withBias(0.56).decel), '79.153', 1e-6, 'with the 250 km/h value throughout');
+  const pth = dyn.path(dyn.SCENARIOS.H6.driver.path), arc0 = 200, apex = 200 + 80 * Math.PI / 4, out = apex + 80 * Math.PI / 4, end = pth.s[pth.s.length - 1] - 40;
+  const beta = s => Math.abs(Math.atan2(s.vy, s.vx)), onPath = r => r.samples.filter(s => s.dist <= end);
+  const r = dyn.run('H6'), sm = onPath(r);
+  assert.ok(r.samples[r.samples.length - 1].dist > out + 100, 'the run reaches 100 m past the arc');
+  const straight = sm.filter(s => s.dist < arc0 - 20); assert.ok(maxOf(straight.map(s => Math.abs(s.Y))) < 0.1, 'the driver holds the straight');
+  const vApex = sm.filter(s => s.dist < apex).pop().speed * 3.6; assert.ok(Math.abs(vApex - 118.798) <= 1, `speed at the apex ${vApex} km/h vs 118.798`);
   // entry (braking and turning in, arc start to apex): front grip used highest, as the catalogue says
-  const entry = r.samples.filter(s => s.dist >= arc0 && s.dist < apex), mean = k => entry.reduce((a, s) => a + (s.wheels[k].grip + s.wheels[k + 1].grip) / 2, 0) / entry.length;
+  const entry = sm.filter(s => s.dist >= arc0 && s.dist < apex), mean = k => entry.reduce((a, s) => a + (s.wheels[k].grip + s.wheels[k + 1].grip) / 2, 0) / entry.length;
   let top = null; for (const s of entry) s.wheels.forEach((w, i) => { if (!top || w.grip > top[0]) top = [w.grip, i]; });
   assert.ok(top[1] < 2, `entry: the hardest-worked wheel is a front (${top})`); assert.ok(mean(0) > mean(2), `entry: front grip used above rear on average (${mean(0)}, ${mean(2)})`);
-  const atApex = r.samples.filter(s => s.dist < apex).pop(), // the last sample before the throttle opens at the apex
-    exit = r.samples.filter(s => s.t > atApex.t && s.t <= atApex.t + 1), rear = s => Math.max(s.wheels[2].grip, s.wheels[3].grip);
-  assert.ok(maxOf(exit.map(rear)) > rear(atApex), 'exit: rear grip used rises with throttle');
+  // exit: the rear works harder as the throttle opens, short of its limit, and the car does not spin
+  const atApex = sm.filter(s => s.dist < apex).pop(), after = sm.filter(s => s.dist >= apex), rear = s => Math.max(s.wheels[2].grip, s.wheels[3].grip);
+  const peakRear = maxOf(after.map(rear)); assert.ok(peakRear > rear(atApex) && Math.abs(peakRear - 0.9229) <= 0.02, `exit: peak rear grip used ${peakRear} vs 0.9229`);
+  assert.ok(maxOf(sm.map(beta)) < 15 * DEGR, `no spin: peak sideslip ${maxOf(sm.map(beta)) / DEGR} deg`);
+  const vOut = sm.find(s => s.dist >= out + 100).speed * 3.6; assert.ok(Math.abs(vOut - 169.83) <= 1, `100 m after the arc ${vOut} km/h vs 169.83`);
+  // full throttle at once: the rear saturates and the car spins (no traction control, 10.3)
+  const step = onPath(dyn.run({ ...dyn.SCENARIOS.H6, speed: { corner: { ...dyn.SCENARIOS.H6.speed.corner, ramp: 0 } } }));
+  assert.ok(maxOf(step.map(beta)) > 15 * DEGR, `a full-throttle step spins: ${maxOf(step.map(beta)) / DEGR} deg`);
 });
-check('the ISO 3888-2 lane-change track and the margin it leaves (scenario H9; section 9: ISO 3888-2:2011 lane widths)', () => {
-  const L = dyn.laneChange(2.04, 1);
+check('the ISO 3888-2 lane-change track: widths, section 3 to the left, cones and the body outline (scenario H9; section 9: SECTION 10, H9)', () => {
+  const L = dyn.laneChange(2.04, 1), b = dyn.bodyOutline(P, 2.04);
   closeTo(L.sections[0].w, '2.494', 1e-9, 'section 1'); closeTo(L.sections[1].w, '3.040', 1e-9, 'section 3'); closeTo(L.sections[2].w, '3.000', 1e-9, 'section 5');
-  assert.equal(L.sections[2].x1, 61, 'track length 61 m');
-  const margin = kmh => { const r = dyn.run({ ...dyn.SCENARIOS.H9, V: kmh / 3.6 }), Ln = r.summary.lane; let m = Infinity; for (const s of r.samples) for (const q of Ln.sections) if (s.X >= q.x0 && s.X <= q.x1) m = Math.min(m, q.w / 2 - Ln.W / 2 - Math.abs(s.Y - q.y)); return m; };
-  const m80 = margin(80), m100 = margin(100), m120 = margin(120);
-  assert.ok(m100 < m80 && m120 < m100, `the margin shrinks as the entry speed rises: ${m80}, ${m100}, ${m120}`);
+  assert.equal(L.sections[2].x1, 61, 'track length 61 m'); closeTo(L.sections[1].y, '3.7670', 1e-9, 'section 3 centre, to the left (+y)');
+  for (const q of L.sections) assert.equal(L.cones.filter(c => c.x >= q.x0 && c.x <= q.x1).length, 10, 'five cones a side in sections 1, 3 and 5');
+  assert.equal(L.cones.length, 30, 'none in sections 2 and 4');
+  closeTo(b.front, '2.435', 1e-9, 'body ahead of the CG'); closeTo(b.rear, '2.265', 1e-9, 'body behind the CG'); assert.equal(b.halfWidth, 1.02);
+  // the cosine path: on section 1's centreline to 12 m, on section 3's from 25.5 to 36.5 m, back by 49 m
+  const yAt = x => L.path.y[L.path.x.indexOf(x)]; assert.equal(yAt(12), 0); near(yAt(25.5), L.y3, 1e-12, 'y3 at 25.5'); near(yAt(36.5), L.y3, 1e-12, 'y3 at 36.5'); near(yAt(49), 0, 1e-12, '0 at 49');
+});
+check('the least-squares preview driver takes the representative car through the lane change at low speed, not at 90 km/h (scenario H9; section 9: SECTION 10, H9, Tp 0.4 s)', () => {
+  // section 10.2 asks the 7-DOF car for the planar car's least margins within about 0.03 m; the limit speed may differ
+  const lane = kmh => dyn.run({ ...dyn.SCENARIOS.H9, V: kmh / 3.6 }).summary.lane, rows = [[40, '+0.1193'], [60, '+0.0540'], [70, '+0.0215']], got = [];
+  for (const [kmh, ref] of rows) {
+    const l = lane(kmh); got.push(l.margin);
+    assert.ok(l.pass && l.tightest === 1, `${kmh} km/h: passes, tightest in section 1 (${l.margins})`);
+    assert.ok(Math.abs(l.margin - Number(ref)) <= 0.03, `${kmh} km/h: least margin ${l.margin} vs ${ref}`);
+  }
+  assert.ok(got[0] > got[1] && got[1] > got[2], `the margin shrinks as the entry speed rises: ${got}`);
+  const l90 = lane(90); assert.ok(!l90.pass && Math.abs(l90.margin - -0.6277) <= 0.03, `90 km/h fails: ${l90.margin} vs -0.6277`);
 });
 
 console.log(`\n${pass} passed, ${fail} failed`);

@@ -76,6 +76,15 @@
     try { const { a, sign } = lu(A); return a.reduce((p, row, i) => p * row[i], sign); }
     catch (e) { return 0; }
   }
+  // matrix exponential: scaling and squaring of a Taylor series, as the reference script (section 10.1)
+  function expm(M) {
+    const nrm = Math.max(...M.map(r => r.reduce((s, a) => s + Math.abs(a), 0))), sq = nrm > 0 ? Math.max(0, Math.ceil(Math.log2(nrm)) + 1) : 0;
+    const A = M.map(r => r.map(a => a / 2 ** sq));
+    let E = identity(M.length), T = identity(M.length);
+    for (let k = 1; k < 18; k++) { T = mul(T, A).map(r => r.map(a => a / k)); E = E.map((r, i) => r.map((a, j) => a + T[i][j])); }
+    for (let i = 0; i < sq; i++) E = mul(E, E);
+    return E;
+  }
 
   // ---------- eigenvalues of a general real matrix ----------
   // Balance, reduce to upper Hessenberg form by stabilised elimination, then the Francis double-shift QR iteration.
@@ -721,6 +730,17 @@
     };
     return { ideal, withBias };
   }
+  // braking distance from V0 down to V1 at the lock-limited deceleration with the setup's bias, integrated over speed
+  // (trapezoids on n points), since downforce and so the deceleration fall with speed (10.3)
+  function brakingDistance(P, S, V0, V1, n = 400, D = derived(P)) {
+    let d = 0, prev = null;
+    for (let i = 0; i < n; i++) {
+      const V = V1 + (V0 - V1) * i / (n - 1), f = V / brakeLimit(P, S, V, D).withBias(S.brakeBias).decel;
+      if (prev) d += (V - prev[0]) * (f + prev[1]) / 2;
+      prev = [V, f];
+    }
+    return d;
+  }
 
   // ------------------------------------------------------------------------------------------------------
   // The coupled car: double-track planar motion (3.3) on the 7-DOF ride model (2.3), with Magic Formula tyres, the friction
@@ -735,7 +755,7 @@
     y[14] = V0;
     const xs = [D.a, D.a, -D.b, -D.b], ys = [P.tf / 2, -P.tf / 2, P.tr / 2, -P.tr / 2], bb = forceShare(P, S), m = P.mass;
     const ex = { roads: [flat, flat, flat, flat], ax: 0, ay: 0, FLf: 0, FLr: 0, dist: 0, v: V0 }, fxDem = new Float64Array(4);
-    const sim = { P, S, D, car, y, dy, tyre, t: 0, ex, inputs: { steer: () => 0, brake: () => 0, throttle: () => 0, rearForce: () => 0, hold: null, kv: 2 }, last: { ax: 0, ay: 0, FD: 0, aero: null } };
+    const sim = { P, S, D, car, y, dy, tyre, t: 0, ex, inputs: { steer: () => 0, brake: () => 0, throttle: () => 0, rearForce: () => 0, hold: null, holdRate: null, kv: 2 }, last: { ax: 0, ay: 0, FD: 0, aero: null } };
     sim.road = function (i, profile) {
       const off = i < 2 ? 0 : P.L;
       ex.roads[i] = () => { const r = profile(ex.dist - off); return [r[0], r[1] * ex.v]; };
@@ -746,11 +766,13 @@
       const zbF = s[0] - D.as_ * s[1], zbR = s[0] + D.bs * s[1], ae = aero(P, S, vx, S.rideFront + zbF, S.rideRear + zbR);
       ex.FLf = ae.FLf; ex.FLr = ae.FLr; ex.ax = sim.last.ax; ex.ay = sim.last.ay; ex.dist = s[20]; ex.v = Math.hypot(vx, vy);
       const o = rideEval(car, t, s, d, ex);
-      // longitudinal demand: a speed to hold (feedforward drag and rolling, plus m kv (V - vx)), or throttle and brake
+      // longitudinal demand: a speed to hold (feedforward of drag, rolling and the target's own rate, plus m kv (V - vx), 10.1),
+      // or throttle and brake
       const froll = P.fr * (o.fz[0] + o.fz[1] + o.fz[2] + o.fz[3]);
       let drive = 0, brake = 0;
       if (inp.hold != null) {
-        const target = typeof inp.hold === 'function' ? inp.hold(t, s[20]) : inp.hold, want = m * inp.kv * (target - vx) + ae.FD + froll;
+        const target = typeof inp.hold === 'function' ? inp.hold(t, s[20]) : inp.hold, rate = inp.holdRate ? inp.holdRate(t, s[20]) : 0;
+        const want = m * (inp.kv * (target - vx) + rate) + ae.FD + froll;
         if (want >= 0) drive = Math.min(want, P.FdMax, P.power / Math.max(vx, 5)); else brake = -want;
       }
       else { drive = Math.min(1, Math.max(0, inp.throttle(t))) * Math.min(P.FdMax, P.power / Math.max(vx, 5)); brake = Math.max(0, inp.brake(t)); }
@@ -861,18 +883,42 @@
     }
     return { x, y, s };
   }
-  // pure pursuit with the linear car's steady steer (7.4): look-ahead l = max(V Tp, lmin); e = lateral offset of the path point
-  // at that distance, in the car's frame (left positive); curvature 2 e / l^2; steer (L + K V^2) curvature
-  function previewDriver(P, S, pth, Tp = 1.0, lmin = 5) {
+  // the least-squares preview driver of 10.1 (it replaces pure pursuit, which cut the corners of H9's path). The linear bicycle
+  // (3.2) at speed V, plus the lateral position y and heading psi in a frame fixed at the car now, held over dtp (zero-order
+  // hold by the matrix exponential). F: rows of the free response of y at t_k = k dtp from [vy, r, 0, 0]; g: y at t_k per
+  // radian of steer held from now; k = 1 .. Tp / dtp.
+  function previewGains(P, S, V, Tp, dtp, D = derived(P)) {
+    const bk = bicycle(P, S, V, D), M = zeros(5);
+    for (let i = 0; i < 2; i++) { for (let j = 0; j < 2; j++) M[i][j] = bk.A[i][j] * dtp; M[i][4] = bk.B[i] * dtp; }
+    M[2][0] = dtp; M[2][3] = V * dtp; M[3][1] = dtp;
+    const E = expm(M), Ad = E.slice(0, 4).map(r => r.slice(0, 4)), Bd = E.slice(0, 4).map(r => r[4]), N = Math.max(1, Math.round(Tp / dtp));
+    const F = [], g = [], tk = [];
+    let Phi = identity(4), gam = [0, 0, 0, 0];
+    for (let k = 1; k <= N; k++) { gam = matvec(Ad, gam).map((v, i) => v + Bd[i]); Phi = mul(Ad, Phi); F.push(Phi[2].slice(0, 2)); g.push(gam[2]); tk.push(k * dtp); }
+    return { F, g, tk, gg: g.reduce((s, v) => s + v * v, 0) };
+  }
+  // the driver: steer = sum_k (e_k - y_free,k) g_k / sum_k g_k^2, e_k the path's lateral position at the car's local x = V t_k,
+  // clipped to dmax; no delay. Path: points from dyn.path or dyn.laneChange; the nearest point is searched forward.
+  function previewDriver(P, S, pth, Tp = LAB.value('driverTp'), dtp = LAB.value('driverDtp'), dmax = LAB.value('driverMaxSteer') * DEG) {
+    const D = derived(P), cache = new Map(), n = pth.x.length;
     let near = 0;
     return function steer(sim) {
-      const X = sim.y[17], Y = sim.y[18], psi = sim.y[19], V = Math.max(Math.hypot(sim.y[14], sim.y[15]), 1);
+      const X = sim.y[17], Y = sim.y[18], psi = sim.y[19], vx = sim.y[14], vy = sim.y[15], r = sim.y[16], V = Math.max(Math.hypot(vx, vy), 5);
+      const key = Math.round(V * 2) / 2; // shortcut: gains cached per 0.5 m/s of speed, as the reference script; finer if the steer steps show
+      if (!cache.has(key)) cache.set(key, previewGains(P, S, key, Tp, dtp, D));
+      const { F, g, tk, gg } = cache.get(key);
       let best = Infinity;
-      for (let i = near, end = Math.min(pth.x.length, near + 400); i < end; i++) { const d = (pth.x[i] - X) ** 2 + (pth.y[i] - Y) ** 2; if (d < best) { best = d; near = i; } }
-      const ld = Math.max(V * Tp, lmin), target = pth.s[near] + ld;
-      let j = near; while (j < pth.s.length - 1 && pth.s[j] < target) j++;
-      const dx = pth.x[j] - X, dy = pth.y[j] - Y, e = -Math.sin(psi) * dx + Math.cos(psi) * dy, l2 = dx * dx + dy * dy;
-      return (P.L + bicycle(P, S, V).K * V * V) * 2 * e / Math.max(l2, 1e-6);
+      for (let i = near, end = Math.min(n, near + 200); i < end; i++) { const d = (pth.x[i] - X) ** 2 + (pth.y[i] - Y) ** 2; if (d < best) { best = d; near = i; } }
+      // the path ahead in the car's frame, its x made non-decreasing (true for turns under about 60 deg in the window), interpolated
+      const c = Math.cos(psi), sn = Math.sin(psi), lx = i => c * (pth.x[i] - X) + sn * (pth.y[i] - Y), ly = i => -sn * (pth.x[i] - X) + c * (pth.y[i] - Y);
+      let i = near, x0 = lx(i), y0 = ly(i), x1 = i + 1 < n ? Math.max(lx(i + 1), x0) : x0, y1 = i + 1 < n ? ly(i + 1) : y0, num = 0;
+      for (let k = 0; k < g.length; k++) {
+        const xq = V * tk[k];
+        while (x1 < xq && i + 2 < n) { i++; x0 = x1; y0 = y1; x1 = Math.max(lx(i + 1), x0); y1 = ly(i + 1); }
+        const e = xq <= x0 || x1 === x0 ? (xq <= x0 ? y0 : y1) : xq >= x1 ? y1 : y0 + (y1 - y0) * (xq - x0) / (x1 - x0);
+        num += (e - F[k][0] * vy - F[k][1] * r) * g[k];
+      }
+      return Math.min(dmax, Math.max(-dmax, num / gg));
     };
   }
 
@@ -885,6 +931,11 @@
     sampleRate: { v: 60, unit: '1/s', status: 'SOURCED', source: '_team/dynamics-research.md section 6: output sampled every 1/60 s', ref: '6' },
     verdictBand: { v: 0.02, unit: '', status: 'SKETCH', ref: 'build log' }, // front minus rear axle grip use below this reads "neutral"
     kv: { v: 2, unit: '1/s', status: 'REPRESENTATIVE', how: 'proportional speed control, section 7.4', ref: '7.4' },
+    driverTp: { v: 0.4, unit: 's', status: 'REPRESENTATIVE', how: 'preview window chosen from the H9 runs, section 10.1', ref: '10.1' },
+    driverDtp: { v: 0.02, unit: 's', status: 'REPRESENTATIVE', how: 'preview step, section 10.1', ref: '10.1' },
+    driverMaxSteer: { v: 25, unit: 'deg road-wheel', status: 'SKETCH', ref: '10.1' }, // the clip of the 10.1 driver, given without a source
+    bodyOverhangF: { v: 0.95, unit: 'm ahead of the front axle', status: 'SKETCH', ref: '10.2' }, // a design choice, so that the body is
+    bodyOverhangR: { v: 1.05, unit: 'm behind the rear axle', status: 'SKETCH', ref: '10.2' }, // WO8b's 4.70 m (SOURCED) long
   });
   const HS = (h, Lb, s0) => ['hs', h, Lb, s0];
   const SCENARIOS = {
@@ -907,27 +958,59 @@
     B1: { title: 'Straight-line braking', V: 250 / 3.6, T: 2.5, dt: 1e-3, brake: { lock: true, start: 0.2, tr: 0.15 } },
     B2: { title: 'Braking over a bump', V: 150 / 3.6, T: 1.5, dt: 1e-4, brake: { lock: 0.9, start: 0.1, tr: 0.15 }, roads: { FL: ['hsAfter', 0.02, 0.6, 0.6], FR: ['hsAfter', 0.02, 0.6, 0.6] } }, // 0.9 of the lock demand and the bump time: SKETCH
     B3: { title: 'Squat', V: 60 / 3.6, T: 2, dt: 1e-3, throttle: { step: { to: 1, start: 0.2 } } },
-    // driver-led (7.4): Tp 1.0 s, lmin 5 m (inside the REPRESENTATIVE 0.8 to 1.2 s)
-    H1: { title: 'Skidpad, speed raised slowly', V: Math.sqrt(2 * 80), T: 20, dt: 1e-3, driver: { path: [{ line: 5 }, { arc: { R: 80, angle: 6 * Math.PI } }] }, speed: { skidpad: { R: 80, ay0: 2, rate: 0.5 } } },
-    H6: { title: 'Corner entry, mid and exit', V: 250 / 3.6, T: 11, dt: 1e-3, driver: { path: [{ line: 200 }, { arc: { R: 80, angle: Math.PI / 2 } }, { line: 200 }] },
-      speed: { corner: { from: 250 / 3.6, to: 120 / 3.6, arcStart: 200, apex: 200 + 80 * Math.PI / 4 } } }, // brake point from the braking limit: SKETCH
-    H9: { title: 'Lane change (ISO 3888-2:2011 track)', V: 80 / 3.6, T: 5, dt: 1e-3, lane: { W: 2.04, offset: 1 }, driver: { lane: true, Tp: 0.8 } }, // W 2.04 m as section 9; Tp at the low end
+    // driver-led: the least-squares preview driver of 10.1 (Tp 0.4 s, dtp 0.02 s)
+    // H1: 0.25 m/s^2 per second (SKETCH, 10.4: at 0.5 the car still accelerates at 0.7 m/s^2 by ay 10, and the steer drifts 2.8 %)
+    H1: { title: 'Skidpad, speed raised slowly', V: Math.sqrt(2 * 80), T: 34, dt: 1e-3, driver: { path: [{ line: 5 }, { arc: { R: 80, angle: 12 * Math.PI } }] }, speed: { skidpad: { R: 80, ay0: 2, rate: 0.25 } } },
+    // H6 (10.3): a braking curve at 0.9 (SKETCH) of the lock-limited deceleration at 120 km/h, 120 km/h to the apex, then the
+    // throttle from 0 to full over 2.5 s (SKETCH; full throttle at once spins the car, which has no traction control)
+    H6: { title: 'Corner entry, mid and exit', V: 250 / 3.6, T: 12, dt: 1e-3, driver: { path: [{ line: 200 }, { arc: { R: 80, angle: Math.PI / 2 } }, { line: 200 }] },
+      speed: { corner: { from: 250 / 3.6, to: 120 / 3.6, arcStart: 200, apex: 200 + 80 * Math.PI / 4, margin: 0.9, ramp: 2.5 } } },
+    // H9: the car starts 20 m before the track and runs until its CG is 5 m past it; speed held (SKETCH: the standard's
+    // procedure is not in its preview, 10.2). W 2.04 m, the car's width (WO8b), as section 9
+    H9: { title: 'Lane change (ISO 3888-2:2011 track)', V: 70 / 3.6, T: null, dt: 1e-3, lane: { W: 2.04, offset: 1, from: -20, to: 66 }, driver: { lane: true } },
   };
-  // the ISO 3888-2:2011 Table 1 track for a car of width W (section 6, H9): sections 12, 13.5, 11, 12.5, 12 m; widths
-  // 1.1 W + 0.25, W + 1 and max(3, 1.3 W + 0.25); the lane offset as the gap between section 1's right edge and section 3's
-  // left edge (the standard's Figure 1 is UNCONFIRMED, as the research says). Section 5 on section 1's centreline: SKETCH.
+  // the ISO 3888-2:2011 Table 1 track for a car of width W (section 6, H9; 10.2): sections 12, 13.5, 11, 12.5, 12 m; widths
+  // 1.1 W + 0.25, W + 1 and max(3, 1.3 W + 0.25). Figures 1 and 3 (SOURCED, 10.2): the lane offset is the gap between section
+  // 1's left edge and section 3's right edge, so section 3 lies to the driver's left (+y); five cones a side, evenly spaced, in
+  // sections 1, 3 and 5, none in 2 and 4. The cones stand on the edges here (the standard's limits are tangent to the cone
+  // bases; their size is not given). Section 5 on section 1's centreline: SKETCH. The driver's path joins the centrelines with
+  // cosine transitions over sections 2 and 4 (10.2), as points every 0.25 m from x = -60 to 140 m.
   function laneChange(W, offset = 1) {
-    const w1 = 1.1 * W + 0.25, w3 = W + 1, w5 = Math.max(3, 1.3 * W + 0.25), y3 = -(w1 / 2 + offset + w3 / 2);
-    return { sections: [{ x0: 0, x1: 12, y: 0, w: w1 }, { x0: 25.5, x1: 36.5, y: y3, w: w3 }, { x0: 49, x1: 61, y: 0, w: w5 }], W,
-      path: path([{ line: 12 }, { to: [25.5, y3] }, { to: [36.5, y3] }, { to: [49, 0] }, { to: [61, 0] }, { line: 60 }]) };
+    const w1 = 1.1 * W + 0.25, w3 = W + 1, w5 = Math.max(3, 1.3 * W + 0.25), y3 = w1 / 2 + offset + w3 / 2;
+    const sections = [{ x0: 0, x1: 12, y: 0, w: w1 }, { x0: 25.5, x1: 36.5, y: y3, w: w3 }, { x0: 49, x1: 61, y: 0, w: w5 }];
+    const cones = sections.flatMap(q => [0, 1, 2, 3, 4].flatMap(k => [-1, 1].map(side => ({ x: q.x0 + k * (q.x1 - q.x0) / 4, y: q.y + side * q.w / 2 }))));
+    const x = [], y = [], s = [], u = v => Math.min(1, Math.max(0, v));
+    for (let i = 0; i <= 800; i++) {
+      const xi = -60 + 0.25 * i;
+      x.push(xi); y.push(xi < 30.5 ? y3 * (1 - Math.cos(Math.PI * u((xi - 12) / 13.5))) / 2 : y3 * (1 + Math.cos(Math.PI * u((xi - 36.5) / 12.5))) / 2);
+      s.push(i ? s[i - 1] + Math.hypot(0.25, y[i] - y[i - 1]) : 0);
+    }
+    return { sections, cones, W, y3, path: { x, y, s } };
   }
+  // the honest pass criterion of 10.2: the least distance from the body outline to a section's edges while that part of the
+  // body is inside the section (m, negative = a cone hit), for sections 1, 3 and 5. Outline: the reference script's 32 points.
+  function bodyOutline(P, W, D = derived(P)) {
+    const f = D.a + LAB.value('bodyOverhangF'), r = D.b + LAB.value('bodyOverhangR'), h = W / 2, pts = [];
+    for (let k = 0; k <= 10; k++) for (const y of [-h, h]) pts.push([-r + (f + r) * k / 10, y]);
+    for (const x of [-r, f]) for (let k = 0; k <= 4; k++) pts.push([x, -h + W * k / 4]);
+    return { front: f, rear: r, halfWidth: h, points: pts };
+  }
+  function laneMargins(lane, outline, X, Y, psi, marg) {
+    const c = Math.cos(psi), sn = Math.sin(psi);
+    for (const [ox, oy] of outline.points) {
+      const wx = X + c * ox - sn * oy, wy = Y + sn * ox + c * oy;
+      for (let k = 0; k < 3; k++) { const q = lane.sections[k]; if (wx >= q.x0 && wx <= q.x1) marg[k] = Math.min(marg[k], q.y + q.w / 2 - wy, wy - (q.y - q.w / 2)); }
+    }
+    return marg;
+  }
+  const laneResult = (lane, outline, marg) => { const k = marg.indexOf(Math.min(...marg)); return { ...lane, body: outline, margins: marg.slice(), margin: marg[k], tightest: 2 * k + 1, pass: marg[k] >= 0 }; };
   // the steady-state steer for radius R at speed V on the linear car (3.2): delta = (L + K V^2) / R
   const steerForR = (P, S, V, R) => (P.L + bicycle(P, S, V).K * V * V) / R;
   // run a scenario: id or spec, on { P, S }; returns samples at the lab's rate and summary metrics
   function run(scn, ps = { P: GT3.values(), S: SETUP.values() }, opts = {}) {
     const sc = typeof scn === 'string' ? SCENARIOS[scn] : scn, { P, S } = ps, D = derived(P), m = P.mass;
     if (!sc) throw new Error(`dyn.run: no scenario ${scn}`);
-    const dt = opts.dt || sc.dt, T = opts.T || sc.T, every = opts.every || Math.max(1, Math.round(1 / LAB.value('sampleRate') / dt));
+    const dt = opts.dt || sc.dt, T = opts.T || sc.T || (sc.lane.to - sc.lane.from) / sc.V, every = opts.every || Math.max(1, Math.round(1 / LAB.value('sampleRate') / dt));
     let V = sc.V, sim, steer0 = 0, t0 = 0;
     if (sc.corner) { // start on the circle from the quasi-steady solution, then settle with that steer
       V = Math.sqrt(sc.corner.ay * sc.corner.R);
@@ -955,16 +1038,22 @@
     let lockF = 0;
     if (sc.brake) { const bl = brakeLimit(P, S, V, D).withBias(S.brakeBias); lockF = m * bl.decel * (sc.brake.lock === true ? 1 : sc.brake.lock); sim.inputs.hold = null; }
     // driver and speed profiles (7.4)
-    let drv = null, held = 0, lane = null;
+    let drv = null, held = 0, lane = null, outline = null;
+    const marg = [Infinity, Infinity, Infinity];
     if (sc.driver) {
       lane = sc.lane ? laneChange(sc.lane.W, sc.lane.offset) : null;
-      drv = previewDriver(P, S, lane ? lane.path : path(sc.driver.path), sc.driver.Tp || 1.0, 5);
+      if (lane) { sim.y[17] = sc.lane.from; outline = bodyOutline(P, lane.W, D); }
+      drv = previewDriver(P, S, lane ? lane.path : path(sc.driver.path));
       sim.inputs.steer = () => held;
     }
-    if (sc.speed && sc.speed.skidpad) { const k = sc.speed.skidpad; sim.inputs.hold = t => Math.sqrt((k.ay0 + k.rate * ev(t)) * k.R); }
-    if (sc.speed && sc.speed.corner) {
-      const k = sc.speed.corner, a = brakeLimit(P, S, k.from, D).withBias(S.brakeBias).decel, sBrake = k.arcStart - (k.from ** 2 - k.to ** 2) / (2 * a);
-      sim.inputs.hold = (t, s) => (s < sBrake ? k.from : s < k.apex ? k.to : Infinity); // Infinity: full throttle, capped by the engine
+    if (sc.speed && sc.speed.skidpad) { // the speed for ay = ay0 + rate t on radius R, with its rate as feedforward (10.4)
+      const k = sc.speed.skidpad; sim.inputs.hold = t => Math.sqrt((k.ay0 + k.rate * ev(t)) * k.R); sim.inputs.holdRate = t => k.rate * k.R / (2 * sim.inputs.hold(t));
+    }
+    let exit = null;
+    if (sc.speed && sc.speed.corner) { // the braking curve V = min(V0, sqrt(V1^2 + 2 a (s_arc - s))), its rate -a as feedforward (10.3)
+      const k = sc.speed.corner, a = k.margin * brakeLimit(P, S, k.to, D).withBias(S.brakeBias).decel, curve = s => Math.sqrt(k.to ** 2 + 2 * a * Math.max(k.arcStart - s, 0));
+      sim.inputs.hold = (t, s) => Math.min(k.from, curve(s)); sim.inputs.holdRate = (t, s) => (s < k.arcStart && curve(s) < k.from ? -a : 0);
+      exit = { at: k.apex, ramp: k.ramp };
     }
     const trig = { at: null };
     if (sc.brake) sim.inputs.brake = t => { const b = lockF * ramp(t, sc.brake.start, sc.brake.tr); return trig.at == null || !sc.trigger ? b : b * Math.max(0, 1 - (t - trig.at) / sc.trigger.release); };
@@ -993,7 +1082,8 @@
         }
       }
       if (drv) held = drv(sim);
-      if (i < n) sim.step(dt);
+      if (exit && sim.y[20] >= exit.at) { const ta = sim.t, ramp = exit.ramp; exit = null; Object.assign(sim.inputs, { hold: null, brake: () => 0, throttle: t => (ramp > 0 ? Math.min(1, (t - ta) / ramp) : 1) }); }
+      if (i < n) { sim.step(dt); if (lane) laneMargins(lane, outline, sim.y[17], sim.y[18], sim.y[19], marg); }
     }
     const band = LAB.value('verdictBand'), bk = bicycle(P, S, Math.max(V, 5), D);
     const balance = !use || !(sc.steer || sc.corner || sc.trigger || sc.driver) ? null : use[0] - use[1];
@@ -1006,21 +1096,21 @@
         // this run's balance, from the nonlinear tyres: front minus rear axle use at the peak sample, so any setting can move it.
         // Only a turning car has a balance to judge; on a straight, bump steer through the toe would read as one.
         balance, verdict: balance == null ? null : balance > band ? 'understeer' : balance < -band ? 'oversteer' : 'neutral', axleUse: use,
-        peakLoadTransfer: peak, lane, finite: samples.every(s => Number.isFinite(s.speed) && s.wheels.every(w => Number.isFinite(w.load) && Number.isFinite(w.travel))),
+        peakLoadTransfer: peak, lane: lane && laneResult(lane, outline, marg), finite: samples.every(s => Number.isFinite(s.speed) && s.wheels.every(w => Number.isFinite(w.load) && Number.isFinite(w.travel))),
       },
     };
   }
 
   return {
-    version: '12b.7-verdict',
-    SETTINGS, applySettings, LAB, SCENARIOS, run, steerForR, qcFreq, qcTF, bicycleFreq, path, previewDriver, laneChange,
+    version: '12b.8-section10',
+    SETTINGS, applySettings, LAB, SCENARIOS, run, steerForR, qcFreq, qcTF, bicycleFreq, path, previewGains, previewDriver, laneChange, bodyOutline,
     rk4,
-    mat: { zeros, identity, copy, transpose, mul, matvec, lu, luSolve, solve, inv, det },
+    mat: { zeros, identity, copy, transpose, mul, matvec, lu, luSolve, solve, inv, det, expm },
     eig, pole, mck, fresp, freq, rng,
     STATUS, table, setting,
     CONST, GT3, SETUP, G, RHO, DEG, derived,
     corner, damper, flat, halfSine, sineRoad, qcEval, qcRun, qcEnergy, qcA, qcStatic, modes, dyPeak,
     rollStiffness, aero, quasiLoads, ridePitch, fullCarMatrices, makeCar, rideEval,
-    mfLat, mfDx, peakAlpha, forceShare, hotPressure, bicycle, stepSteer, tyreForces, newTyreOut, skidpad, skidpadSweep, brakeLimit, makeSim,
+    mfLat, mfDx, peakAlpha, forceShare, hotPressure, bicycle, stepSteer, tyreForces, newTyreOut, skidpad, skidpadSweep, brakeLimit, brakingDistance, makeSim,
   };
 });

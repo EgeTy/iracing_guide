@@ -49,7 +49,7 @@ The physics core of the coming dynamics lab has its own tests, in plain Node (no
 node tests/dynamics.test.js
 ```
 
-It prints every check and a count, and exits non-zero if one fails (63 checks, about 25 s, most of it the 1,000-setup robustness run). The reference numbers in the tests are copied from section 9 of `_team/dynamics-research.md`, the output of `_team/dynamics-reference.py`.
+It prints every check and a count, and exits non-zero if one fails (65 checks, about 25 s, most of it the 1,000-setup robustness run). The reference numbers in the tests are copied from section 9 of `_team/dynamics-research.md`, the output of `_team/dynamics-reference.py`.
 
 ## How it is built
 
@@ -63,7 +63,7 @@ It prints every check and a count, and exits non-zero if one fails (63 checks, a
 - `assets/dynamics.js`: the physics core of the dynamics lab (WO12b, not on any page yet). It is a textbook teaching model with representative GT3-class numbers, not iRacing's physics. No dependency: a plain `<script>` gives the global `dyn`, and Node gets `module.exports`. Every model follows `_team/dynamics-research.md`.
   - **Parameters:** `dyn.GT3` and `dyn.SETUP` give every number a status: STANDARD, SOURCED, REPRESENTATIVE or SKETCH.
   - **Models:** the quarter car (bilinear damper, bump stop, a tyre that can leave the road); the 7-DOF full car (roll, pitch, anti-roll bars, load transfer); Magic Formula tyres with the friction ellipse; the bicycle model; and the coupled double-track car (`dyn.makeSim`, 26 µs per 1 ms step).
-  - **Lab inputs:** the setting map (`dyn.SETTINGS`), the scenario catalogue as data, run by `dyn.run(id, { P, S })`, and a pure-pursuit driver.
+  - **Lab inputs:** the setting map (`dyn.SETTINGS`), the scenario catalogue as data, run by `dyn.run(id, { P, S })`, and the least-squares preview driver of research section 10.1 (H1, H6, H9). H9's `summary.lane` checks the car's body outline against the ISO 3888-2 lane edges.
     - `dyn.applySettings({ arbF: 0, arbR: 1 })` takes a slider position from 0 to 1 for each setting id, clamped, not a physical value: `arbF: 0.5` is the middle of the range (the default bar), `arbF: 0` is half stiffness.
     - A run's `summary.verdict` (understeer, neutral or oversteer) and `summary.balance` (front minus rear axle use) come from the run itself, so any setting can move them. `summary.linearUndersteerGradient` is the car's linear gradient on static axle weights: the bars don't move it, so don't read it as the run's balance.
   - **Control tools:** poles, Bode and ISO 7401 step-steer metrics.

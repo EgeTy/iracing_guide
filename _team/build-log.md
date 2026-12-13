@@ -389,12 +389,16 @@ The critic passed on the researcher's "C41 source" (`_team/content-gaps.md`): th
   - Scaffold, quarter car, full car, handling, setting map and scenarios, and the control tools with the preview driver.
   - `node tests/dynamics.test.js`: 63 checks, all passing, in about 25 s.
   - Verdict fix (coordinator, after step 6): the run's balance is a number of its own, the linear gradient is renamed, and `applySettings` documents its 0 to 1 positions. See "Fix: the run's verdict" below. No in-range setting reaches "neutral" on H4.
-- **Next:** the pull request (the coordinator opens it), then 12c (lab visuals) once WO8f names its pose API.
-- **Known problems:** these are research questions, not bugs; see "Needs from researcher" at the end of this entry.
-  - H6's full throttle at the apex spins the representative car.
-  - H9 cannot be passed with the catalogue's driver.
-  - At the catalogue's 0.5 m/s^2 per second, H1 is 2.8 % off the quasi-steady steer at 10 m/s^2.
-  - Skyhook and LQR have no numbers to run with.
+  - Section 10 answers (researcher, applied in order): the 10.1 driver, H9, H6 and H1 are done and tested. See "Section 10 answers" below.
+- **Handed over:** WO12 passed to Yunus's side on 2026-12-13 (inbox on main, commits 60e34e5 and 5f92526) while this was being built. Ege's builder pushed this state and stopped here.
+- **Next (Yunus's side):**
+  1. Item 4 of the coordinator's section 10 list, not started: the setting ranges of 10.6. Add `rideFront` 38.332 to 60.832 mm static (REPRESENTATIVE; section 9's "settings" lines give the static heights for the manuals' dynamic 17.5 and 40.0 mm at 250 km/h, with a front drop of 20.832 mm) and `brakeBias` 0.48 to 0.62 (SKETCH) to `SETTINGS`, the same way as `rideRear`. The first test in step 5 already checks every setting's range and that it moves one parameter. The 1,000-setup run picks up new settings by itself.
+  2. Leave out, per 10.3, 10.6 and 10.7: traction control, bump-rubber gap and cross weight as sliders, and LQR. Skyhook (10.7, optional) was not asked for.
+  3. The pull request.
+  4. Then 12c.
+- **Known problems:**
+  - H1 at 0.25 m/s^2 per second is 2.3 % off the quasi-steady solver at ay 10, over the 2 % target: 0.87 % is the 7-DOF car's own offset at constant speed, and the rest matches the planar reference's 1.31 %. See "Section 10 answers".
+  - No in-range setting reaches "neutral" on H4; the near-neutral reference setup is a 12f research item.
 - **How to run:**
   - `node tests/dynamics.test.js` from the repository root.
   - In a browser, `<script src="assets/dynamics.js">` gives `dyn`. For example, `dyn.run('H4').samples` gives 60 Hz samples, and `dyn.makeSim(dyn.GT3.values(), dyn.SETUP.values(), 30)` gives a real-time car with `.step(dt)` and `.sample()`.
@@ -624,8 +628,48 @@ The critic passed on the researcher's "C41 source" (`_team/content-gaps.md`): th
 - **So no setting in range reaches "neutral" on H4** with the 0.02 band. Nothing was widened; it is in "Needs from researcher".
 - **Not rechecked:** the browser load after this fix (the change is inside `run()`; `node --check` passes).
 
+**Section 10 answers (researcher, `_team/dynamics-research.md` section 10, commit fd6d612).** Applied in the order the coordinator gave. The reference numbers come from section 9's "SECTION 10" block, which is the planar car of 10.1; the 7-DOF car is meant to match its directions and pass or fail, not its digits.
+1. **The 10.1 driver, for H1, H6 and H9.** It replaces pure pursuit, which is deleted.
+   - `dyn.previewGains`: the linear bicycle at speed V plus y and psi in the car's frame, held over dtp by a matrix exponential (`dyn.mat.expm`, scaling and squaring as the script). It returns the free response and the per-radian step response of y at t_k = k dtp.
+   - `dyn.previewDriver(P, S, path)`: the least-squares steer over the next 0.4 s, clipped to 25 deg, no delay; gains cached per 0.5 m/s as the script.
+   - `LAB`: `driverTp` 0.4 s and `driverDtp` 0.02 s (REPRESENTATIVE, 10.1), `driverMaxSteer` 25 deg (SKETCH: 10.1 gives no source).
+   - The speed hold gains the 10.1 feedforward of the target's own rate (`sim.inputs.holdRate`, default none, so every other scenario is unchanged).
+   - Cost: 5 s at 1 kHz with the driver takes 110 ms in Node 24.
+2. **H9.**
+   - Track mirrored: section 3 lies to the driver's left, centre at y = +3.767 m (Figures 1 and 3, SOURCED in 10.2).
+   - `laneChange` now lists the cones: five a side in sections 1, 3 and 5, on the edges. The cone size is not given, so they stand on the limit line.
+   - The driver's path is the cosine path of 10.2.
+   - `bodyOutline`: the script's 32 points, 2.435 m ahead of and 2.265 m behind the CG, 1.02 m half width. The overhangs 0.95 and 1.05 m are `LAB` SKETCH values (a design choice in 10.2).
+   - `summary.lane` gives the margins per section, the least margin, the tightest section and `pass`. It checks the outline against the edges after every step, not only at the 60 Hz samples.
+   - The run starts 20 m before the track and ends when the CG is about 5 m past it; speed held.
+   - **Measured** (least margin, m; section 9 in brackets):
+     - 40 km/h: +0.1181 (+0.1193), tightest section 1;
+     - 50 km/h: +0.0874 (+0.0890);
+     - 60 km/h: +0.0522 (+0.0540);
+     - 70 km/h: +0.0191 (+0.0215);
+     - 75 km/h: +0.0027 (+0.0033);
+     - 80 km/h: -0.0173, fails (-0.0145);
+     - 90 km/h: -0.6506 in section 5, fails (-0.6277).
+   - **My limit:** 75.47 to 75.63 km/h by bisection (section 9: 75.62 to 75.78). Peak lateral acceleration 0.77 g at 40 km/h, 1.55 g at 80 km/h, as the reference.
+3. **H6.**
+   - Speed target: the braking curve at 0.9 (SKETCH) of the lock-limited deceleration at 120 km/h, with its rate as feedforward; 120 km/h to the apex.
+   - Exit: the throttle from 0 to full over 2.5 s from the apex (SKETCH).
+   - `dyn.brakingDistance` integrates the braking distance over speed: 92.089 m, as section 9.
+   - **Measured** (section 9 in brackets):
+     - lock-limited deceleration 23.4445 m/s^2 at 250 km/h, 17.0778 at 120 km/h (the same);
+     - apex 118.77 km/h (118.80);
+     - with the 2.5 s ramp: peak rear grip use after the apex 0.917 (0.923), sideslip 2.0 deg (2.1), path error 0.40 m (0.38), no spin, 169.9 km/h 100 m after the arc (169.8);
+     - full-throttle step: spins (spins); 2.0 s ramp: 0.978, exits (0.982, exits); 3.0 s ramp: 0.867 (0.873).
+   - The run is 12 s, so it reaches 100 m past the arc.
+4. **H1.**
+   - The catalogue rate is 0.25 m/s^2 per second (SKETCH, 10.4), T 34 s, with the feedforward of the target's rate.
+   - **The 2 % target does not hold at ay 10 with the new driver.** The section 9 method (the steer averaged over +/-0.25 s where ay first reaches 10, against the solver at ay 10) gives +2.29 % at 0.25 and +3.30 % at 0.5.
+   - Why: at constant speed the driven 7-DOF car already sits +0.87 % from the solver at ay 10 (+0.28 % at ay 6). The solver leaves out the ride and roll motion. Less that offset, the rate adds +1.42 % and +2.44 %, against the planar car's +1.31 % and +2.32 %.
+   - Pure pursuit had met 2 %, but only because it let the car drift wide (radius 80.6 m), which needs less steer.
+   - **Test:** the constant-speed offset is within 2 %; the rest is within 0.25 % of section 9 at both rates; slower is closer.
+
 **Done criteria.**
-- `node --check assets/dynamics.js` passes, and `node tests/dynamics.test.js` gives 63 passed, 0 failed (62 before the verdict fix).
+- `node --check assets/dynamics.js` passes, and `node tests/dynamics.test.js` gives 65 passed, 0 failed (63 before section 10).
 - **Browser:** loaded as a plain `<script>` on the home page, `typeof dyn` is `object`, version `12b.6-control`, `dyn.run('H4')` works (59 samples, understeer, finite), and the console is clear.
 - **Speed in Node 24:** one coupled-car step (double track on the 7-DOF car, four Magic Formula tyres) takes 23 to 31 µs. 5 s of simulation at 1 kHz takes 116 to 153 ms over five runs. In the browser pane it takes 112 ms.
 - **Size:** `assets/dynamics.js` is 1,021 lines, so it stays one file. `tests/dynamics.test.js` is about 820 lines.
@@ -649,8 +693,6 @@ The critic passed on the researcher's "C41 source" (`_team/content-gaps.md`): th
   - H6: the brake point (taken from the braking solver).
   - R6: one run or two.
   - The verdict band: 0.02 front against rear axle use for "neutral". With it, no setting in range reaches "neutral" on H4 at 12 m/s^2 (best 5.8 % with every setting at its oversteer end; the bars alone 13.7 to 10.8 %). Is the representative car meant to understeer this much there, or should the band, the ranges or H4's lateral acceleration change? The lab's "watch it correct" needs one of them.
-- **H6:** full throttle from the apex at about 120 km/h saturates the rear and spins the representative car, since the model has no traction control. The exit target (rear grip rises) holds before the spin. Should the catalogue use a throttle ramp, or a lower drive force?
-- **H9:** pure pursuit with Tp between 0.8 and 1.2 s cannot keep the car's centre inside the ISO 3888-2 lane at any entry speed I tried, not even 50 km/h with a 0.3 s look-ahead. Section 1 leaves 0.23 m each side for a 2.04 m car, and the look-ahead (17.8 m at 80 km/h) is longer than the 11 m section 3. "The car passes at low speed" therefore does not hold. It needs a multi-point preview driver (Sharp et al. 2000) or a planned path, and the offset's reference line (Figure 1) is still UNCONFIRMED.
-- **H1:** at the catalogue's 0.5 m/s^2 per second, the dynamic steer is 2.8 % off the quasi-steady solver at 10 m/s^2, because the car still accelerates at about 0.7 m/s^2. 0.25 m/s^2 per second meets the 2 % target. Should the catalogue use the slower rate?
+- **H6, H9, H1:** answered in section 10 and applied (see "Section 10 answers"). Open: at 0.25 m/s^2 per second H1 is 2.3 % off the solver at ay 10 on the 7-DOF car (0.87 % of it at constant speed). Should the target compare against the car's own constant-speed steer, or should the rate fall further?
 - **Skyhook and LQR (7.5):** c_sky or c_max and c_min, and the LQR weights q1 to q3 and r, are not given. They are not built.
 - **Toe wording (section 5 flag):** toe is modelled as static steer per wheel, as the coordinator asked. No site wording changed.
