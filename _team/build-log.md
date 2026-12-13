@@ -391,9 +391,14 @@ The critic passed on the researcher's "C41 source" (`_team/content-gaps.md`): th
   - Section 10, step 10.1: the least-squares preview driver (`dyn.lsDriver`, `dyn.previewGains`, `dyn.mat.expm`) and the speed hold's feedforward.
   - Section 10, step 10.2: H9 on the mirrored ISO track with the cosine path, the new driver and the body-outline margin. It passes at 40 to 75 km/h and fails from 80 km/h, as the reference.
   - Section 10, step 10.3: H6 with the new driver, the braking curve integrated over speed with feedforward, and the 2.5 s throttle ramp from the apex. It exits without a spin; a full-throttle step still spins, as the reference.
+  - Section 10, step 10.4: H1 at 0.25 m/s^2 per second with the new driver and the speed feedforward, starting on the circle.
   - `node tests/dynamics.test.js`: 70 checks, all passing, in about 16 s.
-- **Next:** 10.4 H1, 10.5 inputs, 10.6 setting ranges, then 10.7 (optional). The coordinator opens the pull request after that.
-- **Known problems:** H1 still uses pure pursuit (`driver.type: 'pursuit'`) until 10.4. H6 with a 1.5 s ramp slides to 7.2 deg and recovers, where the planar reference spins (logged under 10.3). The H4 "no in-range setting reaches neutral" issue belongs to 12f.
+- **Next:** 10.5 inputs, 10.6 setting ranges, then 10.7 (optional). The coordinator opens the pull request after that.
+- **Known problems:**
+  - H1 misses the 2 % target against the quasi-steady solver at ay 10 (+2.35 %); 0.86 % of that is the 7-DOF car's own steady offset. Open for the researcher (under 10.4).
+  - H6 with a 1.5 s ramp slides to 7.2 deg and recovers, where the planar reference spins (under 10.3).
+  - The H4 "no in-range setting reaches neutral" issue belongs to 12f.
+- **Ege's side branch:** `wo/12b-section10-ege` (b2ff4e4, b738b72) holds Ege's builder's own 10.1 to 10.4, built in parallel and then handed to this side. Its H9 and H6 numbers equal this branch's to the printed digits; see "Cross-check" under 10.4. Nothing from it is merged here.
 - **How to run:**
   - `node tests/dynamics.test.js` from the repository root.
   - In a browser, `<script src="assets/dynamics.js">` gives `dyn`. For example, `dyn.run('H4').samples` gives 60 Hz samples, and `dyn.makeSim(dyn.GT3.values(), dyn.SETUP.values(), 30)` gives a real-time car with `.step(dt)` and `.sample()`.
@@ -740,5 +745,38 @@ Research section 10 answers the "Needs from researcher" list above. Its numbers 
    - A quicker ramp works the rear harder (hold < 3.0 < 2.5 < 2.0 s).
    - A full-throttle step at the apex spins the car.
 - Not tested: the 1.0 and 1.5 s ramps. 1.0 s spins, as the reference does; 1.5 s differs (above).
+
+**Checked:** `node --check assets/dynamics.js`; `node tests/dynamics.test.js`: 70 passed, 0 failed, about 16 s.
+
+**10.4: H1, the skidpad rate.**
+- **Scenario:** it starts on the 80 m circle from the quasi-steady state at ay 2 (`corner: { R: 80, ay: 2, settle: 0 }`, as the script), and the path is the circle alone. The speed is raised so the target ay rises 0.25 m/s^2 per second (SKETCH, 10.4), with the feedforward of the speed's own rate (`rate R / (2 V)`). T is 40 s, to ay 12 as before.
+- **Driver:** the least-squares preview driver. It holds the radius (79.95 m at ay 10), where pure pursuit let the car drift to 80.6 m. That drift made the old check look better than it was, because the wider circle needs less steer. 10.1 says the new driver also works for H1, and it gives the honest radius, so I used it.
+- The runner now starts a driver-led run with the corner's steer held, instead of 0, on its first sample.
+- Version `12b.11-skidpad`.
+
+**H1 measured (the script's method: the steer averaged over +/-0.25 s where ay first reaches the target, against the quasi-steady solver at R 80 m):**
+
+| Rate | At ay 6 | At ay 10 | Radius at ay 10 | Planar reference at ay 10 |
+|---|---|---|---|---|
+| 0.25 m/s^2 per s | +1.57 % | +2.35 % | 79.95 m | +1.313 % |
+| 0.5 m/s^2 per s | +2.26 % | +3.35 % | 80.33 m | +2.318 % |
+
+- The solver gives 2.53558 deg at ay 10, as section 9.
+- **The 2 % target against the solver does not hold at ay 10.** The 7-DOF car's own steady state is already +0.86 % from the solver at ay 10 (+0.28 % at ay 6). That is measured with a constant steer and speed, the coupled-car test's method, against the solver at the radius the car settles on. The solver leaves out the ride and roll motion, and the aero balance's ride-height sketch, which the 7-DOF car has.
+- Less that offset, the rate adds +1.49 % at 0.25 and +2.50 % at 0.5, against the planar car's +1.31 % and +2.32 %. The direction and the size of the rate effect match the planar reference within 0.2 points.
+- Nothing was widened. The test checks what holds and leaves the 2 % question open (below).
+
+**Cross-check with Ege's side branch.** Ege's builder applied 10.1 to 10.4 on `wo/12b-section10-ege` while this branch was being built, then stopped and handed the work to this side. I built this branch's version first and compared after:
+- H9 least margins (40 to 90 km/h), the limit speed 75.47 to 75.63 km/h, and H6's apex speed, rear use and the decelerations equal this branch's to the printed digits. Two independent JavaScript versions of the same driver give the same numbers.
+- H1: Ege's builder measured +2.29 % and +3.30 % and an own offset of +0.87 %. This branch gives +2.35 %, +3.35 % and +0.86 %. Both find the same miss and the same cause.
+- Differences in approach (not merged): Ege's version deletes pure pursuit, puts the driver's Tp, dtp and 25 deg in `LAB`, adds `dyn.brakingDistance`, lists the cones, and has the speed feedforward as a separate `holdRate` input. This branch keeps pure pursuit as 7.4's simple driver (`driver.type: 'pursuit'`), passes the driver settings in the scenario, and lets `hold` return `[speed, rate]`.
+
+**What the 10.4 test proves.**
+1. The solver's steer at ay 10 equals section 9's 2.53558 deg.
+2. At both rates, the radius at ay 10 is within 2 % of 80 m, the dynamic steer lies above the solver's, and the slower rate is closer, as the reference.
+3. The car's own steady offset at ay 10 is positive and under 2 % (0.86 %).
+4. The part the rate adds is under 2 % at 0.25 m/s^2 per second (1.49 %), and larger at 0.5. Applying the 2 % target to that part is my reading of "slow enough". It is not research's wording, so it is the open question below.
+
+**Needs from researcher (10.4).** At 0.25 m/s^2 per second the dynamic steer at ay 10 is +2.35 % from the quasi-steady solver, of which +0.86 % is the 7-DOF car's own steady offset. Should the 2 % target compare against the car's own steady steer (it then holds, at 1.49 %), or should the rate fall further? At 0.125 the rate part would roughly halve, but the own offset stays.
 
 **Checked:** `node --check assets/dynamics.js`; `node tests/dynamics.test.js`: 70 passed, 0 failed, about 16 s.

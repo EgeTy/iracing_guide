@@ -963,7 +963,9 @@
     B2: { title: 'Braking over a bump', V: 150 / 3.6, T: 1.5, dt: 1e-4, brake: { lock: 0.9, start: 0.1, tr: 0.15 }, roads: { FL: ['hsAfter', 0.02, 0.6, 0.6], FR: ['hsAfter', 0.02, 0.6, 0.6] } }, // 0.9 of the lock demand and the bump time: SKETCH
     B3: { title: 'Squat', V: 60 / 3.6, T: 2, dt: 1e-3, throttle: { step: { to: 1, start: 0.2 } } },
     // driver-led: the least-squares preview driver of 10.1 unless type 'pursuit' (7.4's pure pursuit, Tp 1.0 s, lmin 5 m)
-    H1: { title: 'Skidpad, speed raised slowly', V: Math.sqrt(2 * 80), T: 20, dt: 1e-3, driver: { type: 'pursuit', path: [{ line: 5 }, { arc: { R: 80, angle: 6 * Math.PI } }] }, speed: { skidpad: { R: 80, ay0: 2, rate: 0.5 } } },
+    // H1 (10.4): on the 80 m circle from the quasi-steady state at ay 2, the speed raised so ay rises 0.25 m/s^2 per second (SKETCH,
+    // 10.4) with its feedforward, to ay 12 at 40 s; the least-squares driver holds the radius (pure pursuit let it drift to 80.6 m)
+    H1: { title: 'Skidpad, speed raised slowly', V: null, T: 40, dt: 1e-3, corner: { R: 80, ay: 2, settle: 0 }, driver: { path: [{ arc: { R: 80, angle: 6 * Math.PI } }] }, speed: { skidpad: { R: 80, ay0: 2, rate: 0.25 } } },
     // H6 (10.3): a braking curve to 120 km/h at the arc with feedforward, a_plan = 0.9 x the lock-limited deceleration at 120 km/h
     // (the 0.9 margin is SKETCH), 120 km/h to the apex, then the throttle from 0 to 1 over 2.5 s (SKETCH; ramp 0 = a step,
     // null = hold 120 km/h to the end). No traction control (10.3). The run stops at 15 deg body slip (a spin) or 40 m before the path's end
@@ -1045,14 +1047,17 @@
     if (sc.brake) { const bl = brakeLimit(P, S, V, D).withBias(S.brakeBias); lockF = m * bl.decel * (sc.brake.lock === true ? 1 : sc.brake.lock); sim.inputs.hold = null; }
     // driver and speed profiles (7.4, 10.1)
     const trig = { at: null, apex: null };
-    let drv = null, held = 0, lane = null;
+    let drv = null, held = steer0, lane = null;
     if (sc.driver) {
       lane = sc.lane ? { ...laneChange(sc.lane.W, sc.lane.offset), body: bodyOutline(P, { ...BODY.values(), width: sc.lane.W }, D), margins: [Infinity, Infinity, Infinity], peakAy: 0, peakSteer: 0 } : null;
       const pth = lane ? lane.path : path(sc.driver.path);
       drv = sc.driver.type === 'pursuit' ? previewDriver(P, S, pth, sc.driver.Tp || 1.0, 5) : lsDriver(P, S, pth, sc.driver.Tp || 0.4, sc.driver.dtp || 0.02);
       sim.inputs.steer = () => held;
     }
-    if (sc.speed && sc.speed.skidpad) { const k = sc.speed.skidpad; sim.inputs.hold = t => Math.sqrt((k.ay0 + k.rate * ev(t)) * k.R); }
+    if (sc.speed && sc.speed.skidpad) { // ay = ay0 + rate t at radius R, with the feedforward of the speed's own rate (10.1, 10.4)
+      const k = sc.speed.skidpad;
+      sim.inputs.hold = t => { const v = Math.sqrt((k.ay0 + k.rate * ev(t)) * k.R); return [v, k.rate * k.R / (2 * v)]; };
+    }
     const corner3 = sc.speed && sc.speed.corner;
     if (corner3) { // 10.3: V_t(s) = min(V0, sqrt(V1^2 + 2 a_plan (s_arc - s))) with the feedforward -a_plan, then V1, then the throttle ramp
       const k = corner3, aPlan = k.margin * brakeLimit(P, S, k.to, D).withBias(S.brakeBias).decel;
@@ -1118,7 +1123,7 @@
   }
 
   return {
-    version: '12b.10-exit',
+    version: '12b.11-skidpad',
     SETTINGS, applySettings, LAB, SCENARIOS, run, steerForR, qcFreq, qcTF, bicycleFreq, path, previewDriver, previewGains, lsDriver, laneChange, BODY, bodyOutline, laneMargin,
     rk4,
     mat: { zeros, identity, copy, transpose, mul, matvec, lu, luSolve, solve, inv, det, expm },
