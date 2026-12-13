@@ -5,8 +5,9 @@ Open work for the iRacing Guide. Add new items under "Open", and move an item to
 ## Open
 
 ### Next
+- [ ] Front toe wording on `setups/` conflicts with the BMW M4 GT3 manual (research section 5, "Flag for the coordinator"): the site says front toe-out gives quicker turn-in, the manual says toe-in does. Decide the wording: keep, say the manuals differ, or drop the turn-in claim. Unclaimed; needs the owner's call.
 - [ ] **WO12** The dynamics lab: the setups page will open with a premium, physics-driven animation lab (bumps, kerbs, braking and understeer, with tyre, spring and damper compression, and setup changes that visibly correct the car). Physics first, verified by tests, visuals after. Details: `_team/work-orders.md` (WO12).
-  - [ ] 12a Research: equations, verified references, parameter sets, Python reference values (`_team/dynamics-research.md`). **Ege**, in progress (2026-12-13).
+  - [x] 12a Research: equations, verified references, parameter sets, Python reference values (`_team/dynamics-research.md`, `_team/dynamics-reference.py`). **Ege**, pushed 2026-12-13; all nine sections ready, reference values are the real output of the independent script.
   - [ ] 12b Physics core and tests (`assets/dynamics.js`, `tests/dynamics.test.js`). **Ege**, in progress (2026-12-13), branch `wo/12-dynamics-core`. Adds new files only; touches none of `car3d.js`, `assets/vendor/`, `demos.js` or `setups/`.
   - [ ] 12c Lab visuals (the 3D car driven by the model, spring and damper cutaways, tyre squash, ghost car, live strips). Unclaimed: waits for 12b and for WO8f's per-wheel pose (see the inbox).
   - [ ] 12d Scenario controls, guided "I understeer on entry" fixes, share link. Unclaimed, after 12c.
