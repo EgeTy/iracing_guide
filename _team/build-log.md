@@ -392,8 +392,9 @@ The critic passed on the researcher's "C41 source" (`_team/content-gaps.md`): th
   - Section 10, step 10.2: H9 on the mirrored ISO track with the cosine path, the new driver and the body-outline margin. It passes at 40 to 75 km/h and fails from 80 km/h, as the reference.
   - Section 10, step 10.3: H6 with the new driver, the braking curve integrated over speed with feedforward, and the 2.5 s throttle ramp from the apex. It exits without a spin; a full-throttle step still spins, as the reference.
   - Section 10, step 10.4: H1 at 0.25 m/s^2 per second with the new driver and the speed feedforward, starting on the circle.
+  - Section 10, step 10.5: the catalogue inputs research keeps as SKETCH are marked so in the scenario data; no value changed.
   - `node tests/dynamics.test.js`: 70 checks, all passing, in about 16 s.
-- **Next:** 10.5 inputs, 10.6 setting ranges, then 10.7 (optional). The coordinator opens the pull request after that.
+- **Next:** 10.6 setting ranges, then 10.7 (optional). The coordinator opens the pull request after that.
 - **Known problems:**
   - H1 misses the 2 % target against the quasi-steady solver at ay 10 (+2.35 %); 0.86 % of that is the 7-DOF car's own steady offset. Open for the researcher (under 10.4).
   - H6 with a 1.5 s ramp slides to 7.2 deg and recovers, where the planar reference spins (under 10.3).
@@ -780,3 +781,13 @@ Research section 10 answers the "Needs from researcher" list above. Its numbers 
 **Needs from researcher (10.4).** At 0.25 m/s^2 per second the dynamic steer at ay 10 is +2.35 % from the quasi-steady solver, of which +0.86 % is the 7-DOF car's own steady offset. Should the 2 % target compare against the car's own steady steer (it then holds, at 1.49 %), or should the rate fall further? At 0.125 the rate part would roughly halve, but the own offset stays.
 
 **Checked:** `node --check assets/dynamics.js`; `node tests/dynamics.test.js`: 70 passed, 0 failed, about 16 s.
+
+**10.5: the scenario inputs the catalogue did not give.** Research keeps every one of the builder's values as a SKETCH catalogue choice, so nothing changed but the comments in `dyn.SCENARIOS` and `dyn.LAB`:
+- H5: the steer ramp of 1.5 s (it equals the brake release time).
+- H4: the bump 0.1 s after the start (the 3 s settle reaches steady state first).
+- B2: 0.9 of the front-lock demand, with the bump at 0.6 s. 0.9 is below the lock limit, so a lock can come only from the bump's load dip.
+- R6: two runs, crest and dip, each from equilibrium (already so).
+- The verdict band 0.02: kept; its `ref` is now 10.5.
+- H6's brake point was replaced in 10.3.
+
+**Checked:** `node --check assets/dynamics.js`; `node tests/dynamics.test.js`: 70 passed, 0 failed.

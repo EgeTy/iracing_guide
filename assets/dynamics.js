@@ -933,12 +933,12 @@
 
   // ======================================================================================================
   // Section 6: the scenario catalogue as data, and one runner. A scenario's road, steer and pedal inputs are data; the
-  // runner turns them into input functions. Speeds in m/s, distances in m. "SKETCH" marks a scenario input the research
-  // does not give (logged under "needs from researcher").
+  // runner turns them into input functions. Speeds in m/s, distances in m. "SKETCH" marks a catalogue input with no source:
+  // research 10.5 keeps the builder's values for those, as catalogue choices, not physics.
   // ======================================================================================================
   const LAB = table('lab', {
     sampleRate: { v: 60, unit: '1/s', status: 'SOURCED', source: '_team/dynamics-research.md section 6: output sampled every 1/60 s', ref: '6' },
-    verdictBand: { v: 0.02, unit: '', status: 'SKETCH', ref: 'build log' }, // front minus rear axle grip use below this reads "neutral"
+    verdictBand: { v: 0.02, unit: '', status: 'SKETCH', ref: '10.5' }, // front minus rear axle grip use below this reads "neutral"; kept by 10.5
     kv: { v: 2, unit: '1/s', status: 'REPRESENTATIVE', how: 'proportional speed control, section 7.4', ref: '7.4' },
   });
   const HS = (h, Lb, s0) => ['hs', h, Lb, s0];
@@ -949,18 +949,20 @@
     R4: { title: 'Tall kerb with bump rubber', V: 20, T: 1.2, dt: 1e-4, roads: { FL: HS(0.07, 0.8, 5), RL: HS(0.07, 0.8, 5) } },
     R5a: { title: 'Washboard at the body frequency', V: 20, T: 3, dt: 1e-4, roads: { all: ['sinT', 0.003, 'body'] } },
     R5b: { title: 'Washboard at the wheel-hop frequency', V: 20, T: 3, dt: 1e-4, roads: { all: ['sinT', 0.003, 'hop'] } },
+    // R6: two runs, crest and dip, each from equilibrium (10.5)
     R6a: { title: 'Crest', V: 50, T: 1.5, dt: 1e-3, roads: { all: HS(0.08, 30, 20) } },
     R6b: { title: 'Dip', V: 50, T: 1.5, dt: 1e-3, roads: { all: HS(-0.08, 30, 20) } },
     H3: { title: 'Step steer (ISO 7401 style)', V: 100 / 3.6, T: 3, dt: 1e-3, steer: { ramp: { to: 'iso7401', start: 0.5, tr: 0.1 } } },
-    H4: { title: 'Bump mid-corner', V: null, T: 1.0, dt: 1e-3, corner: { R: 80, ay: 12, settle: 3 }, roads: { FR: ['hsAfter', 0.025, 1.0, 0.1] } }, // bump 0.1 s after the start: SKETCH
+    H4: { title: 'Bump mid-corner', V: null, T: 1.0, dt: 1e-3, corner: { R: 80, ay: 12, settle: 3 }, roads: { FR: ['hsAfter', 0.025, 1.0, 0.1] } }, // bump 0.1 s after the start: SKETCH, kept by 10.5 (the 3 s settle reaches steady state first)
     H5: { title: 'Trail braking into a corner', V: 160 / 3.6, T: 5, dt: 1e-3, brake: { lock: true, start: 0.2, tr: 0.15 },
-      trigger: { below: 120 / 3.6, steer: { R: 80, tr: 1.5 }, release: 1.5 } }, // steer ramp time not given: SKETCH, set to the brake release time
+      trigger: { below: 120 / 3.6, steer: { R: 80, tr: 1.5 }, release: 1.5 } }, // steer ramp 1.5 s: SKETCH, kept by 10.5 (it equals the brake release time)
     H7a: { title: 'Power-on in a steady corner', V: null, T: 1.5, dt: 1e-3, corner: { R: 80, ay: 12, settle: 3 }, throttle: { step: { to: 1, start: 0.2 } } },
     H7b: { title: 'Lift-off in a steady corner', V: null, T: 1.5, dt: 1e-3, corner: { R: 80, ay: 12, settle: 3 }, rearForce: { step: { toG: -0.15, start: 0.2 } } },
     H8a: { title: 'Slalom, 0.5 Hz', V: 100 / 3.6, T: 6, dt: 1e-3, steer: { sine: { A: 1 * DEG, f: 0.5 } } },
     H8b: { title: 'Slalom, 1.0 Hz', V: 100 / 3.6, T: 6, dt: 1e-3, steer: { sine: { A: 1 * DEG, f: 1.0 } } },
     B1: { title: 'Straight-line braking', V: 250 / 3.6, T: 2.5, dt: 1e-3, brake: { lock: true, start: 0.2, tr: 0.15 } },
-    B2: { title: 'Braking over a bump', V: 150 / 3.6, T: 1.5, dt: 1e-4, brake: { lock: 0.9, start: 0.1, tr: 0.15 }, roads: { FL: ['hsAfter', 0.02, 0.6, 0.6], FR: ['hsAfter', 0.02, 0.6, 0.6] } }, // 0.9 of the lock demand and the bump time: SKETCH
+    B2: { title: 'Braking over a bump', V: 150 / 3.6, T: 1.5, dt: 1e-4, brake: { lock: 0.9, start: 0.1, tr: 0.15 }, roads: { FL: ['hsAfter', 0.02, 0.6, 0.6], FR: ['hsAfter', 0.02, 0.6, 0.6] } }, // 0.9 of the lock demand and the bump at 0.6 s: SKETCH, kept by 10.5
+    // (0.9 is below the lock limit, so a lock can come only from the bump's load dip)
     B3: { title: 'Squat', V: 60 / 3.6, T: 2, dt: 1e-3, throttle: { step: { to: 1, start: 0.2 } } },
     // driver-led: the least-squares preview driver of 10.1 unless type 'pursuit' (7.4's pure pursuit, Tp 1.0 s, lmin 5 m)
     // H1 (10.4): on the 80 m circle from the quasi-steady state at ay 2, the speed raised so ay rises 0.25 m/s^2 per second (SKETCH,
