@@ -390,9 +390,10 @@ The critic passed on the researcher's "C41 source" (`_team/content-gaps.md`): th
   - Steps 1 to 6 of 12b and the verdict fix (Ege's builder and coordinator, below).
   - Section 10, step 10.1: the least-squares preview driver (`dyn.lsDriver`, `dyn.previewGains`, `dyn.mat.expm`) and the speed hold's feedforward.
   - Section 10, step 10.2: H9 on the mirrored ISO track with the cosine path, the new driver and the body-outline margin. It passes at 40 to 75 km/h and fails from 80 km/h, as the reference.
-  - `node tests/dynamics.test.js`: 68 checks, all passing, in about 15 s.
-- **Next:** 10.3 H6, 10.4 H1, 10.5 inputs, 10.6 setting ranges, then 10.7 (optional). The coordinator opens the pull request after that.
-- **Known problems:** H1 and H6 still use pure pursuit (`driver.type: 'pursuit'`) until 10.3 and 10.4 switch them; H6 still spins on the exit. The H4 "no in-range setting reaches neutral" issue belongs to 12f.
+  - Section 10, step 10.3: H6 with the new driver, the braking curve integrated over speed with feedforward, and the 2.5 s throttle ramp from the apex. It exits without a spin; a full-throttle step still spins, as the reference.
+  - `node tests/dynamics.test.js`: 70 checks, all passing, in about 16 s.
+- **Next:** 10.4 H1, 10.5 inputs, 10.6 setting ranges, then 10.7 (optional). The coordinator opens the pull request after that.
+- **Known problems:** H1 still uses pure pursuit (`driver.type: 'pursuit'`) until 10.4. H6 with a 1.5 s ramp slides to 7.2 deg and recovers, where the planar reference spins (logged under 10.3). The H4 "no in-range setting reaches neutral" issue belongs to 12f.
 - **How to run:**
   - `node tests/dynamics.test.js` from the repository root.
   - In a browser, `<script src="assets/dynamics.js">` gives `dyn`. For example, `dyn.run('H4').samples` gives 60 Hz samples, and `dyn.makeSim(dyn.GT3.values(), dyn.SETUP.values(), 30)` gives a real-time car with `.step(dt)` and `.sample()`.
@@ -704,3 +705,40 @@ Research section 10 answers the "Needs from researcher" list above. Its numbers 
 - Not tested: 75 and 80 km/h, because 10.2 says the limit speed may move by a few km/h. Both match the reference anyway (table above).
 
 **Checked:** `node --check assets/dynamics.js`; `node tests/dynamics.test.js`: 68 passed, 0 failed, about 15 s.
+
+**10.3: H6, corner exit.**
+- **Driver:** the least-squares preview driver (Tp 0.4 s) replaces pure pursuit.
+- **Speed target:** a braking curve `V_t(s) = min(V0, sqrt(V1^2 + 2 a_plan (s_arc - s)))` with the feedforward `-a_plan`, then 120 km/h to the apex.
+  - `a_plan = 0.9 x` the lock-limited deceleration at 120 km/h, from `brakeLimit(...).withBias` (the 0.9 margin is SKETCH, 10.3).
+  - The curve starts 120.7 m before the arc. The old brake point took the 250 km/h deceleration throughout, which section 10 shows is 13 m short.
+- **Exit:** past the apex the hold hands over to the throttle, which ramps from 0 to 1 over 2.5 s (SKETCH catalogue input, 10.3). `ramp: 0` is a step; `ramp: null` holds 120 km/h to the end. No traction control: 10.3 says any TC model here would be SKETCH, so it is left out.
+- **Stop:** the run ends at 15 deg body slip (a spin, 10.3's criterion) or 40 m before the path's end (`stop.dist`, as the script). `summary.stoppedBy` says `'beta'` or `'dist'`.
+- The runner records the apex time at the step the distance travelled passes the apex. The script uses the nearest path point's distance; they differ by the path error, under 0.4 m.
+- Version `12b.10-exit`.
+
+**H6 measured (7-DOF car, dt 1e-3, metrics at 500 Hz) against section 9's planar reference:**
+
+| After the apex | Apex speed (km/h) | Peak rear use | Peak body slip (deg) | Path error (m) | Result | 100 m after the arc (km/h) | Reference |
+|---|---|---|---|---|---|---|---|
+| Hold 120 km/h | 118.79 | 0.755 | 1.95 | 0.29 | no spin | 119.99 | 118.80, 0.760, 1.92, 0.27, no spin, 119.99 |
+| Step | 118.84 | 1.000 | 15.0 | 1.67 | spin | - | spin |
+| Ramp 1.0 s | 118.77 | 1.000 | 15.0 | 1.21 | spin | - | spin |
+| Ramp 1.5 s | 118.77 | 1.000 | 7.19 | 0.78 | slides, no spin | 173.10 | 1.000, 15.04, 1.75, spin |
+| Ramp 2.0 s | 118.77 | 0.978 | 2.71 | 0.51 | no spin | 172.73 | 0.982, 2.87, 0.48, 172.69 |
+| Ramp 2.5 s | 118.77 | 0.917 | 2.02 | 0.40 | no spin | 169.89 | 0.923, 2.08, 0.38, 169.83 |
+| Ramp 3.0 s | 118.77 | 0.867 | 1.95 | 0.35 | no spin | 166.66 | 0.873, 1.92, 0.33, 166.59 |
+
+- Braking: 23.4445 m/s^2 at 250 km/h and 17.0778 at 120 km/h; 92.089 m integrated over speed, 79.153 m with the 250 km/h value; the curve starts 120.736 m before the arc. All equal the reference to its printed digits.
+- **One difference:** with a 1.5 s ramp the planar reference spins (15.04 deg); this 7-DOF car saturates the rear (use 1.000) but slides to 7.2 deg and recovers. It is the borderline row: the reference itself recovers at 2.0 s. The likely cause is the body roll and load transfer lag the planar model doesn't have, but I have not proved that. Pass or fail matches on every other row.
+- The old H6 test (entry: the hardest-worked wheel is a front, front use above rear on average; exit: rear use rises with throttle) still passes. Entry measured: front 0.779, rear 0.709 on average.
+
+**What the 10.3 tests prove.**
+1. **Brake point:** the two decelerations, both braking distances, `a_plan` and the curve start match section 10's numbers to 1e-4.
+2. **Exit:**
+   - Hold, 3.0, 2.5 and 2.0 s: no spin, and the apex is reached within 1 km/h of 118.798 km/h (the 1 km/h is my tolerance; without the feedforward the car would arrive about 8 m/s fast, 10.1).
+   - The 2.5 s ramp keeps the rear below saturation.
+   - A quicker ramp works the rear harder (hold < 3.0 < 2.5 < 2.0 s).
+   - A full-throttle step at the apex spins the car.
+- Not tested: the 1.0 and 1.5 s ramps. 1.0 s spins, as the reference does; 1.5 s differs (above).
+
+**Checked:** `node --check assets/dynamics.js`; `node tests/dynamics.test.js`: 70 passed, 0 failed, about 16 s.

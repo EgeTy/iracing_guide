@@ -806,6 +806,32 @@ check('corner entry, mid and exit: understeer on entry, the rear working harder 
     exit = r.samples.filter(s => s.t > atApex.t && s.t <= atApex.t + 1), rear = s => Math.max(s.wheels[2].grip, s.wheels[3].grip);
   assert.ok(maxOf(exit.map(rear)) > rear(atApex), 'exit: rear grip used rises with throttle');
 });
+check('H6 brake point: the lock-limited deceleration at 250 and 120 km/h, the braking distance integrated over speed, and where the braking curve starts (10.3)', () => {
+  // SECTION 10: H6 ... 23.4445 m/s^2 at 250 km/h, 17.0778 at 120 km/h; integrated over speed 92.089 m (with the 250 km/h value
+  // throughout: 79.153 m); a_plan = 0.9 x 17.0778 = 15.3700 m/s^2; curve starts 120.736 m before the arc
+  const V0 = 250 / 3.6, V1 = 120 / 3.6, dec = V => dyn.brakeLimit(P, SU, V).withBias(SU.brakeBias).decel;
+  closeTo(dec(V0), '23.4445', 1e-4, 'deceleration at 250 km/h'); closeTo(dec(V1), '17.0778', 1e-4, 'deceleration at 120 km/h');
+  const Vs = Array.from({ length: 400 }, (_, i) => V1 + (V0 - V1) * i / 399), f = Vs.map(v => v / dec(v));
+  let dist = 0; for (let i = 1; i < 400; i++) dist += (Vs[i] - Vs[i - 1]) * (f[i] + f[i - 1]) / 2;
+  closeTo(dist, '92.089', 1e-4, 'braking distance integrated over speed'); closeTo((V0 ** 2 - V1 ** 2) / (2 * dec(V0)), '79.153', 1e-4, 'with the 250 km/h value');
+  closeTo(0.9 * dec(V1), '15.3700', 1e-4, 'a_plan'); closeTo((V0 ** 2 - V1 ** 2) / (2 * 0.9 * dec(V1)), '120.736', 1e-4, 'curve start before the arc');
+});
+check('H6 exit: the 2.5 s throttle ramp exits without a spin, a full-throttle step at the apex spins, and a slower ramp works the rear less (10.3)', () => {
+  // SECTION 10: H6: speed at the apex 118.798 km/h; peak rear wheel grip use after the apex: hold 0.7598, ramp 3.0 s 0.8726,
+  // 2.5 s 0.9229, 2.0 s 0.9815; full throttle step: SPIN (|beta| > 15 deg)
+  const sc = dyn.SCENARIOS.H6, apex = sc.speed.corner.apex;
+  const go = ramp => { const r = dyn.run({ ...sc, speed: { corner: { ...sc.speed.corner, ramp } } }, BASE(), { every: 2 }), before = r.samples.filter(s => s.dist < apex);
+    return { vApex: before[before.length - 1].speed * 3.6, rear: maxOf(r.samples.filter(s => s.dist >= apex).map(s => Math.max(s.wheels[2].grip, s.wheels[3].grip))),
+      beta: maxOf(r.samples.map(s => Math.abs(Math.atan2(s.vy, s.vx)))) / DEGR, spun: r.summary.stoppedBy === 'beta' }; };
+  const hold = go(null), r30 = go(3.0), r25 = go(2.5), r20 = go(2.0), step = go(0);
+  for (const [name, x] of [['hold', hold], ['3.0 s', r30], ['2.5 s', r25], ['2.0 s', r20]]) {
+    assert.ok(!x.spun && x.beta < 15, `${name}: no spin (peak body slip ${x.beta} deg)`);
+    assert.ok(Math.abs(x.vApex - 118.798) < 1, `${name}: the braking curve with feedforward brings the car to the apex at ${x.vApex} km/h`); // 1 km/h: my tolerance
+  }
+  assert.ok(r25.rear < 1, `2.5 s ramp: the rear does not saturate (peak use ${r25.rear})`);
+  assert.ok(hold.rear < r30.rear && r30.rear < r25.rear && r25.rear < r20.rear, `a quicker ramp works the rear harder: ${hold.rear}, ${r30.rear}, ${r25.rear}, ${r20.rear}`);
+  assert.ok(step.spun, `a full-throttle step at the apex spins the car (peak body slip ${step.beta} deg)`);
+});
 check('the ISO 3888-2 lane-change track: widths, section 3 to the left, the cosine reference path and the body outline (scenario H9; section 9: lane widths, SECTION 10: H9)', () => {
   const L = dyn.laneChange(2.04, 1);
   closeTo(L.sections[0].w, '2.494', 1e-9, 'section 1'); closeTo(L.sections[1].w, '3.040', 1e-9, 'section 3'); closeTo(L.sections[2].w, '3.000', 1e-9, 'section 5');

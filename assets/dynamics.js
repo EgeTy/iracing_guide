@@ -964,8 +964,11 @@
     B3: { title: 'Squat', V: 60 / 3.6, T: 2, dt: 1e-3, throttle: { step: { to: 1, start: 0.2 } } },
     // driver-led: the least-squares preview driver of 10.1 unless type 'pursuit' (7.4's pure pursuit, Tp 1.0 s, lmin 5 m)
     H1: { title: 'Skidpad, speed raised slowly', V: Math.sqrt(2 * 80), T: 20, dt: 1e-3, driver: { type: 'pursuit', path: [{ line: 5 }, { arc: { R: 80, angle: 6 * Math.PI } }] }, speed: { skidpad: { R: 80, ay0: 2, rate: 0.5 } } },
-    H6: { title: 'Corner entry, mid and exit', V: 250 / 3.6, T: 11, dt: 1e-3, driver: { type: 'pursuit', path: [{ line: 200 }, { arc: { R: 80, angle: Math.PI / 2 } }, { line: 200 }] },
-      speed: { corner: { from: 250 / 3.6, to: 120 / 3.6, arcStart: 200, apex: 200 + 80 * Math.PI / 4 } } }, // brake point from the braking limit: SKETCH
+    // H6 (10.3): a braking curve to 120 km/h at the arc with feedforward, a_plan = 0.9 x the lock-limited deceleration at 120 km/h
+    // (the 0.9 margin is SKETCH), 120 km/h to the apex, then the throttle from 0 to 1 over 2.5 s (SKETCH; ramp 0 = a step,
+    // null = hold 120 km/h to the end). No traction control (10.3). The run stops at 15 deg body slip (a spin) or 40 m before the path's end
+    H6: { title: 'Corner entry, mid and exit', V: 250 / 3.6, T: 12, dt: 1e-3, driver: { path: [{ line: 200 }, { arc: { R: 80, angle: Math.PI / 2 } }, { line: 200 }] },
+      speed: { corner: { from: 250 / 3.6, to: 120 / 3.6, arcStart: 200, apex: 200 + 80 * Math.PI / 4, margin: 0.9, ramp: 2.5 } }, stop: { beta: 15 * DEG, dist: 360 + 40 * Math.PI } },
     // H9 (10.2): the mirrored track, the cosine reference path and the least-squares driver; speed held (SKETCH, the standard's
     // own procedure is UNCONFIRMED). Start 20 m before the track; stop past 66 m or when the body slip passes 20 deg (as the script)
     H9: { title: 'Lane change (ISO 3888-2:2011 track)', V: 80 / 3.6, T: 12, dt: 1e-3, lane: { W: 2.04, offset: 1 }, driver: { lane: true, Tp: 0.4, dtp: 0.02 },
@@ -1040,7 +1043,8 @@
     // pedals: brake demand up to the front-lock limit (from the quasi-steady braking solver at the start speed), throttle, rear force
     let lockF = 0;
     if (sc.brake) { const bl = brakeLimit(P, S, V, D).withBias(S.brakeBias); lockF = m * bl.decel * (sc.brake.lock === true ? 1 : sc.brake.lock); sim.inputs.hold = null; }
-    // driver and speed profiles (7.4)
+    // driver and speed profiles (7.4, 10.1)
+    const trig = { at: null, apex: null };
     let drv = null, held = 0, lane = null;
     if (sc.driver) {
       lane = sc.lane ? { ...laneChange(sc.lane.W, sc.lane.offset), body: bodyOutline(P, { ...BODY.values(), width: sc.lane.W }, D), margins: [Infinity, Infinity, Infinity], peakAy: 0, peakSteer: 0 } : null;
@@ -1049,11 +1053,17 @@
       sim.inputs.steer = () => held;
     }
     if (sc.speed && sc.speed.skidpad) { const k = sc.speed.skidpad; sim.inputs.hold = t => Math.sqrt((k.ay0 + k.rate * ev(t)) * k.R); }
-    if (sc.speed && sc.speed.corner) {
-      const k = sc.speed.corner, a = brakeLimit(P, S, k.from, D).withBias(S.brakeBias).decel, sBrake = k.arcStart - (k.from ** 2 - k.to ** 2) / (2 * a);
-      sim.inputs.hold = (t, s) => (s < sBrake ? k.from : s < k.apex ? k.to : Infinity); // Infinity: full throttle, capped by the engine
+    const corner3 = sc.speed && sc.speed.corner;
+    if (corner3) { // 10.3: V_t(s) = min(V0, sqrt(V1^2 + 2 a_plan (s_arc - s))) with the feedforward -a_plan, then V1, then the throttle ramp
+      const k = corner3, aPlan = k.margin * brakeLimit(P, S, k.to, D).withBias(S.brakeBias).decel;
+      sim.inputs.hold = (t, s) => {
+        if (trig.apex != null && k.ramp != null) return null; // past the apex: the throttle input below
+        if (s >= k.arcStart) return k.to;
+        const v = Math.sqrt(k.to * k.to + 2 * aPlan * (k.arcStart - s));
+        return v >= k.from ? k.from : [v, -aPlan];
+      };
+      sim.inputs.throttle = t => (trig.apex == null ? 0 : k.ramp > 0 ? Math.min(1, (t - trig.apex) / k.ramp) : 1);
     }
-    const trig = { at: null };
     if (sc.brake) sim.inputs.brake = t => { const b = lockF * ramp(t, sc.brake.start, sc.brake.tr); return trig.at == null || !sc.trigger ? b : b * Math.max(0, 1 - (t - trig.at) / sc.trigger.release); };
     if (sc.throttle) { sim.inputs.hold = null; const st = sc.throttle.step; sim.inputs.throttle = t => (ev(t) >= st.start ? st.to : 0); if (sc.corner) sim.inputs.brake = () => 0; }
     if (sc.rearForce) { sim.inputs.hold = null; const st = sc.rearForce.step; sim.inputs.rearForce = t => (ev(t) >= st.start ? st.toG * m * G : 0); }
@@ -1069,11 +1079,13 @@
     let peak = { lateralF: 0, lateralR: 0, longitudinal: 0 }, use = null, stoppedBy = null;
     for (let i = 0; i <= n; i++) {
       if (sc.trigger && trig.at == null && sim.y[14] < sc.trigger.below) trig.at = sim.t;
+      if (corner3 && trig.apex == null && sim.y[20] >= corner3.apex) trig.apex = sim.t;
       if (lane) {
         laneMargin(lane, lane.body, sim.y[17], sim.y[18], sim.y[19], lane.margins);
         if (sim.y[17] >= 0 && sim.y[17] <= 61) { lane.peakAy = Math.max(lane.peakAy, Math.abs(sim.last.ay)); lane.peakSteer = Math.max(lane.peakSteer, Math.abs(held)); }
       }
-      if (sc.stop) stoppedBy = sc.stop.X != null && sim.y[17] > sc.stop.X ? 'X' : sc.stop.beta != null && Math.abs(Math.atan2(sim.y[15], sim.y[14])) > sc.stop.beta ? 'beta' : null;
+      if (sc.stop) stoppedBy = sc.stop.X != null && sim.y[17] > sc.stop.X ? 'X' : sc.stop.dist != null && sim.y[20] > sc.stop.dist ? 'dist'
+        : sc.stop.beta != null && Math.abs(Math.atan2(sim.y[15], sim.y[14])) > sc.stop.beta ? 'beta' : null;
       if (i % every === 0 || stoppedBy) {
         const s = sim.sample(); s.t = ev(s.t); samples.push(s);
         const w = s.wheels;
@@ -1106,7 +1118,7 @@
   }
 
   return {
-    version: '12b.9-lane',
+    version: '12b.10-exit',
     SETTINGS, applySettings, LAB, SCENARIOS, run, steerForR, qcFreq, qcTF, bicycleFreq, path, previewDriver, previewGains, lsDriver, laneChange, BODY, bodyOutline, laneMargin,
     rk4,
     mat: { zeros, identity, copy, transpose, mul, matvec, lu, luSolve, solve, inv, det, expm },
