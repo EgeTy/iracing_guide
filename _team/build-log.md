@@ -393,8 +393,9 @@ The critic passed on the researcher's "C41 source" (`_team/content-gaps.md`): th
   - Section 10, step 10.3: H6 with the new driver, the braking curve integrated over speed with feedforward, and the 2.5 s throttle ramp from the apex. It exits without a spin; a full-throttle step still spins, as the reference.
   - Section 10, step 10.4: H1 at 0.25 m/s^2 per second with the new driver and the speed feedforward, starting on the circle.
   - Section 10, step 10.5: the catalogue inputs research keeps as SKETCH are marked so in the scenario data; no value changed.
-  - `node tests/dynamics.test.js`: 70 checks, all passing, in about 16 s.
-- **Next:** 10.6 setting ranges, then 10.7 (optional). The coordinator opens the pull request after that.
+  - Section 10, step 10.6: two new settings, `rideFront` (38.332 to 60.832 mm static, REPRESENTATIVE) and `brakeBias` (0.48 to 0.62, SKETCH). `dyn.SETTINGS` now has 21.
+  - `node tests/dynamics.test.js`: 71 checks, all passing, in about 16 s.
+- **Next:** 10.7 (optional), then the README. The coordinator opens the pull request after that.
 - **Known problems:**
   - H1 misses the 2 % target against the quasi-steady solver at ay 10 (+2.35 %); 0.86 % of that is the 7-DOF car's own steady offset. Open for the researcher (under 10.4).
   - H6 with a 1.5 s ramp slides to 7.2 deg and recovers, where the planar reference spins (under 10.3).
@@ -791,3 +792,25 @@ Research section 10 answers the "Needs from researcher" list above. Its numbers 
 - H6's brake point was replaced in 10.3.
 
 **Checked:** `node --check assets/dynamics.js`; `node tests/dynamics.test.js`: 70 passed, 0 failed.
+
+**10.6: the setting ranges.**
+- **`rideFront`** (front static ride height, between the springs and the rear height in `dyn.SETTINGS`): 0.038332 to 0.060832 m, v 0 low as car3d's slider.
+  - REPRESENTATIVE, `ref: '10.6'`. In this model the range gives a dynamic front of 17.5 mm (least drag) to 40.0 mm (most downforce) at 250 km/h, the targets eight GT3 manuals print (SOURCED in `_team/content-gaps.md`). iRacing's garage limits for the front are UNCONFIRMED.
+  - The section 4 setup's 58 mm lies inside, at v 0.874.
+- **`brakeBias`** (after the wing): 0.48 to 0.62 front share of line pressure. SKETCH, `ref: '10.6'`: no manual prints a range, and this one shows both locks. The section 4 setup's 0.56 lies at v 0.571.
+- **Left out, as 10.6 says:** the bump-rubber gap (no manual prints a number; R4 keeps section 4's fixed gap) and cross weight (the static loads are symmetric).
+- The comment above `dyn.SETTINGS` now says why those two are left out.
+- Version `12b.12-settings`.
+
+**Measured.**
+- Front drop at 250 km/h: 20.832 mm, as section 9. The range ends give 17.500 and 40.000 mm dynamic.
+- B1 from 250 km/h: at bias 0.48 the rears reach the limit first, at 0.62 the fronts (the dynamic run, not tested here; the existing B1 test covers 0.50 and 0.56).
+- The ideal line-pressure bias is 0.539 at 100 km/h and 0.528 at 250 km/h, inside the range.
+
+**What the 10.6 tests prove.**
+1. The step 5 setting test picks up both new settings by itself: each is valid, moves exactly one parameter, and gives its range ends at v = 0 and 1.
+2. The front drop at 250 km/h equals section 9's 20.832 mm; the static ends equal 38.332 and 60.832 mm and give the dynamic 17.5 and 40.0 mm; the section 4 setup lies inside; a higher front moves the aero balance rearward.
+3. At 100 and 250 km/h the quasi-steady braking solver locks the rears first at v = 0 and the fronts first at v = 1, and the ideal bias lies inside the range.
+4. The 1,000-setup robustness run now draws all 21 settings at random and still stays finite and bounded.
+
+**Checked:** `node --check assets/dynamics.js`; `node tests/dynamics.test.js`: 71 passed, 0 failed, about 16 s.

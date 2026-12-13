@@ -802,9 +802,9 @@
 
   // ======================================================================================================
   // Section 5: the setting map. Each setting moves one model parameter over a physical range, from v = 0 to v = 1, in
-  // car3d's direction where car3d has the slider. Ranges and directions are section 5's; the status is the range's.
-  // Not offered here, because section 5 gives no range for them: the front ride height (static front range UNCONFIRMED in
-  // WO8b), brake bias, bump-rubber gap and cross weight (see "needs from researcher" in the build log).
+  // car3d's direction where car3d has the slider. Ranges and directions are section 5's, plus the front ride height and brake
+  // bias of 10.6; the status is the range's. Not offered, per 10.6: the bump-rubber gap (no manual prints a number) and cross
+  // weight (the model's static loads are symmetric; it would need per-corner spring preloads).
   // ======================================================================================================
   const lerp = (a, b, v) => a + (b - a) * v;
   const withP = (p, ch) => ({ P: { ...p.P, ...ch }, S: p.S }), withS = (p, ch) => ({ P: p.P, S: { ...p.S, ...ch } });
@@ -817,8 +817,14 @@
     ref5({ id: 'camberR', label: 'Rear camber', unit: 'deg', range: [0, -3.5], status: 'SOURCED', source: PIRELLI, apply: (p, v) => withS(p, { camberR: lerp(0, -3.5, v) }) }),
     ref5({ id: 'toeF', label: 'Front toe (v 0 = toe-in, 1 = toe-out, as car3d)', unit: 'deg per wheel, toe-in positive', range: [0.5, -0.5], status: 'SKETCH', apply: (p, v) => withS(p, { toeF: lerp(0.5, -0.5, v) }) }),
     ref5({ id: 'toeR', label: 'Rear toe (v 0 = toe-in, 1 = toe-out)', unit: 'deg per wheel, toe-in positive', range: [0.5, -0.5], status: 'SKETCH', apply: (p, v) => withS(p, { toeR: lerp(0.5, -0.5, v) }) }),
+    // 10.6: the static front heights that give the manuals' dynamic front 17.5 mm (least drag) to 40.0 mm (most downforce) at
+    // 250 km/h in this model (section 9: front drop 20.832 mm); the dynamic targets are SOURCED, the static range is the model's
+    ref5({ id: 'rideFront', label: 'Front ride height (static)', unit: 'm', range: [0.038332, 0.060832], status: 'REPRESENTATIVE', ref: '10.6',
+      how: "the model's static heights for the GT3 manuals' dynamic front 17.5 to 40.0 mm at 250 km/h", apply: (p, v) => withS(p, { rideFront: lerp(0.038332, 0.060832, v) }) }),
     ref5({ id: 'rideRear', label: 'Rear ride height (static)', unit: 'm', range: [0.05, 0.095], status: 'SOURCED', source: WO8B, apply: (p, v) => withS(p, { rideRear: lerp(0.05, 0.095, v) }) }),
     ref5({ id: 'wing', label: 'Rear wing', unit: 'steps from the reference', range: [-4, 8], status: 'SKETCH', apply: (p, v) => withS(p, { wing: lerp(-4, 8, v) }) }),
+    // 10.6: no GT3 manual prints a range; chosen so the lab shows both locks (section 9: rear first at 0.50, front at 0.56 and 0.60)
+    ref5({ id: 'brakeBias', label: 'Brake bias (front share of line pressure)', unit: '', range: [0.48, 0.62], status: 'SKETCH', ref: '10.6', apply: (p, v) => withS(p, { brakeBias: lerp(0.48, 0.62, v) }) }),
     scaleSetting('springF', 'Front springs', 'ksF', 0.7, 1.3), scaleSetting('springR', 'Rear springs', 'ksR', 0.7, 1.3),
     scaleSetting('arbF', 'Front anti-roll bar', 'karbF', 0.5, 1.5), scaleSetting('arbR', 'Rear anti-roll bar', 'karbR', 0.5, 1.5),
     damperSetting('cblF', 'Front low-speed bump'), damperSetting('cbhF', 'Front high-speed bump'), damperSetting('crlF', 'Front low-speed rebound'), damperSetting('crhF', 'Front high-speed rebound'),
@@ -1125,7 +1131,7 @@
   }
 
   return {
-    version: '12b.11-skidpad',
+    version: '12b.12-settings',
     SETTINGS, applySettings, LAB, SCENARIOS, run, steerForR, qcFreq, qcTF, bicycleFreq, path, previewDriver, previewGains, lsDriver, laneChange, BODY, bodyOutline, laneMargin,
     rk4,
     mat: { zeros, identity, copy, transpose, mul, matvec, lu, luSolve, solve, inv, det, expm },

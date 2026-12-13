@@ -839,6 +839,24 @@ check('H6 exit: the 2.5 s throttle ramp exits without a spin, a full-throttle st
   assert.ok(hold.rear < r30.rear && r30.rear < r25.rear && r25.rear < r20.rear, `a quicker ramp works the rear harder: ${hold.rear}, ${r30.rear}, ${r25.rear}, ${r20.rear}`);
   assert.ok(step.spun, `a full-throttle step at the apex spins the car (peak body slip ${step.beta} deg)`);
 });
+check('the 10.6 ranges: the front ride height spans the manuals\' dynamic 17.5 to 40.0 mm at 250 km/h, and the brake bias spans a rear lock to a front lock', () => {
+  // SECTION 10: settings ... dynamic front 17.5 mm <- static front 38.332 mm; 40.0 mm <- 60.832 mm (front drop at 250 km/h 20.832 mm)
+  const krF = dyn.ridePitch(P).krF, drop = dyn.aero(P, SU, 250 / 3.6).FLf / 2 / krF * 1000;
+  closeTo(drop, '20.832', 1e-6, 'front drop at 250 km/h (mm)');
+  const lo = at('rideFront', 0).S.rideFront * 1000, hi = at('rideFront', 1).S.rideFront * 1000;
+  closeTo(lo, '38.332', 1e-9, 'static front, least drag'); closeTo(hi, '60.832', 1e-9, 'static front, most downforce');
+  closeTo(lo - drop, '17.5', 1e-9, 'dynamic front at v = 0'); closeTo(hi - drop, '40.0', 1e-9, 'dynamic front at v = 1');
+  assert.ok(SU.rideFront * 1000 > lo && SU.rideFront * 1000 < hi, 'the section 4 setup lies inside the range');
+  const bal = ps => dyn.aero(ps.P, ps.S, 60, ps.S.rideFront, ps.S.rideRear).aB;
+  assert.ok(bal(at('rideFront', 1)) < bal(at('rideFront', 0)), 'a higher front (less rake) moves the aero balance rearward');
+  // brake bias: section 9 has the rear locking first at 0.50 and the front at 0.56 and 0.60, and the ideal at 0.528 to 0.539
+  for (const kmh of [100, 250]) {
+    const b0 = at('brakeBias', 0), b1 = at('brakeBias', 1), bl = dyn.brakeLimit(P, SU, kmh / 3.6);
+    assert.equal(bl.withBias(b0.S.brakeBias).locksFirst, 'rear', `${kmh} km/h, bias ${b0.S.brakeBias}: the rears lock first`);
+    assert.equal(bl.withBias(b1.S.brakeBias).locksFirst, 'front', `${kmh} km/h, bias ${b1.S.brakeBias}: the fronts lock first`);
+    assert.ok(bl.ideal.bpTrue > 0.48 && bl.ideal.bpTrue < 0.62, `${kmh} km/h: the ideal bias ${bl.ideal.bpTrue} lies inside the range`);
+  }
+});
 check('the ISO 3888-2 lane-change track: widths, section 3 to the left, the cosine reference path and the body outline (scenario H9; section 9: lane widths, SECTION 10: H9)', () => {
   const L = dyn.laneChange(2.04, 1);
   closeTo(L.sections[0].w, '2.494', 1e-9, 'section 1'); closeTo(L.sections[1].w, '3.040', 1e-9, 'section 3'); closeTo(L.sections[2].w, '3.000', 1e-9, 'section 5');
