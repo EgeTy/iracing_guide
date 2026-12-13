@@ -452,3 +452,470 @@ The critic passed on the researcher's "C41 source" (`_team/content-gaps.md`): th
 - Reduced motion on the real page; only the harness, which forces it, was checked.
 - A real phone or Safari.
 - The exploded view's framing: parts leave the frame, which is WO8d's.
+
+## WO12: the dynamics lab, 12b physics core (2026-12-13)
+
+### Handoff
+- **Owner:** Yunus's builder since 2026-12-13 (Ege's quota ran out after step 6). Main was merged into the branch first (2dc0313), for research section 10 and the reference script. The branch holds a merge commit: use `git pull`, not a rebase.
+- **Done:** 12b is complete, ready for the pull request.
+  - Steps 1 to 6 and the verdict fix (Ege's builder and coordinator, below).
+  - Research section 10, all of it, one commit per item (details under "Section 10" at the end of this entry):
+    - 10.1: the least-squares preview driver (`dyn.lsDriver`, `dyn.previewGains`, `dyn.mat.expm`) and the speed feedforward.
+    - 10.2: H9 on the mirrored ISO track, judged by the body outline. Passes at 40 to 75 km/h, fails from 80 km/h, every least margin within 0.023 m of the reference.
+    - 10.3: H6 with the braking curve integrated over speed and the 2.5 s throttle ramp. Exits with rear use 0.92 (reference 0.92); a full-throttle step spins, as the reference.
+    - 10.4: H1 at 0.25 m/s^2 per second with the new driver.
+    - 10.5: the SKETCH catalogue inputs, kept and marked.
+    - 10.6: `rideFront` and `brakeBias` settings (21 settings now).
+    - 10.7 (optional): the ideal skyhook benchmark and the semi-active limits. LQR and the semi-active time run are left out.
+  - README: the `dyn` API and the test count.
+  - `node tests/dynamics.test.js`: 72 checks, all passing, in about 17 s.
+- **Next:** the coordinator opens the pull request for `wo/12-dynamics-core` and merges it once the tests pass; then 12c (lab visuals) once WO8f names its pose API.
+- **Known problems** (see "Needs from researcher, after section 10" at the end):
+  - H1 is +2.35 % from the quasi-steady solver at ay 10, above the 2 % target; 0.86 % of that is the 7-DOF car's own steady offset.
+  - H6 with a 1.5 s ramp slides to 7.2 deg and recovers, where the planar reference spins.
+  - H4: no in-range setting reaches "neutral". This belongs to 12f.
+- **Ege's side branch:** `wo/12b-section10-ege` (b2ff4e4, b738b72) holds Ege's builder's own 10.1 to 10.4, built in parallel and handed to this side. Its H9, H6 and H1 numbers match this branch's (see "Cross-check" under 10.4). Nothing from it is merged here; the coordinator decides what happens to it.
+- **How to run:**
+  - `node tests/dynamics.test.js` from the repository root.
+  - In a browser, `<script src="assets/dynamics.js">` gives `dyn`. For example, `dyn.run('H9').summary.lane` gives the lane-change margins, `dyn.run('H4').samples` gives 60 Hz samples, and `dyn.makeSim(dyn.GT3.values(), dyn.SETUP.values(), 30)` gives a real-time car with `.step(dt)` and `.sample()`.
+- **Where:** branch `wo/12-dynamics-core`; Yunus's worktree is `.claude/worktrees/wo-12` (Ege's was `../iracing_guide-wo12`). Not on any page.
+
+**Step 1, scaffold.** All new code, so no other side's files.
+- **`dyn.rk4(n)`:** returns an in-place classic RK4 step `step(f, t, x, dt)`, with `f(t, x, dx)` writing the derivative. The buffers are reused, so a step allocates nothing (this matters for the 0.1 ms budget later).
+- **`dyn.mat`:** `zeros`, `identity`, `copy`, `transpose`, `mul`, `matvec`, `lu` with partial pivoting, `luSolve`, `solve`, `inv` and `det`.
+- **`dyn.eig(A)`:** every eigenvalue of a general real matrix, as `{ re, im }`. It uses the classic EISPACK route, as published in Numerical Recipes: balance by powers of 2, Hessenberg form by stabilised elimination, then the Francis double-shift QR. I adapted the convergence tests to doubles, with an exceptional shift every 10 iterations and a limit of 60.
+- **`dyn.pole(p)`:** natural frequency (rad/s and Hz), damping ratio and damped frequency. These are definitions, not research numbers.
+- **`dyn.rng(seed)`:** mulberry32, for repeatable robustness tests.
+- **`dyn.table(name, entries)`:** entries are `{ v, unit, status, source?, how?, ref? }`. It refuses a number that isn't finite, has no unit, or has a status other than STANDARD, SOURCED, REPRESENTATIVE or SKETCH. A SOURCED number needs a `source` and a REPRESENTATIVE one needs `how`. It returns a frozen table with `value(k)` and `values()`.
+- **`dyn.setting(spec)`:** a control from 0 to 1, `{ id, label, status, apply(params, v) }`, with the same status rules. `apply` gets a copy, so the caller's parameters never change, and `v` is clamped to 0..1.
+- There are no parameter values and no settings yet: they come from research sections 4 and 5.
+
+**Step 1b, linear-system tools.** These are pure mathematics, with no physics numbers.
+- **`dyn.mck(M, C, K)`:** returns `{ A, B }` for x' = A x + B f, with x = [q; q'].
+- **`dyn.freq(A, b, c, d, w)`:** H(jw) = c (jwI - A)^-1 b + d, as `{ re, im, mag, phase }`. The complex solve runs as a real system of twice the size.
+- Steps 2 and 3 use them for the quarter-car and full-car poles. Step 6 uses them for Bode plots, once research section 7 says which transfer functions to plot.
+
+**What each test proves.** These are scaffold checks, so they use exact mathematical identities, not physics reference values. Physics reference numbers will come only from `_team/dynamics-reference.py`.
+1. **API:** the module loads and exposes the API.
+2. **RK4:**
+   - On x' = -x it reaches e^-1 within 1e-9.
+   - It is fourth order: halving dt cuts the error by a ratio between 14 and 18, at three step sizes.
+   - A harmonic oscillator comes back after one period with its energy kept to 1e-9.
+   - The same input gives the same output.
+3. **Matrices:** on 20 random diagonally dominant matrices, A inv(A) = I and solve leaves a residual under 1e-12, and det(AA) = det(A)^2. Singular matrices are refused.
+4. **Eigenvalues:**
+   - Companion matrices built from chosen roots give back those roots, including complex pairs and a quarter-car-like spread of scales.
+   - Diagonal and rotation matrices give their known eigenvalues.
+   - On 30 random matrices, some scaled across 4 decades, the eigenvalues sum to the trace and multiply to the determinant.
+   - M^-1 K of a two-mass chain gives k/m and 3k/m.
+   - `pole()` gives back the ωn and ζ a pole was built from.
+5. **rng:** repeatable from its seed, inside [0, 1), and different seeds differ.
+6. **Tables and settings:** both validators refuse every missing field and every unknown status. Settings clamp v and don't change the parameters they are given.
+7. **mck and freq (step 1b):**
+   - A one-mass oscillator's poles give ωn = sqrt(k/m) and ζ = c/(2 sqrt(km)), on three scales up to car-like values.
+   - An undamped two-mass chain has purely imaginary poles at sqrt(k/m) and sqrt(3k/m).
+   - The force-to-displacement response equals 1/(k - mω² + jcω) in real part, imaginary part and magnitude at five frequencies, with -90° at resonance.
+
+**Checked**
+- `node --check assets/dynamics.js`.
+- `node tests/dynamics.test.js`: 16 passed, 0 failed, exit 0.
+- Browser pane: loaded as a plain `<script>` on the home page from the worktree server, `typeof dyn` is `object`, `dyn.eig([[0,1],[-100,-2]])` gives -1 ± 9.9499i, and the console is clear.
+
+**Not covered yet:** every model. The 0.1 ms step budget can only be measured once a full-car step exists.
+
+**Needs from researcher:** all of it so far. `_team/dynamics-research.md` and `_team/dynamics-reference.py` did not exist when step 1 finished. Step 2 needs section 1, step 3 section 2, step 4 section 3, step 5 sections 4 to 6, and step 6 section 7.
+
+**Step 2: parameters and the quarter car (research sections 4 and 1).**
+- **Parameters:** `dyn.GT3` and `dyn.SETUP` are `dyn.table`s that hold section 4's numbers. Each number carries its status and either a `how` (REPRESENTATIVE) or a `source` (SOURCED). `dyn.CONST` holds `G` and `RHO` (STANDARD). `dyn.derived(P)` gives the masses and geometry of 2.2.
+- **Quarter car:** `dyn.corner(P, 'F' | 'R')` bundles one corner. The model is the bilinear damper `dyn.damper` (1.4), the bump stop (1.5), a tyre that can only push and can leave the road (1.6), and the equations of 1.7 in `dyn.qcEval`. `dyn.qcRun` runs it with a fixed step and records one row per step, measured the same way as the reference script.
+- **Roads and analysis:** `dyn.flat`, `dyn.halfSine` and `dyn.sineRoad` are closed-form roads that need no numerical differentiation. `dyn.qcA` is the linear first-order matrix, `dyn.qcStatic` the closed forms of 1.8, `dyn.modes` the oscillatory modes and real eigenvalues, and `dyn.dyPeak` the peak lateral force of 3.4.
+- **References and tolerances:** every reference number is copied as printed from section 9, and each test names the line it comes from. A test's tolerance is the larger of the research's tolerance (section 9 table) and half a unit in the last printed digit.
+
+**What the step 2 tests prove.**
+1. **Parameter set:** it equals the PARAMETERS and SETUP lines key for key, so it is the same car as the reference.
+2. **Derived values:** they match the DERIVED line.
+3. **At rest:** the quarter car is static (zero accelerations, tyre load (ms + mu) g), and the static deflections match.
+4. **Natural frequencies:** body and wheel hop match the closed forms (exact and approximate) and the eigenvalues of M^-1 K.
+5. **Damped modes:** for all eight damper slopes (front and rear: bump and rebound, low and high speed), the natural and damped frequencies, damping ratios and overdamped eigenvalues match.
+6. **Damper:** it matches the printed force table to 1e-9 N. It always dissipates, is continuous at the knees, and rebound is stiffer than bump.
+7. **Energy:** with no damping it stays constant (drift below 1e-5 over 2 s). With the bilinear damper and tyre damping, the energy lost equals the integral of their power to 1e-4.
+8. **RK4 order:** on the linear quarter car the error ratios lie between 14 and 17, against the script's exact solution.
+9. **Bumps B1 to B4:** at dt 1e-4, all ten columns are within the research tolerances of the script's dt 1e-5 row, including the airborne time and the bump-stop force.
+10. **Washboard:** at the body and wheel-hop frequencies, the tyre-load min, max and standard deviation are within 1 %. The mean grip loss equals |pDy2| var(Fz)/Fz0 (Jensen) to 1e-6 and matches the printed drop.
+
+**Step 3: the full car (research section 2).**
+- **Closed forms:** `dyn.rollStiffness` (springs and bar in parallel, tyres in series), `dyn.aero` (downforce, drag and the sketched balance of 3.6), `dyn.quasiLoads` (static, elastic, geometric and unsprung load transfer, with the roll and the gravity term) and `dyn.ridePitch` (ride rates and the heave-pitch stiffness).
+- **Linear matrices:** `dyn.fullCarMatrices` gives the 7-DOF M, K and C of 2.4, for the eigen tests.
+- **Nonlinear 7-DOF:** `dyn.makeCar(P, S)` precomputes one car; tyre stiffness takes the pressure term of 3.4. `dyn.rideEval` is the nonlinear 7-DOF of 2.3: bilinear dampers, bump stops, both anti-roll bars, and tyres that can leave the road.
+  - Its external loads are ax, ay and downforce: the roll moment with its gravity term, and the pitch moment with anti-dive or anti-squat.
+  - The geometric, anti and unsprung transfer go straight to the tyre loads.
+  - Per-corner outputs (travel, rate, spring, damper, bump-stop and bar forces, tyre load and deflection) are in `car.out`.
+
+**What the step 3 tests prove.**
+1. **Static loads:** the wheel loads and their sum m g.
+2. **Roll:** roll stiffness per part and axle, RSD and the roll gradient in deg/g.
+3. **Lateral transfer:** at 1.0 and 1.5 g, every wheel load, dF and dR, the roll and the front share all match. The moment balance closes, and without the gravity term the transfer is m ay h.
+4. **Braking:** the wheel loads at -1.5 g.
+5. **Anti-roll bar:** front bar x1.5 and x0.5 give the printed roll stiffness, RSD and load transfer. The change equals the series formula and is smaller than the bar change, because the tyres are in series.
+6. **Rigid-body frequencies:** heave, pitch and roll on the ride rates, coupled and uncoupled.
+7. **7-DOF modes:** all seven undamped frequencies, plus the four damped oscillatory modes and six real eigenvalues, from the builder's own matrices.
+8. **At speed:** downforce, drag and dynamic ride heights at 150, 200 and 250 km/h, and the braking dive.
+9. **Nonlinear vs quasi-static:** the 7-DOF car is static at rest. Settled at 1 g it lands on the quasi-static loads to 1e-6 and on the roll to 1e-9, with the left side up.
+10. **Bumps (R1, R2):** the vertical force balance sum Fz = m g + downforce + ms z'' + sum mu zu'' holds to 1e-9 at every step. A symmetric bump keeps the roll and the bar forces exactly 0. With one side bumped, the road under the rear wheel rises L/V after the front, and the roll changes sign.
+
+**Step 4: handling (research section 3).**
+- **Tyre:** `dyn.mfLat` (Magic Formula 6.1, reduced, with load sensitivity, camber and pressure), `dyn.mfDx` (longitudinal limit), `dyn.peakAlpha`, `dyn.forceShare` (line-pressure bias to force share) and `dyn.hotPressure` (gas law).
+- **Bicycle model:** `dyn.bicycle(P, S, V)` gives the state-space form, K, gains and the characteristic speed. `dyn.stepSteer` runs the ISO 7401-style step steer with its response and peak times and overshoots.
+- **Tyre forces:** `dyn.tyreForces` handles toe, camber change with roll, and the friction ellipse with the ABS cap.
+- **Quasi-steady:** `dyn.skidpad` and `dyn.skidpadSweep` solve the skidpad by Newton with a numerical Jacobian, find the limit sweep and K(ay) by central differences, the same method as the script. `dyn.brakeLimit` gives the deceleration limits, the ideal share and which axle locks first.
+- **The coupled car, `dyn.makeSim(P, S, V0)`:** 20 states, the 14 ride states plus vx, vy, r, X, Y, psi.
+  - Planar double-track motion sits on the nonlinear 7-DOF car, which takes the tyre loads (elastic plus geometric).
+  - Aero balance follows the dynamic ride heights, by the sketch of 3.6.
+  - Brakes use the force share; drive is rear-wheel with the power and force caps.
+  - A speed hold (the m kv (V - vx) of 7.4 plus feed-forward drag and rolling resistance) or throttle and brake functions drive it.
+  - ax and ay reach the load transfer with the one-step lag of 3.3.
+  - `sim.step(dt)` advances it in real time. `sim.sample()` returns the 12c contract: time; per wheel the travel, rate, spring, damper, bump-stop and bar forces, tyre load, deflection, slip angle, grip used, fx and fy; heave, pitch, roll, yaw, yaw rate, ax, ay, speed and position.
+  - **Measured:** 26 µs per 1 ms step in Node.
+
+**What the step 4 tests prove.**
+1. **Magic Formula, eight loads front and rear:** mu_y, Dy, Kya, By, the numerical slope at 0 (BCD = Kya), the peak slip angle (1e-4 deg), Fy at the peak = Dy, the large-slip limit and Fy at six slip angles.
+2. **Load sensitivity:** an axle loses 2 |pDy2| dF^2/Fz0 to load transfer, and an oscillating load loses |pDy2| A^2/(2 Fz0).
+3. **Camber:** the best road inclination, its gain, and the peak force at five inclinations on the script's slip grid.
+4. **Pressure:** the friction and cornering-stiffness factors and the tyre stiffness at six pressures, and the gas law.
+5. **Friction ellipse:** the printed example. In 2,000 random combinations of load, slip and force demand, the force never leaves the ellipse.
+6. **Bicycle model, 80, 120 and 200 km/h:** loads, Cf, Cr, K (rad and deg/g), yaw and ay gains, V/L, characteristic speed, poles, ωn and ζ (equal to the closed forms of 3.2). The step steer gives the steady yaw rate and ay, response and peak times (1 ms), overshoots (0.05 points) and r(3 s).
+7. **Neutral car:** with Cr scaled to K = 0, the simulated yaw gain is V/L.
+8. **Skidpad at R = 80 m, base and three bar changes:**
+   - ay, steer within 0.001 deg, and K(ay) within 2 % at four ay.
+   - The limit (ay within 0.05 m/s^2), its speed, steer and axle use, and the verdict (understeer at the limit).
+   - The loads sum to m g plus downforce, and grip used per wheel at 12 m/s^2.
+9. **Bar directions (the lab's key teaching claim):**
+   - Front bar x1.5 needs more steer and gives more K at 12 m/s^2. Rear bar x1.5 and front bar x0.5 give less, exactly as the reference.
+   - Moving bar stiffness from front to rear in seven steps (front share 0.9 to 0.3) lowers K(ay) at every step.
+10. **Braking at 100 and 250 km/h:** maximum deceleration (1e-4), ideal force share and line-pressure bias, the load-share formula, and for biases 0.56, 0.50 and 0.60 the force share, the deceleration and which axle locks first.
+11. **Coupled car (H3, H1):**
+    - A step steer at 100 km/h settles within 5 % of the bicycle's 8.25059 deg/s (measured 1.1 % lower).
+    - Settled corners at 6 and 12 m/s^2 need a steer within 2 % of the quasi-steady solver at the same radius and speed (measured 0.3 % and 1.4 %).
+    - The wheel loads sum to m g plus downforce to 1e-6, and the body leans outward.
+12. **Bump mid-corner (H4):** the outside front's mean lateral force over 0.5 s falls below its steady value, the yaw rate dips, and no wheel leaves the ellipse.
+
+**Step 5: the setting map and the scenario runner (research sections 5 and 6).**
+- **Settings:** `dyn.SETTINGS` holds 19 settings. Each maps v from 0 to 1 onto section 5's physical range, in car3d's direction where car3d has the slider: tyre pressure, front and rear camber, front and rear toe, rear static ride height, wing, front and rear springs, front and rear anti-roll bars, and the eight damper slopes as clicks 0 to 11 (c = c_ref (0.5 + click/11)).
+  - Each carries the status of its range: SOURCED for camber (Pirelli maxima) and rear ride height (WO8b), SKETCH for the rest, as section 5 says.
+  - `dyn.applySettings({ id: v })` returns a new `{ P, S }` and never changes its input.
+- **Scenarios:** `dyn.SCENARIOS` holds the catalogue as data: R1 to R4, R5 at the body and wheel-hop frequencies, R6 as crest and dip, H3, H4, H5, H7 (power-on and lift-off), H8 at 0.5 and 1.0 Hz, and B1 to B3.
+  - Their vocabulary: roads by distance or by time; steer ramp or sine; brake up to the front-lock demand from the braking solver; throttle; rear force; a speed trigger; and a steady corner as the start.
+  - H1, H2 and H10 are the quasi-steady skidpad of step 4. H6, H9 and the dynamic H1 need the preview driver of step 6.
+- **Runner:** `dyn.run(id or spec, { P, S }, { dt, T, every, settle })` is deterministic. It returns samples at 60 per second (the 12c contract plus `bodyAccel` per wheel, `fxMax`, and the aero forces), and a summary:
+  - the linear understeer gradient at the scenario speed;
+  - a balance verdict from the moment of highest axle use, comparing each axle's net lateral force over its peak force, and only for a turning car (on a straight, toe bump steer would read as a verdict);
+  - peak load transfer (front, rear, longitudinal);
+  - a finite flag.
+- **Coupled-car changes:** the road is now a profile of distance travelled (a 21st state), and the rear wheels meet it one wheelbase after the fronts. A rear-force input covers H7's engine braking.
+
+**What the step 5 tests prove.**
+1. **Settings:** every setting has a valid status and a range, moves exactly one parameter, gives section 5's range ends at v = 0 and 1, and leaves its input unchanged (frozen).
+2. **Directions:** every setting moves the model the way section 5 sources it.
+   - Pressure: a stiffer tyre and more cornering stiffness, and less grip above the hot target.
+   - Camber: more grip for the loaded outside front, less braking grip.
+   - Springs: less aero drop and a higher ride frequency.
+   - High-speed bump: less travel and more damper force on a kerb.
+   - Front bar: more understeer.
+   - Wing: more downforce and drag, balance rearward. Rake: balance forward.
+   - Toe, as slip-angle geometry only: toe-in points the front forces inward, toe-out outward, and both scrub.
+3. **Ride scenarios:**
+   - R1: the front-left travel is near the quarter car's B1 but not equal, and the roll changes sign.
+   - R2: no roll and no bar force at all, and travel close to B1.
+   - R3: the wheel leaves the road.
+   - R4: the bump rubber engages, and a smaller gap raises both the peak bump-rubber force and the body acceleration above the corner.
+   - R5: the load swing is larger at wheel hop than at the body frequency, and the mean grip loss is |pDy2| var(Fz)/Fz0 to 1e-6.
+   - R6: loads fall below static over the crest and rise in the dip, while the suspension extends and compresses.
+4. **Handling scenarios:**
+   - H3: within 5 % of the bicycle's 8.25059 deg/s.
+   - H4: the outside front's mean force falls, the yaw rate dips, and the verdict is understeer.
+   - H5: front grip near 1 in the overlap, and the yaw rate lags the same turn-in without braking (understeer on entry).
+   - H7a: rear grip rises; the yaw rate rises unless the front saturates first.
+   - H7b: load moves forward, rear grip rises, and the yaw rate rises within 0.5 s.
+   - H8: the yaw rate lags the steer.
+5. **Braking scenarios:**
+   - B1: the nose dives. At bias 0.56 the fronts reach the limit first and at 0.50 the rears do, as section 9.
+   - B2: without ABS a front locks in the bump's load dip; with the 0.95 cap it does not.
+   - B3: the nose lifts, and the rear load gain minus the rear downforce is m ax h/L within 10 %. Anti-squat reduces the pitch but not the load transfer.
+6. **Low grip (H10, section 9):** with LMUY = LMUX = 0.6, the limit ay, speed and axle use, and the steer and K(ay) at 6 m/s^2.
+7. **Robustness:**
+   - 1,000 random setups (every setting random) spread round-robin over all 18 scenarios, 0.5 s each at dt 1e-3, about 56 runs per scenario.
+   - Every output stays finite and bounded: travel under 0.3 m, no negative load, grip at most 1, roll and pitch under 0.2 rad.
+   - R4, H4 and B2 give identical output twice.
+   - Spreading the 1,000 setups over the scenarios, instead of running every setup on every scenario (18,000 runs, several minutes), is my choice to keep the suite fast.
+
+**Needs from researcher (nothing invented; each gap is either left out or marked SKETCH in the scenario data).**
+- **Setting ranges missing from section 5:**
+  - Static front ride height: the range is UNCONFIRMED in WO8b, so the setting is not offered.
+  - Brake bias, bump-rubber gap and cross weight: no range given, so they are not offered. Cross weight would also need asymmetric static corner loads, which the model does not have.
+- **Scenario inputs the catalogue does not give:**
+  - H5: the steer ramp time. I used the brake release time, 1.5 s, marked SKETCH.
+  - H4: where the bump sits. I placed it 0.1 s after the start, SKETCH.
+  - B2: the brake level and where the bump sits. I used 0.9 of the front-lock demand and 0.6 s into the stop, SKETCH.
+  - R6: whether the dip follows the crest in one run. I ran them as two scenarios, both at s0 = 20 m.
+- **Verdict band:** "neutral" means front and rear axle use within 0.02. That is a display threshold with no source, held as a SKETCH entry in `dyn.LAB`.
+
+**Step 6: control tools and the driver (research section 7).**
+- **Frequency responses:** `dyn.qcFreq` gives the quarter car's response per metre of road (body, travel, dynamic tyre load, body acceleration) from its state space (`dyn.fresp` with the tyre-damping input). `dyn.qcTF` gives the same from the closed-form transfer functions of 7.2. `dyn.bicycleFreq` gives the yaw-rate response r/delta.
+- **Step steer:** `dyn.stepSteer` (step 4) gives the ISO 7401 metrics: response and peak times from 50 % of the steer input, and overshoot.
+- **Paths and driver:** `dyn.path` builds a path from lines, arcs and points. `dyn.previewDriver` is pure pursuit plus the linear car's steady steer (7.4), with Tp 1.0 s and lmin 5 m, inside the REPRESENTATIVE 0.8 to 1.2 s. The runner holds its steer for each step.
+- **New scenarios:**
+  - H1 (dynamic skidpad, speed raised at 0.5 m/s^2 per second).
+  - H6 (200 m straight, 90 deg arc of R 80 m, 200 m straight, braking from 250 to 120 km/h, full throttle from the apex). The brake point comes from the braking solver, SKETCH.
+  - H9 (the ISO 3888-2:2011 track from Table 1 for W = 2.04 m, `dyn.laneChange`, Tp 0.8 s).
+- **Speed control:** the speed hold now takes a profile of time and distance, and the drive it asks for is capped by the engine.
+
+**What the step 6 tests prove.**
+1. **Quarter-car frequency response:** state space equals the closed-form transfer functions to 1e-9 at nine frequencies, and both equal the printed table (four outputs). The local maxima found on the 0.2 to 40 Hz grid (2.881, 3.909, 17.427, 10.273 Hz) and their values match.
+2. **Bicycle yaw-rate frequency response at 100 km/h:** gain and phase at six frequencies; the gain at 0 Hz is the steady yaw gain.
+3. **ISO 7401 step steer:** the steer for 4 m/s^2, the steady yaw rate, response and peak times (1 ms) and both overshoots (0.05 points).
+4. **H1 dynamic:** the driver holds the 80 m circle within 2 %. Raised at 0.25 m/s^2 per second, its steer matches the quasi-steady solver within 2 % at 6 and 10 m/s^2 (measured 1.1 % and 1.8 %), and slower is closer.
+5. **H6:**
+   - The driver holds the straight within 0.1 m.
+   - Entry: the hardest-worked wheel is a front, and front grip used is above rear on average.
+   - Exit: rear grip used rises once the throttle opens at the apex.
+6. **H9:** the track widths for W = 2.04 m (2.494, 3.040, 3.000 m) and its 61 m length match section 9. The lane margin shrinks as the entry speed rises from 80 to 100 to 120 km/h.
+7. **Robustness:** the 1,000-setup run of step 5 now covers all 21 scenarios, H1, H6 and H9 included.
+
+**Fix: the run's verdict and the setting positions (coordinator, after step 6).**
+- **What the coordinator saw:** `dyn.run('H4', dyn.applySettings(...))` read "understeer" for every bar setting, and `understeerDegPerG` stayed at 0.396.
+- **Cause:** the verdict already came from the nonlinear run (front against rear axle use at the peak sample, since step 5). It stays "understeer" because no bar setting closes the gap to the 0.02 band. The field next to it, `understeerDegPerG`, is the linear gradient on static axle weights (section 3.2), which the bars can't move, and its name read like the run's balance.
+- **Changes in `assets/dynamics.js`:**
+  - `summary.balance` (new) is front minus rear axle use, the number the verdict reads against `LAB.verdictBand`, so the lab can show a setting moving the balance even when the verdict word stays the same.
+  - `understeerGradient` and `understeerDegPerG` are renamed `linearUndersteerGradient` and `linearUndersteerDegPerG`, with a comment that they are the car's, not the run's. Nothing else read the old names.
+  - The `applySettings` comment and the README say each value is a slider position from 0 to 1, clamped (`setting()` already clamped, and test "a setting validates its spec, clamps v" covers it), not a physical value: `arbF: 0.5` is the default bar, `arbF: 0` is half stiffness.
+  - Version `12b.7-verdict`.
+- **New test:** "the run verdict comes from the nonlinear run". On H4:
+  - front minus rear axle use is lower with a soft front and stiff rear bar (`arbF 0, arbR 1`) and higher with the reverse;
+  - front axle use rises with `arbF` 0, 0.5, 1;
+  - `balance` equals front minus rear use, and the verdict reads it against the band;
+  - the linear gradient is the same for both bar settings.
+  On H3 the linear gradient is positive, yet the low-g step steer reads "neutral" (0.6 %), so the verdict is the run's own.
+- **H4 measured (front, rear axle use, front minus rear):**
+  - baseline 77.4, 63.7, 13.7 %;
+  - `arbF 0, arbR 1`: 74.1, 63.2, 10.8 %;
+  - `arbF 1, arbR 0`: 84.5, 63.3, 21.2 %;
+  - one setting at a time, the largest move toward neutral is `arbF 0` (11.1 %), `toeR 1` and `camberR 0` (11.1 and 11.7 %);
+  - every setting at its oversteer end at once (pressure 1, camberF 1, camberR 0, toeF 0, toeR 1, wing 0, springF 0, springR 1, arbF 0, arbR 1, rideRear 1, crlF 1): 79.4, 73.6, 5.8 %, still "understeer".
+- **So no setting in range reaches "neutral" on H4** with the 0.02 band. Nothing was widened; it is in "Needs from researcher".
+- **Not rechecked:** the browser load after this fix (the change is inside `run()`; `node --check` passes).
+
+**Done criteria.**
+- `node --check assets/dynamics.js` passes, and `node tests/dynamics.test.js` gives 63 passed, 0 failed (62 before the verdict fix).
+- **Browser:** loaded as a plain `<script>` on the home page, `typeof dyn` is `object`, version `12b.6-control`, `dyn.run('H4')` works (59 samples, understeer, finite), and the console is clear.
+- **Speed in Node 24:** one coupled-car step (double track on the 7-DOF car, four Magic Formula tyres) takes 23 to 31 µs. 5 s of simulation at 1 kHz takes 116 to 153 ms over five runs. In the browser pane it takes 112 ms.
+- **Size:** `assets/dynamics.js` is 1,021 lines, so it stays one file. `tests/dynamics.test.js` is about 820 lines.
+
+**Not covered.**
+- Section 7.5 (skyhook and LQR benchmarks) and 7.6 (ISO 8608 road roughness): optional, and section 7.5 gives no coefficients.
+- ISO 2631-1 comfort weighting (section 7.7, reference only).
+- Cross weight, front static ride height, brake-bias and bump-rubber settings: no ranges.
+- The H9 pass at low speed (below).
+- R6 as one run (crest then dip).
+- No visuals: 12c.
+
+**Needs from researcher.**
+- **Settings (no ranges in section 5):**
+  - Front static ride-height range: UNCONFIRMED in WO8b.
+  - Brake-bias range, bump-rubber gap range, cross-weight range.
+- **Scenario inputs not given (SKETCH in the scenario data):**
+  - H5: the steer ramp time (1.5 s used).
+  - H4: where the bump sits (0.1 s after the start).
+  - B2: the brake level and where the bump sits (0.9 of the lock demand, 0.6 s).
+  - H6: the brake point (taken from the braking solver).
+  - R6: one run or two.
+  - The verdict band: 0.02 front against rear axle use for "neutral". With it, no setting in range reaches "neutral" on H4 at 12 m/s^2 (best 5.8 % with every setting at its oversteer end; the bars alone 13.7 to 10.8 %). Is the representative car meant to understeer this much there, or should the band, the ranges or H4's lateral acceleration change? The lab's "watch it correct" needs one of them.
+- **H6:** full throttle from the apex at about 120 km/h saturates the rear and spins the representative car, since the model has no traction control. The exit target (rear grip rises) holds before the spin. Should the catalogue use a throttle ramp, or a lower drive force?
+- **H9:** pure pursuit with Tp between 0.8 and 1.2 s cannot keep the car's centre inside the ISO 3888-2 lane at any entry speed I tried, not even 50 km/h with a 0.3 s look-ahead. Section 1 leaves 0.23 m each side for a 2.04 m car, and the look-ahead (17.8 m at 80 km/h) is longer than the 11 m section 3. "The car passes at low speed" therefore does not hold. It needs a multi-point preview driver (Sharp et al. 2000) or a planned path, and the offset's reference line (Figure 1) is still UNCONFIRMED.
+- **H1:** at the catalogue's 0.5 m/s^2 per second, the dynamic steer is 2.8 % off the quasi-steady solver at 10 m/s^2, because the car still accelerates at about 0.7 m/s^2. 0.25 m/s^2 per second meets the 2 % target. Should the catalogue use the slower rate?
+- **Skyhook and LQR (7.5):** c_sky or c_max and c_min, and the LQR weights q1 to q3 and r, are not given. They are not built.
+- **Toe wording (section 5 flag):** toe is modelled as static steer per wheel, as the coordinator asked. No site wording changed.
+
+### Section 10: the researcher's answers, applied (Yunus's builder, 2026-12-13)
+
+Research section 10 answers the "Needs from researcher" list above. Its numbers come from a planar double-track model, simpler than this 7-DOF car, so the tests check directions, pass or fail, and section 10's own tolerances, not the digits. Every reference number in a test is copied from section 9, "SECTION 10".
+
+**10.1: the driver and the speed controller.**
+- **`dyn.mat.expm(A)`:** the matrix exponential by scaling and squaring of a 17-term Taylor series, the reference script's method (STANDARD).
+- **`dyn.previewGains(P, S, V, Tp, dtp)`:** the linear bicycle at speed V, plus the lateral position and heading in a frame fixed at the car, held over `dtp` by the matrix exponential. For each preview instant it gives the free response of `y` from `vy` and `r`, and `g`, the `y` per radian of held steer.
+- **`dyn.lsDriver(P, S, path, Tp = 0.4, dtp = 0.02, dmax = 25 deg)`:** the least-squares preview driver of 10.1. It finds the nearest path point in a 200-point window ahead, reads the path in the car's frame (running maximum of x, as the script), and steers `sum (e_k - y_free,k) g_k / sum g_k^2`, clipped to +/-25 deg, with no delay. Gains are cached per 0.5 m/s, as the script. `steer.near()` gives the nearest path index.
+- **Speed hold:** `sim.inputs.hold` may now return `[speed, its rate]`, and the drive demand is `m (kv (V_t - vx) + dV_t/dt) + drag + rolling` (10.1). It may also return `null`, which hands the car to the throttle and brake inputs (H6 uses this after the apex).
+- `dyn.path` now also returns its point spacing `ds`, which the driver uses for its look-ahead window.
+- Pure pursuit (`dyn.previewDriver`) stays, as 7.4's simple driver. The scenarios move to the new driver in 10.2 to 10.4.
+- Version `12b.8-driver`.
+
+**What the 10.1 tests prove.**
+1. **expm:** the zero matrix gives I, a diagonal gives the exponentials, a rotation generator gives the rotation at three scales (to 1e-12), and `expm(A) expm(-A) = I` on ten random 5x5 matrices (1e-10).
+2. **Preview gains:** at 25 m/s, Tp 0.4 s and dtp 0.02 s, the 20 values of each row equal a fine RK4 run (200 sub-steps per dtp) of the same linear model to 1e-9 relative. This is an independent check of the matrix-exponential route. A held left steer moves the car further left at every preview instant.
+3. **Feedforward:** holding a 10 m/s^2 braking ramp from 60 m/s for 2.5 s, the speed lags by 4.97 m/s without feedforward, which is `a / kv (1 - e^(-kv t))`, the lag 10.1 describes. With it, the lag is 0.001 m/s. Thresholds: 5 % and 2 % of `a / kv`, mine.
+4. **Driver:** from 0.5 m off a straight at 30 m/s it is back within 0.02 m and 0.002 rad after 4 s (measured 1e-6 m, 3.5 cm undershoot on the way). On an 80 m circle at 8 m/s^2 the radius error after 2 s stays under 0.1 m (measured 0.032 m). These thresholds are mine, as sanity checks of the driver; section 10's references for it are the H9, H6 and H1 runs below.
+
+**Checked:** `node --check assets/dynamics.js`; `node tests/dynamics.test.js`: 67 passed, 0 failed, about 15 s.
+
+**10.2: H9, the ISO 3888-2 lane change.**
+- **Track (`dyn.laneChange`):** section 3 now lies to the left (+y, centre at +3.767 m), as Figures 1 and 3 draw it. The reference path is section 10.2's cosine transitions, points every 0.25 m in x from -60 to 140 m. It no longer has the straight ramps whose kinks made pure pursuit cut the corner.
+- **Body outline:** `dyn.BODY` holds the length 4.70 m and width 2.04 m (SOURCED, WO8b) and the overhangs 0.95 and 1.05 m (SKETCH, a design choice per 10.2). `dyn.bodyOutline(P)` gives the script's 32 points: 2.435 m ahead of the CG, 2.265 m behind, +/-1.02 m.
+- **Pass criterion (`dyn.laneMargin`):** after every integration step, each outline point inside a section's x range is checked against that section's edges. `summary.lane` gives `margins` (sections 1, 3, 5), `least`, `tightest` (1, 3 or 5), `pass`, and the peak |ay| and steer inside the track. A section never reached counts as a fail.
+- **Scenario:** the least-squares driver with Tp 0.4 s and dtp 0.02 s, speed held (SKETCH), start 20 m before the track (`start: { X: -20 }`). The run stops past 66 m or at 20 deg body slip (`stop`, as the script). `summary.stoppedBy` says which ended it. Entry speed stays the catalogue's 80 km/h.
+- **Runner:** `driver.type: 'pursuit'` keeps 7.4's pure pursuit for H1 and H6 until 10.3 and 10.4 move them.
+- Version `12b.9-lane`.
+
+**H9 measured (7-DOF car, dt 1e-3) against section 9's planar reference (Tp 0.4 s):**
+
+| Entry | Margins s1, s3, s5 (m) | Least (m) | Reference least (m) | Result | Peak ay, steer |
+|---|---|---|---|---|---|
+| 40 km/h | +0.1181, +0.2096, +0.1698 | +0.1181 (s1) | +0.1193 (s1) | pass | 0.773 g, 9.75 deg |
+| 50 km/h | +0.0874, +0.2223, +0.1842 | +0.0874 (s1) | +0.0890 (s1) | pass | 0.980 g, 8.78 deg |
+| 60 km/h | +0.0522, +0.2367, +0.1960 | +0.0522 (s1) | +0.0540 (s1) | pass | 1.188 g, 8.24 deg |
+| 70 km/h | +0.0191, +0.2151, +0.1665 | +0.0191 (s1) | +0.0215 (s1) | pass | 1.379 g, 8.38 deg |
+| 75 km/h | +0.0027, +0.1782, +0.1051 | +0.0027 (s1) | +0.0033 (s1) | pass | 1.462 g, 8.55 deg |
+| 80 km/h | -0.0173, +0.1188, -0.0121 | -0.0173 (s1) | -0.0145 (s1) | FAIL | 1.552 g, 9.50 deg |
+| 90 km/h | -0.0502, -0.0273, -0.6506 | -0.6506 (s5) | -0.6277 (s5) | FAIL | 1.655 g, 13.67 deg |
+
+- Highest passing entry speed (bisection on 70 to 90 km/h): 75.47 to 75.63 km/h; the reference gives 75.62 to 75.78.
+- Every least margin is within 0.023 m of the reference, inside 10.2's +/-0.03 m. Pass or fail matches at every speed, and section 1 is the tightest up to 80 km/h, as 10.2 says.
+- Step check: at 70 km/h, dt 5e-4 gives +0.0180 m against +0.0191 m at dt 1e-3.
+
+**What the 10.2 tests prove.**
+1. **Track:** the section widths for W = 2.04 m, section 3's centre at +3.7670 m (left), the path on each centreline and half way up each cosine, and the outline's 2.435, 2.265 and 1.02 m. The outline's length equals the SOURCED 4.70 m.
+2. **Runs:** at 40, 50, 60 and 70 km/h the body outline passes, the least margin is within 0.03 m of the reference, section 1 is the tightest, and the margin shrinks as the speed rises. At 90 km/h it fails.
+- Not tested: 75 and 80 km/h, because 10.2 says the limit speed may move by a few km/h. Both match the reference anyway (table above).
+
+**Checked:** `node --check assets/dynamics.js`; `node tests/dynamics.test.js`: 68 passed, 0 failed, about 15 s.
+
+**10.3: H6, corner exit.**
+- **Driver:** the least-squares preview driver (Tp 0.4 s) replaces pure pursuit.
+- **Speed target:** a braking curve `V_t(s) = min(V0, sqrt(V1^2 + 2 a_plan (s_arc - s)))` with the feedforward `-a_plan`, then 120 km/h to the apex.
+  - `a_plan = 0.9 x` the lock-limited deceleration at 120 km/h, from `brakeLimit(...).withBias` (the 0.9 margin is SKETCH, 10.3).
+  - The curve starts 120.7 m before the arc. The old brake point took the 250 km/h deceleration throughout, which section 10 shows is 13 m short.
+- **Exit:** past the apex the hold hands over to the throttle, which ramps from 0 to 1 over 2.5 s (SKETCH catalogue input, 10.3). `ramp: 0` is a step; `ramp: null` holds 120 km/h to the end. No traction control: 10.3 says any TC model here would be SKETCH, so it is left out.
+- **Stop:** the run ends at 15 deg body slip (a spin, 10.3's criterion) or 40 m before the path's end (`stop.dist`, as the script). `summary.stoppedBy` says `'beta'` or `'dist'`.
+- The runner records the apex time at the step the distance travelled passes the apex. The script uses the nearest path point's distance; they differ by the path error, under 0.4 m.
+- Version `12b.10-exit`.
+
+**H6 measured (7-DOF car, dt 1e-3, metrics at 500 Hz) against section 9's planar reference:**
+
+| After the apex | Apex speed (km/h) | Peak rear use | Peak body slip (deg) | Path error (m) | Result | 100 m after the arc (km/h) | Reference |
+|---|---|---|---|---|---|---|---|
+| Hold 120 km/h | 118.79 | 0.755 | 1.95 | 0.29 | no spin | 119.99 | 118.80, 0.760, 1.92, 0.27, no spin, 119.99 |
+| Step | 118.84 | 1.000 | 15.0 | 1.67 | spin | - | spin |
+| Ramp 1.0 s | 118.77 | 1.000 | 15.0 | 1.21 | spin | - | spin |
+| Ramp 1.5 s | 118.77 | 1.000 | 7.19 | 0.78 | slides, no spin | 173.10 | 1.000, 15.04, 1.75, spin |
+| Ramp 2.0 s | 118.77 | 0.978 | 2.71 | 0.51 | no spin | 172.73 | 0.982, 2.87, 0.48, 172.69 |
+| Ramp 2.5 s | 118.77 | 0.917 | 2.02 | 0.40 | no spin | 169.89 | 0.923, 2.08, 0.38, 169.83 |
+| Ramp 3.0 s | 118.77 | 0.867 | 1.95 | 0.35 | no spin | 166.66 | 0.873, 1.92, 0.33, 166.59 |
+
+- Braking: 23.4445 m/s^2 at 250 km/h and 17.0778 at 120 km/h; 92.089 m integrated over speed, 79.153 m with the 250 km/h value; the curve starts 120.736 m before the arc. All equal the reference to its printed digits.
+- **One difference:** with a 1.5 s ramp the planar reference spins (15.04 deg); this 7-DOF car saturates the rear (use 1.000) but slides to 7.2 deg and recovers. It is the borderline row: the reference itself recovers at 2.0 s. The likely cause is the body roll and load transfer lag the planar model doesn't have, but I have not proved that. Pass or fail matches on every other row.
+- The old H6 test (entry: the hardest-worked wheel is a front, front use above rear on average; exit: rear use rises with throttle) still passes. Entry measured: front 0.779, rear 0.709 on average.
+
+**What the 10.3 tests prove.**
+1. **Brake point:** the two decelerations, both braking distances, `a_plan` and the curve start match section 10's numbers to 1e-4.
+2. **Exit:**
+   - Hold, 3.0, 2.5 and 2.0 s: no spin, and the apex is reached within 1 km/h of 118.798 km/h (the 1 km/h is my tolerance; without the feedforward the car would arrive about 8 m/s fast, 10.1).
+   - The 2.5 s ramp keeps the rear below saturation.
+   - A quicker ramp works the rear harder (hold < 3.0 < 2.5 < 2.0 s).
+   - A full-throttle step at the apex spins the car.
+- Not tested: the 1.0 and 1.5 s ramps. 1.0 s spins, as the reference does; 1.5 s differs (above).
+
+**Checked:** `node --check assets/dynamics.js`; `node tests/dynamics.test.js`: 70 passed, 0 failed, about 16 s.
+
+**10.4: H1, the skidpad rate.**
+- **Scenario:** it starts on the 80 m circle from the quasi-steady state at ay 2 (`corner: { R: 80, ay: 2, settle: 0 }`, as the script), and the path is the circle alone. The speed is raised so the target ay rises 0.25 m/s^2 per second (SKETCH, 10.4), with the feedforward of the speed's own rate (`rate R / (2 V)`). T is 40 s, to ay 12 as before.
+- **Driver:** the least-squares preview driver. It holds the radius (79.95 m at ay 10), where pure pursuit let the car drift to 80.6 m. That drift made the old check look better than it was, because the wider circle needs less steer. 10.1 says the new driver also works for H1, and it gives the honest radius, so I used it.
+- The runner now starts a driver-led run with the corner's steer held, instead of 0, on its first sample.
+- Version `12b.11-skidpad`.
+
+**H1 measured (the script's method: the steer averaged over +/-0.25 s where ay first reaches the target, against the quasi-steady solver at R 80 m):**
+
+| Rate | At ay 6 | At ay 10 | Radius at ay 10 | Planar reference at ay 10 |
+|---|---|---|---|---|
+| 0.25 m/s^2 per s | +1.57 % | +2.35 % | 79.95 m | +1.313 % |
+| 0.5 m/s^2 per s | +2.26 % | +3.35 % | 80.33 m | +2.318 % |
+
+- The solver gives 2.53558 deg at ay 10, as section 9.
+- **The 2 % target against the solver does not hold at ay 10.** The 7-DOF car's own steady state is already +0.86 % from the solver at ay 10 (+0.28 % at ay 6). That is measured with a constant steer and speed, the coupled-car test's method, against the solver at the radius the car settles on. The solver leaves out the ride and roll motion, and the aero balance's ride-height sketch, which the 7-DOF car has.
+- Less that offset, the rate adds +1.49 % at 0.25 and +2.50 % at 0.5, against the planar car's +1.31 % and +2.32 %. The direction and the size of the rate effect match the planar reference within 0.2 points.
+- Nothing was widened. The test checks what holds and leaves the 2 % question open (below).
+
+**Cross-check with Ege's side branch.** Ege's builder applied 10.1 to 10.4 on `wo/12b-section10-ege` while this branch was being built, then stopped and handed the work to this side. I built this branch's version first and compared after:
+- H9 least margins (40 to 90 km/h), the limit speed 75.47 to 75.63 km/h, and H6's apex speed, rear use and the decelerations equal this branch's to the printed digits. Two independent JavaScript versions of the same driver give the same numbers.
+- H1: Ege's builder measured +2.29 % and +3.30 % and an own offset of +0.87 %. This branch gives +2.35 %, +3.35 % and +0.86 %. Both find the same miss and the same cause.
+- Differences in approach (not merged): Ege's version deletes pure pursuit, puts the driver's Tp, dtp and 25 deg in `LAB`, adds `dyn.brakingDistance`, lists the cones, and has the speed feedforward as a separate `holdRate` input. This branch keeps pure pursuit as 7.4's simple driver (`driver.type: 'pursuit'`), passes the driver settings in the scenario, and lets `hold` return `[speed, rate]`.
+
+**What the 10.4 test proves.**
+1. The solver's steer at ay 10 equals section 9's 2.53558 deg.
+2. At both rates, the radius at ay 10 is within 2 % of 80 m, the dynamic steer lies above the solver's, and the slower rate is closer, as the reference.
+3. The car's own steady offset at ay 10 is positive and under 2 % (0.86 %).
+4. The part the rate adds is under 2 % at 0.25 m/s^2 per second (1.49 %), and larger at 0.5. Applying the 2 % target to that part is my reading of "slow enough". It is not research's wording, so it is the open question below.
+
+**Needs from researcher (10.4).** At 0.25 m/s^2 per second the dynamic steer at ay 10 is +2.35 % from the quasi-steady solver, of which +0.86 % is the 7-DOF car's own steady offset. Should the 2 % target compare against the car's own steady steer (it then holds, at 1.49 %), or should the rate fall further? At 0.125 the rate part would roughly halve, but the own offset stays.
+
+**Checked:** `node --check assets/dynamics.js`; `node tests/dynamics.test.js`: 70 passed, 0 failed, about 16 s.
+
+**10.5: the scenario inputs the catalogue did not give.** Research keeps every one of the builder's values as a SKETCH catalogue choice, so nothing changed but the comments in `dyn.SCENARIOS` and `dyn.LAB`:
+- H5: the steer ramp of 1.5 s (it equals the brake release time).
+- H4: the bump 0.1 s after the start (the 3 s settle reaches steady state first).
+- B2: 0.9 of the front-lock demand, with the bump at 0.6 s. 0.9 is below the lock limit, so a lock can come only from the bump's load dip.
+- R6: two runs, crest and dip, each from equilibrium (already so).
+- The verdict band 0.02: kept; its `ref` is now 10.5.
+- H6's brake point was replaced in 10.3.
+
+**Checked:** `node --check assets/dynamics.js`; `node tests/dynamics.test.js`: 70 passed, 0 failed.
+
+**10.6: the setting ranges.**
+- **`rideFront`** (front static ride height, between the springs and the rear height in `dyn.SETTINGS`): 0.038332 to 0.060832 m, v 0 low as car3d's slider.
+  - REPRESENTATIVE, `ref: '10.6'`. In this model the range gives a dynamic front of 17.5 mm (least drag) to 40.0 mm (most downforce) at 250 km/h, the targets eight GT3 manuals print (SOURCED in `_team/content-gaps.md`). iRacing's garage limits for the front are UNCONFIRMED.
+  - The section 4 setup's 58 mm lies inside, at v 0.874.
+- **`brakeBias`** (after the wing): 0.48 to 0.62 front share of line pressure. SKETCH, `ref: '10.6'`: no manual prints a range, and this one shows both locks. The section 4 setup's 0.56 lies at v 0.571.
+- **Left out, as 10.6 says:** the bump-rubber gap (no manual prints a number; R4 keeps section 4's fixed gap) and cross weight (the static loads are symmetric).
+- The comment above `dyn.SETTINGS` now says why those two are left out.
+- Version `12b.12-settings`.
+
+**Measured.**
+- Front drop at 250 km/h: 20.832 mm, as section 9. The range ends give 17.500 and 40.000 mm dynamic.
+- B1 from 250 km/h: at bias 0.48 the rears reach the limit first, at 0.62 the fronts (the dynamic run, not tested here; the existing B1 test covers 0.50 and 0.56).
+- The ideal line-pressure bias is 0.539 at 100 km/h and 0.528 at 250 km/h, inside the range.
+
+**What the 10.6 tests prove.**
+1. The step 5 setting test picks up both new settings by itself: each is valid, moves exactly one parameter, and gives its range ends at v = 0 and 1.
+2. The front drop at 250 km/h equals section 9's 20.832 mm; the static ends equal 38.332 and 60.832 mm and give the dynamic 17.5 and 40.0 mm; the section 4 setup lies inside; a higher front moves the aero balance rearward.
+3. At 100 and 250 km/h the quasi-steady braking solver locks the rears first at v = 0 and the fronts first at v = 1, and the ideal bias lies inside the range.
+4. The 1,000-setup robustness run now draws all 21 settings at random and still stays finite and bounded.
+
+**Checked:** `node --check assets/dynamics.js`; `node tests/dynamics.test.js`: 71 passed, 0 failed, about 16 s.
+
+**10.7: skyhook (optional; done because 10.1 to 10.6 were done and section 9 prints its numbers).**
+- **`dyn.qcFreq(c, cw, f, csky = 0)`:** the quarter car's frequency response gains the ideal skyhook force `-c_sky dzs/dt` on the body (7.5). 0 keeps the passive car, so every earlier call is unchanged.
+- **`dyn.skyhook(c)`:** `c_sky = 2 zeta sqrt(kw ms)` with `zeta` = `LAB.skyhookZeta` = 0.7 (SKETCH, a textbook choice; 10.7 says its source is UNCONFIRMED), and the semi-active on/off limits `c_min = MRd^2 cbh`, `c_max = MRd^2 crl` (SKETCH).
+- **Left out:**
+  - The semi-active on/off time run: 10.7 gives no reference numbers for it, so it could only be tested for direction.
+  - LQR: 10.7 says leave it out (unsourced weights, nothing a GT3 driver can set).
+- The page must label this "what a controlled damper could do", not GT3 hardware (7.5).
+- Version `12b.13-skyhook`.
+
+**What the 10.7 test proves.**
+- `c_sky` = 7529.98, `c_min` = 2095.25 and `c_max` = 9175.75 N s/m, as section 9.
+- On section 9's grid (0.2 to 40 Hz, 0.001 Hz), with the passive mean low-speed damper:
+  - passive: body peak 1.787951 at 2.881 Hz and tyre-load peak 376344.8 N/m at 17.427 Hz;
+  - with skyhook: the body peak becomes 0.989998 at 0.200 Hz (the resonance is gone) and the tyre-load peak 378752.4 N/m at 17.289 Hz.
+- So skyhook calms the body but does not add grip, which is 10.7's lesson for the page.
+
+**Checked:** `node --check assets/dynamics.js`; `node tests/dynamics.test.js`: 72 passed, 0 failed, about 17 s.
+
+**Section 10: done criteria.**
+- `node --check assets/dynamics.js` passes, and `node tests/dynamics.test.js` gives 72 passed, 0 failed, in about 17 s (63 before section 10).
+- **Plain-script load:** run in a Node `vm` context with only `self`, the file sets `self.dyn` (version `12b.13-skyhook`), and `dyn.run('H9')` and `dyn.run('H4')` work.
+- **Browser:** not checked this time. The local server I started served the main checkout, which has no `assets/dynamics.js`, so I stopped it. The core is on no page, and the Node `vm` check covers the global `dyn`.
+- **Speed:** a whole H9 run takes 50 to 180 ms in Node, H6 140 to 200 ms, and H1 (40 s of driving) 515 ms.
+- **Size:** `assets/dynamics.js` is 1,155 lines, still one file; `tests/dynamics.test.js` is 939.
+
+**Needs from researcher, after section 10.** (The H6, H9 and H1 questions and the setting ranges in the step 6 list above are answered by section 10 and applied.)
+- **H1, the 2 % target:** at 0.25 m/s^2 per second the dynamic steer at ay 10 is +2.35 % from the quasi-steady solver. +0.86 % of that is the 7-DOF car's own steady offset at constant speed and steer (the solver leaves out the ride and roll motion and the ride-height aero sketch); the rate adds +1.49 % (planar +1.31 %). Should the target compare against the car's own steady steer (it holds then), or should the rate fall further? The test checks the split and leaves this open.
+- **H6, the 1.5 s ramp (a note, not a blocker):** the planar reference spins (15.04 deg); this 7-DOF car slides to 7.2 deg with the rear saturated and recovers. The catalogue's 2.5 s ramp is not affected.
+- **Still UNCONFIRMED in section 10 itself:** the skyhook's 0.7 damping ratio, iRacing's front ride-height garage limits, and the ISO 3888-2 procedure (entry speed and throttle; the runs hold the speed).
+- **12f, not 12b:** H4's "no in-range setting reaches neutral" stays as logged under the verdict fix. Nothing was widened.
