@@ -806,13 +806,31 @@ check('corner entry, mid and exit: understeer on entry, the rear working harder 
     exit = r.samples.filter(s => s.t > atApex.t && s.t <= atApex.t + 1), rear = s => Math.max(s.wheels[2].grip, s.wheels[3].grip);
   assert.ok(maxOf(exit.map(rear)) > rear(atApex), 'exit: rear grip used rises with throttle');
 });
-check('the ISO 3888-2 lane-change track and the margin it leaves (scenario H9; section 9: ISO 3888-2:2011 lane widths)', () => {
+check('the ISO 3888-2 lane-change track: widths, section 3 to the left, the cosine reference path and the body outline (scenario H9; section 9: lane widths, SECTION 10: H9)', () => {
   const L = dyn.laneChange(2.04, 1);
   closeTo(L.sections[0].w, '2.494', 1e-9, 'section 1'); closeTo(L.sections[1].w, '3.040', 1e-9, 'section 3'); closeTo(L.sections[2].w, '3.000', 1e-9, 'section 5');
   assert.equal(L.sections[2].x1, 61, 'track length 61 m');
-  const margin = kmh => { const r = dyn.run({ ...dyn.SCENARIOS.H9, V: kmh / 3.6 }), Ln = r.summary.lane; let m = Infinity; for (const s of r.samples) for (const q of Ln.sections) if (s.X >= q.x0 && s.X <= q.x1) m = Math.min(m, q.w / 2 - Ln.W / 2 - Math.abs(s.Y - q.y)); return m; };
-  const m80 = margin(80), m100 = margin(100), m120 = margin(120);
-  assert.ok(m100 < m80 && m120 < m100, `the margin shrinks as the entry speed rises: ${m80}, ${m100}, ${m120}`);
+  closeTo(L.sections[1].y, '3.7670', 1e-9, 'centre of section 3, to the left (+y)'); // SECTION 10: H9 ... centre of section 3 at y = +3.7670 m (left)
+  const yAt = x => L.path.y[Math.round((x + 60) / 0.25)];
+  for (const x of [-20, 0, 12]) assert.equal(yAt(x), 0, `path on section 1's centreline at ${x} m`);
+  for (const x of [25.5, 30, 36.5]) near(yAt(x), L.y3, 1e-12, `path on section 3's centreline at ${x} m`);
+  for (const x of [49, 55, 61]) near(yAt(x), 0, 1e-12, `path back on the centreline at ${x} m`);
+  near(yAt(18.75), L.y3 / 2, 1e-12, 'first cosine half way'); near(yAt(42.75), L.y3 / 2, 1e-12, 'second cosine half way');
+  const b = dyn.bodyOutline(P); // SECTION 10: H9 ... body outline 2.435 m ahead of and 2.265 m behind the CG, half width 1.02 m
+  closeTo(b.front, '2.435', 1e-9, 'outline ahead of the CG'); closeTo(b.rear, '2.265', 1e-9, 'outline behind the CG'); closeTo(b.halfWidth, '1.02', 1e-9, 'half width');
+  near(b.front + b.rear, dyn.BODY.value('length'), 1e-12, 'outline length = the SOURCED 4.70 m'); assert.equal(b.points.length, 32, 'outline points as the script');
+});
+check('H9 with the least-squares driver: the body outline passes at 40 to 70 km/h within 0.03 m of the reference margins, and fails at 90 km/h (10.2)', () => {
+  // SECTION 10: H9, Tp 0.4 s: least margins (section 1) 40 km/h +0.1193, 50 +0.0890, 60 +0.0540, 70 +0.0215; 90 km/h -0.6277 (FAIL)
+  const lane = kmh => dyn.run({ ...dyn.SCENARIOS.H9, V: kmh / 3.6 }).summary.lane, rows = [[40, '0.1193'], [50, '0.0890'], [60, '0.0540'], [70, '0.0215']];
+  let prev = Infinity;
+  for (const [kmh, ref] of rows) {
+    const l = lane(kmh);
+    assert.ok(l.pass, `${kmh} km/h passes: margins ${l.margins}`); near(l.least, Number(ref), 0.03, `${kmh} km/h least margin (10.2 builder tolerance)`);
+    assert.equal(l.tightest, 1, `${kmh} km/h: section 1 is the tightest (10.2)`);
+    assert.ok(l.least < prev, `the margin shrinks as the entry speed rises (${kmh} km/h)`); prev = l.least;
+  }
+  const l90 = lane(90); assert.ok(!l90.pass && l90.least < 0, `90 km/h fails: least margin ${l90.least} in section ${l90.tightest}`);
 });
 
 // ---------- step 7: research section 10 (answers to the builder). References from section 9, "SECTION 10" ----------

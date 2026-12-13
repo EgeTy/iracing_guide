@@ -389,9 +389,10 @@ The critic passed on the researcher's "C41 source" (`_team/content-gaps.md`): th
 - **Done:**
   - Steps 1 to 6 of 12b and the verdict fix (Ege's builder and coordinator, below).
   - Section 10, step 10.1: the least-squares preview driver (`dyn.lsDriver`, `dyn.previewGains`, `dyn.mat.expm`) and the speed hold's feedforward.
-  - `node tests/dynamics.test.js`: 67 checks, all passing, in about 15 s.
-- **Next:** section 10 in its priority order: 10.2 H9, 10.3 H6, 10.4 H1, 10.5 inputs, 10.6 setting ranges, then 10.7 (optional). The coordinator opens the pull request after that.
-- **Known problems:** the scenarios still use the old pure-pursuit driver until 10.2 to 10.4 switch them; H6 still spins and H9 still uses the centre-of-gravity margin. The H4 "no in-range setting reaches neutral" issue belongs to 12f.
+  - Section 10, step 10.2: H9 on the mirrored ISO track with the cosine path, the new driver and the body-outline margin. It passes at 40 to 75 km/h and fails from 80 km/h, as the reference.
+  - `node tests/dynamics.test.js`: 68 checks, all passing, in about 15 s.
+- **Next:** 10.3 H6, 10.4 H1, 10.5 inputs, 10.6 setting ranges, then 10.7 (optional). The coordinator opens the pull request after that.
+- **Known problems:** H1 and H6 still use pure pursuit (`driver.type: 'pursuit'`) until 10.3 and 10.4 switch them; H6 still spins on the exit. The H4 "no in-range setting reaches neutral" issue belongs to 12f.
 - **How to run:**
   - `node tests/dynamics.test.js` from the repository root.
   - In a browser, `<script src="assets/dynamics.js">` gives `dyn`. For example, `dyn.run('H4').samples` gives 60 Hz samples, and `dyn.makeSim(dyn.GT3.values(), dyn.SETUP.values(), 30)` gives a real-time car with `.step(dt)` and `.sample()`.
@@ -672,3 +673,34 @@ Research section 10 answers the "Needs from researcher" list above. Its numbers 
 4. **Driver:** from 0.5 m off a straight at 30 m/s it is back within 0.02 m and 0.002 rad after 4 s (measured 1e-6 m, 3.5 cm undershoot on the way). On an 80 m circle at 8 m/s^2 the radius error after 2 s stays under 0.1 m (measured 0.032 m). These thresholds are mine, as sanity checks of the driver; section 10's references for it are the H9, H6 and H1 runs below.
 
 **Checked:** `node --check assets/dynamics.js`; `node tests/dynamics.test.js`: 67 passed, 0 failed, about 15 s.
+
+**10.2: H9, the ISO 3888-2 lane change.**
+- **Track (`dyn.laneChange`):** section 3 now lies to the left (+y, centre at +3.767 m), as Figures 1 and 3 draw it. The reference path is section 10.2's cosine transitions, points every 0.25 m in x from -60 to 140 m. It no longer has the straight ramps whose kinks made pure pursuit cut the corner.
+- **Body outline:** `dyn.BODY` holds the length 4.70 m and width 2.04 m (SOURCED, WO8b) and the overhangs 0.95 and 1.05 m (SKETCH, a design choice per 10.2). `dyn.bodyOutline(P)` gives the script's 32 points: 2.435 m ahead of the CG, 2.265 m behind, +/-1.02 m.
+- **Pass criterion (`dyn.laneMargin`):** after every integration step, each outline point inside a section's x range is checked against that section's edges. `summary.lane` gives `margins` (sections 1, 3, 5), `least`, `tightest` (1, 3 or 5), `pass`, and the peak |ay| and steer inside the track. A section never reached counts as a fail.
+- **Scenario:** the least-squares driver with Tp 0.4 s and dtp 0.02 s, speed held (SKETCH), start 20 m before the track (`start: { X: -20 }`). The run stops past 66 m or at 20 deg body slip (`stop`, as the script). `summary.stoppedBy` says which ended it. Entry speed stays the catalogue's 80 km/h.
+- **Runner:** `driver.type: 'pursuit'` keeps 7.4's pure pursuit for H1 and H6 until 10.3 and 10.4 move them.
+- Version `12b.9-lane`.
+
+**H9 measured (7-DOF car, dt 1e-3) against section 9's planar reference (Tp 0.4 s):**
+
+| Entry | Margins s1, s3, s5 (m) | Least (m) | Reference least (m) | Result | Peak ay, steer |
+|---|---|---|---|---|---|
+| 40 km/h | +0.1181, +0.2096, +0.1698 | +0.1181 (s1) | +0.1193 (s1) | pass | 0.773 g, 9.75 deg |
+| 50 km/h | +0.0874, +0.2223, +0.1842 | +0.0874 (s1) | +0.0890 (s1) | pass | 0.980 g, 8.78 deg |
+| 60 km/h | +0.0522, +0.2367, +0.1960 | +0.0522 (s1) | +0.0540 (s1) | pass | 1.188 g, 8.24 deg |
+| 70 km/h | +0.0191, +0.2151, +0.1665 | +0.0191 (s1) | +0.0215 (s1) | pass | 1.379 g, 8.38 deg |
+| 75 km/h | +0.0027, +0.1782, +0.1051 | +0.0027 (s1) | +0.0033 (s1) | pass | 1.462 g, 8.55 deg |
+| 80 km/h | -0.0173, +0.1188, -0.0121 | -0.0173 (s1) | -0.0145 (s1) | FAIL | 1.552 g, 9.50 deg |
+| 90 km/h | -0.0502, -0.0273, -0.6506 | -0.6506 (s5) | -0.6277 (s5) | FAIL | 1.655 g, 13.67 deg |
+
+- Highest passing entry speed (bisection on 70 to 90 km/h): 75.47 to 75.63 km/h; the reference gives 75.62 to 75.78.
+- Every least margin is within 0.023 m of the reference, inside 10.2's +/-0.03 m. Pass or fail matches at every speed, and section 1 is the tightest up to 80 km/h, as 10.2 says.
+- Step check: at 70 km/h, dt 5e-4 gives +0.0180 m against +0.0191 m at dt 1e-3.
+
+**What the 10.2 tests prove.**
+1. **Track:** the section widths for W = 2.04 m, section 3's centre at +3.7670 m (left), the path on each centreline and half way up each cosine, and the outline's 2.435, 2.265 and 1.02 m. The outline's length equals the SOURCED 4.70 m.
+2. **Runs:** at 40, 50, 60 and 70 km/h the body outline passes, the least margin is within 0.03 m of the reference, section 1 is the tightest, and the margin shrinks as the speed rises. At 90 km/h it fails.
+- Not tested: 75 and 80 km/h, because 10.2 says the limit speed may move by a few km/h. Both match the reference anyway (table above).
+
+**Checked:** `node --check assets/dynamics.js`; `node tests/dynamics.test.js`: 68 passed, 0 failed, about 15 s.
