@@ -236,17 +236,22 @@
     }
     return { A, B };
   }
-  // Frequency response of y = c.x + d u for x' = A x + b u at w rad/s: H(jw) = c (jw I - A)^-1 b + d.
-  // The complex solve runs as a real system of twice the size: [[-A, -wI], [wI, -A]] [xr; xi] = [b; 0].
-  function freq(A, b, c, d, w) {
+  // State response X(jw) of x' = A x + (b0 + b1 d/dt) u to u = e^(jwt): (jw I - A) X = b0 + jw b1.
+  // The complex solve runs as a real system of twice the size: [[-A, -wI], [wI, -A]] [Xr; Xi] = [b0; w b1].
+  function fresp(A, b0, b1, w) {
     const n = A.length, R = zeros(2 * n);
     for (let i = 0; i < n; i++) {
       for (let j = 0; j < n; j++) { R[i][j] = -A[i][j]; R[n + i][n + j] = -A[i][j]; }
       R[i][n + i] = -w; R[n + i][i] = w;
     }
-    const x = solve(R, b.concat(new Array(n).fill(0)));
+    const x = solve(R, b0.concat(b1 ? b1.map(v => w * v) : new Array(n).fill(0)));
+    return { re: x.slice(0, n), im: x.slice(n) };
+  }
+  // Frequency response of y = c.x + d u for x' = A x + b u at w rad/s: H(jw) = c (jw I - A)^-1 b + d.
+  function freq(A, b, c, d, w) {
+    const X = fresp(A, b, null, w);
     let re = d || 0, im = 0;
-    for (let i = 0; i < n; i++) { re += c[i] * x[i]; im += c[i] * x[n + i]; }
+    for (let i = 0; i < A.length; i++) { re += c[i] * X.re[i]; im += c[i] * X.im[i]; }
     return { re, im, mag: Math.hypot(re, im), phase: Math.atan2(im, re) };
   }
 
@@ -299,11 +304,167 @@
     return Object.freeze({ ...spec, apply: (p, v) => apply({ ...p }, Math.min(1, Math.max(0, +v || 0))) });
   }
 
+  // ======================================================================================================
+  // Parameters (research section 4). The single source is _team/dynamics-reference.py's GT3 and SETUP; the
+  // statuses and reasons are section 4's. A generic GT3-class car with typical numbers, not iRacing's data.
+  // ======================================================================================================
+  const WO8B = '_team/content-gaps.md, WO8b (iRacing GT3 manuals)';
+  const PIRELLI = 'https://www.gt-world-challenge-asia.com/documents/notice/133/GTWCAsia23_01+TechBulletin.pdf';
+  const R_ = (v, unit, how) => ({ v, unit, status: 'REPRESENTATIVE', how, ref: '4' });
+  const S_ = (v, unit, source) => ({ v, unit, status: 'SOURCED', source, ref: '4' });
+  const K_ = (v, unit) => ({ v, unit, status: 'SKETCH', ref: '4' });
+  const T_ = (v, unit) => ({ v, unit, status: 'STANDARD', ref: '4' });
+  const CONST = table('constants', {
+    G: { v: 9.80665, unit: 'm/s^2', status: 'STANDARD', ref: 'conventions' },
+    RHO: { v: 1.225, unit: 'kg/m^3', status: 'STANDARD', ref: '3.6' },
+  });
+  const GT3 = table('GT3', {
+    mass: R_(1480, 'kg', 'about the mean of the nine iRacing GT3 manuals, 1411 to 1508 kg'),
+    frontWeight: R_(0.45, '', 'front share of static weight, typical of a mid- or front-mid-engined GT3'),
+    L: S_(2.7, 'm', WO8B), tf: R_(1.72, 'm', 'WO8b design track'), tr: R_(1.74, 'm', 'WO8b design track'),
+    muF: R_(47, 'kg', 'wheel, slick, brake, upright, hub and half the links'), muR: R_(50, 'kg', 'as front, a little heavier'),
+    hs: R_(0.43, 'm', 'gives a whole-car CG height near 0.42 m'), hu: R_(0.345, 'm', 'about the loaded tyre radius'),
+    hrf: R_(0.03, 'm', 'low front roll centre, constant'), hrr: R_(0.07, 'm', 'rear roll centre above the front'),
+    Ixx: R_(400, 'kg m^2', 'roll radius of gyration about 0.56 m'), Iyy: R_(2300, 'kg m^2', 'close to ms as bs'), Iz: R_(2670, 'kg m^2', 'm a b'),
+    antiDive: R_(0.2, '', 'one fraction for the whole car'), antiSquat: R_(0.3, '', 'one fraction for the whole car'),
+    ksF: R_(140000, 'N/m', 'spring-only body frequency near 3.0 Hz'), ksR: R_(225000, 'N/m', 'about 3.2 Hz'),
+    mrsF: R_(0.85, '', 'constant motion ratio'), mrsR: R_(0.8, '', 'constant motion ratio'),
+    mrdF: R_(0.85, '', 'coilover: as the spring'), mrdR: R_(0.8, '', 'coilover: as the spring'),
+    gbsF: R_(0.03, 'm', 'the part is in the GT3 manuals, the value is not'), gbsR: R_(0.035, 'm', 'as front'),
+    kbsF: R_(400000, 'N/m', 'linear bump-rubber rate at the wheel'), kbsR: R_(500000, 'N/m', 'as front'),
+    cblF: R_(8200, 'N s/m', 'about 0.55 of critical at the wheel'), cbhF: R_(2900, 'N s/m', 'about 0.35 of low speed'),
+    crlF: R_(12700, 'N s/m', 'about 0.85 of critical'), crhF: R_(4400, 'N s/m', 'about 0.35 of low speed'),
+    vkbF: R_(0.05, 'm/s', 'knee at the shaft'), vkrF: R_(0.05, 'm/s', 'knee at the shaft'),
+    cblR: R_(12300, 'N s/m', 'same damping ratios as the front'), cbhR: R_(4300, 'N s/m', 'as front'),
+    crlR: R_(19000, 'N s/m', 'as front'), crhR: R_(6600, 'N s/m', 'as front'),
+    vkbR: R_(0.05, 'm/s', 'as front'), vkrR: R_(0.05, 'm/s', 'as front'),
+    karbF: R_(250000, 'N m/rad', 'front roll-stiffness share near 0.55, roll gradient near 0.7 deg/g'), karbR: R_(60000, 'N m/rad', 'as front'),
+    ktF: R_(330000, 'N/m', 'about three times the wheel rate, wheel hop near 15 Hz'), ktR: R_(350000, 'N/m', 'a little stiffer'),
+    ct: R_(500, 'N s/m', 'small tyre damping'),
+    ClA: R_(2.6, 'm^2', 'about 7.7 kN at 250 km/h'), CdA: R_(0.95, 'm^2', 'lift-to-drag near 2.7'), aB: R_(0.42, '', 'a little behind the 45 % weight split'),
+    hF0: S_(0.037, 'm', WO8B + ': most-downforce target 35 to 40 mm'), hR0: S_(0.065, 'm', WO8B + ': target 55 to 80 mm'),
+    sAero: K_(0.003, 'per mm'), dClAw: K_(0.06, 'm^2 per step'), dCdAw: K_(0.012, 'm^2 per step'),
+    power: R_(400000, 'W', 'GT3 power after balance of performance'), FdMax: R_(9000, 'N', 'low-gear drive force cap'), fr: R_(0.012, '', 'rolling resistance'),
+    brakeGain: K_(1.8, ''),
+    Fz0F: R_(3500, 'N', 'near the static front corner load'), Fz0R: R_(4300, 'N', 'larger rear tyre'),
+    LKYF: T_(1, ''), LKYR: R_(1.28, '', 'stands in for the larger rear tyre, rear toe-in and compliance steer'),
+    LMUY: T_(1, ''), LMUX: T_(1, ''), p0: S_(200, 'kPa', PIRELLI),
+    pCy1: R_(1.4, '', 'force past the peak falls to about 81 %'), pDy1: R_(1.7, '', 'slick on a dry track'),
+    pDy2: R_(-0.12, '', 'load sensitivity: every balance setting works through it'), pDy3: R_(10, '', 'peak friction loss with camber'),
+    pEy1: R_(-1, '', 'front peak near 7 deg'), pEy2: R_(0, '', 'no load effect on curvature'),
+    pKy1: R_(37.5, '', 'cornering stiffness about 30 times the load per radian'), pKy2: R_(2, '', 'load at which cornering stiffness peaks'),
+    pKy4: T_(2, ''), pKy6: R_(1.72, '', 'equal to pVy3 so SHy = 0'), pVy3: R_(1.72, '', 'best road camber near 2.9 deg'),
+    pPy1: K_(0.4, ''), pPy2: K_(0, ''), pPy3: K_(-0.15, ''), pPy4: K_(-2, ''),
+    pDx1: R_(1.65, '', 'longitudinal peak friction'), pDx2: R_(-0.12, '', 'longitudinal load sensitivity'), pDx3: R_(10, '', 'cost of camber under braking'),
+    pPx3: K_(-0.15, ''), pFz1: K_(0.7, ''),
+    ccF: R_(0.35, '', 'camber compensation in roll'), ccR: R_(0.3, '', 'as front'),
+  });
+  const SETUP = table('SETUP', {
+    pressure: S_(200, 'kPa (hot)', PIRELLI),
+    camberF: R_(-3.5, 'deg', "inside Pirelli's GT3 maximum, -4.0 deg"), camberR: R_(-2.8, 'deg', 'inside the maximum -3.5 deg'),
+    toeF: R_(0, 'deg per wheel', 'zero front toe'), toeR: R_(0.15, 'deg per wheel', 'small rear toe-in'),
+    rideFront: R_(0.058, 'm (static)', '37 mm dynamic at 250 km/h'), rideRear: S_(0.08, 'm (static)', WO8B + ': BMW static rear range 50 to 95 mm'),
+    wing: R_(0, 'steps', 'reference wing'), brakeBias: R_(0.56, '', 'front share of brake line pressure'), absCap: K_(0.95, ''),
+  });
+  const G = CONST.value('G'), RHO = CONST.value('RHO'), DEG = Math.PI / 180;
+
+  // masses and geometry derived from a parameter set (section 2.2)
+  function derived(P) {
+    const m = P.mass, L = P.L, cornerF = m * P.frontWeight / 2, cornerR = m * (1 - P.frontWeight) / 2;
+    const msF = cornerF - P.muF, msR = cornerR - P.muR, ms = 2 * (msF + msR);
+    const a = L * (1 - P.frontWeight), as_ = L * 2 * msR / ms;
+    return {
+      cornerF, cornerR, msF, msR, ms, a, b: L - a, as_, bs: L - as_,
+      h: (ms * P.hs + 2 * (P.muF + P.muR) * P.hu) / m,
+      h1: P.hs - (P.hrf + (P.hrr - P.hrf) * as_ / L),
+      kwF: P.ksF * P.mrsF ** 2, kwR: P.ksR * P.mrsR ** 2,
+    };
+  }
+
+  // ======================================================================================================
+  // Section 1: quarter car. State [zs, zu, dzs/dt, dzu/dt], displacements from static, up positive; travel x = zu - zs
+  // (positive in bump). The static loads cancel gravity, so only the dynamic parts are integrated (1.7).
+  // ======================================================================================================
+  // one corner's bundle for end 'F' or 'R'
+  function corner(P, end, D = derived(P)) {
+    return {
+      ms: D['ms' + end], mu: P['mu' + end], kw: D['kw' + end], mrd: P['mrd' + end],
+      cbl: P['cbl' + end], cbh: P['cbh' + end], crl: P['crl' + end], crh: P['crh' + end], vkb: P['vkb' + end], vkr: P['vkr' + end],
+      kt: P['kt' + end], ct: P.ct, gbs: P['gbs' + end], kbs: P['kbs' + end],
+    };
+  }
+  // bilinear damper force at the shaft (1.4); vd > 0 is bump. Continuous at the knees and always opposes the motion.
+  function damper(vd, c) {
+    if (vd >= 0) return vd <= c.vkb ? c.cbl * vd : c.cbl * c.vkb + c.cbh * (vd - c.vkb);
+    const s = -vd;
+    return -(s <= c.vkr ? c.crl * s : c.crl * c.vkr + c.crh * (s - c.vkr));
+  }
+  // road inputs as functions of time returning [zr, dzr/dt] (closed form, no numerical differentiation)
+  const flat = () => [0, 0];
+  function halfSine(h, Lb, V, t0) {
+    const T = Lb / V;
+    return t => (t >= t0 && t <= t0 + T ? [h * Math.sin(Math.PI * (t - t0) / T), h * Math.PI / T * Math.cos(Math.PI * (t - t0) / T)] : [0, 0]);
+  }
+  function sineRoad(A, f) { const w = 2 * Math.PI * f; return t => [A * Math.sin(w * t), A * w * Math.cos(w * t)]; }
+
+  // derivative and outputs of the quarter car (1.7). opts.linear: a linear damper cw at the wheel; opts.bumpstop: false to drop it.
+  function qcEval(c, s, t, road, opts, ds) {
+    const [zr, dzr] = road(t), x = s[1] - s[0], v = s[3] - s[2];
+    const fd = opts.linear != null ? opts.linear * v : c.mrd * damper(c.mrd * v, c);
+    const fb = opts.bumpstop !== false && x > c.gbs ? c.kbs * (x - c.gbs) : 0;
+    const fsus = c.kw * x + fd + fb;
+    const fz = Math.max(0, (c.ms + c.mu) * G + c.kt * (zr - s[1]) + c.ct * (dzr - s[3]));
+    const as = fsus / c.ms;
+    if (ds) { ds[0] = s[2]; ds[1] = s[3]; ds[2] = as; ds[3] = (-(c.ms * G + fsus) + fz - c.mu * G) / c.mu; }
+    return { x, v, fd, fb, fz, as, zr };
+  }
+  // fixed-step run; one row per step taken at the start of the step (t = 0 .. T), like the reference script
+  function qcRun(c, road, T, dt, s0 = [0, 0, 0, 0], opts = {}) {
+    const n = Math.round(T / dt), step = rk4(4), s = Float64Array.from(s0), f = (t, y, d) => qcEval(c, y, t, road, opts, d);
+    const cols = ['t', 'zs', 'zu', 'vs', 'vu', 'x', 'v', 'fd', 'fb', 'fz', 'as'], r = Object.fromEntries(cols.map(k => [k, new Float64Array(n + 1)]));
+    for (let i = 0; i <= n; i++) {
+      const t = i * dt, o = qcEval(c, s, t, road, opts);
+      r.t[i] = t; r.zs[i] = s[0]; r.zu[i] = s[1]; r.vs[i] = s[2]; r.vu[i] = s[3];
+      r.x[i] = o.x; r.v[i] = o.v; r.fd[i] = o.fd; r.fb[i] = o.fb; r.fz[i] = o.fz; r.as[i] = o.as;
+      step(f, t, s, dt);
+    }
+    return r;
+  }
+  // energy of the linear part (1.8), flat road
+  const qcEnergy = (c, zs, zu, vs, vu) => 0.5 * c.ms * vs * vs + 0.5 * c.mu * vu * vu + 0.5 * c.kw * (zu - zs) ** 2 + 0.5 * c.kt * zu * zu;
+  // first-order matrix with a linear damper cw at the wheel (1.8)
+  function qcA(c, cw) {
+    const { ms, mu, kw, kt, ct } = c;
+    return [[0, 0, 1, 0], [0, 0, 0, 1], [-kw / ms, kw / ms, -cw / ms, cw / ms], [kw / mu, -(kw + kt) / mu, cw / mu, -(cw + ct) / mu]];
+  }
+  // closed forms of 1.8: static deflections and undamped modes
+  function qcStatic(c, mrs) {
+    const ds = c.ms * G / c.kw, P = c.kw / c.ms + (c.kw + c.kt) / c.mu, disc = Math.sqrt(P * P - 4 * c.kw * c.kt / (c.ms * c.mu)), kr = c.kw * c.kt / (c.kw + c.kt), tp = 2 * Math.PI;
+    return {
+      spring: ds, atSpring: ds * mrs, springForce: c.ms * G / mrs, tyre: (c.ms + c.mu) * G / c.kt,
+      body: Math.sqrt((P - disc) / 2) / tp, hop: Math.sqrt((P + disc) / 2) / tp,
+      bodyApprox: Math.sqrt(kr / c.ms) / tp, hopApprox: Math.sqrt((c.kw + c.kt) / c.mu) / tp, springOnly: Math.sqrt(c.kw / c.ms) / tp, kr,
+    };
+  }
+  // oscillatory modes [{ hz, zeta, hzd }] (ascending) and real eigenvalues of a first-order matrix
+  function modes(A) {
+    const ev = eig(A), osc = [], real = [];
+    for (const e of ev) {
+      if (e.im > 1e-9) { const p = pole(e); osc.push({ hz: p.hz, zeta: p.zeta, hzd: p.wd / (2 * Math.PI) }); }
+      else if (Math.abs(e.im) <= 1e-9) real.push(e.re);
+    }
+    return { osc: osc.sort((a, b) => a.hz - b.hz), real: real.sort((a, b) => a - b) };
+  }
+  // peak lateral force Dy without camber or pressure terms (3.4); used by the load-sensitivity checks
+  const dyPeak = (P, Fz, axle = 'F') => { const Fz0 = P['Fz0' + axle]; return (P.pDy1 + P.pDy2 * (Fz - Fz0) / Fz0) * Fz * P.LMUY; };
+
   return {
-    version: '12b.1-scaffold',
+    version: '12b.2-quarter-car',
     rk4,
     mat: { zeros, identity, copy, transpose, mul, matvec, lu, luSolve, solve, inv, det },
-    eig, pole, mck, freq, rng,
+    eig, pole, mck, fresp, freq, rng,
     STATUS, table, setting,
+    CONST, GT3, SETUP, G, RHO, DEG, derived,
+    corner, damper, flat, halfSine, sineRoad, qcEval, qcRun, qcEnergy, qcA, qcStatic, modes, dyPeak,
   };
 });

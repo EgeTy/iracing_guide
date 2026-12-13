@@ -385,9 +385,9 @@ The critic passed on the researcher's "C41 source" (`_team/content-gaps.md`): th
 ## WO12: the dynamics lab, 12b physics core (2026-12-13)
 
 ### Handoff
-- **Done:** step 1, the scaffold that needs no research. `assets/dynamics.js` has the RK4 integrator, matrix helpers, eigenvalues and poles, a seeded random source, and the parameter-table and setting structures. Step 1b added two pure-math tools for linear systems: `mck` (M, C, K to state space) and `freq` (frequency response). `tests/dynamics.test.js` has 16 checks, all passing.
-- **Next:** step 2, the quarter car. It needs research section 1 in `_team/dynamics-research.md`. That file did not exist yet when step 1 finished (checked by path in the main folder), so I am waiting.
-- **Known problems:** none in the scaffold. No physics model exists yet, so `step(dt)` and `run(scenario)` are not there.
+- **Done:** step 1 (scaffold), 1b (state space, frequency response) and 2 (parameters and quarter car). `node tests/dynamics.test.js`: 27 checks, all passing.
+- **Next:** step 3, the full-car ride (research section 2), then steps 4 to 6.
+- **Known problems:** none so far.
 - **How to run:** `node tests/dynamics.test.js` from the repository root. In a browser, `<script src="assets/dynamics.js">` gives `dyn`.
 - **Where:** branch `wo/12-dynamics-core`, worktree `../iracing_guide-wo12`. Pushed after each step. Not on any page.
 
@@ -435,3 +435,21 @@ The critic passed on the researcher's "C41 source" (`_team/content-gaps.md`): th
 **Not covered yet:** every model. The 0.1 ms step budget can only be measured once a full-car step exists.
 
 **Needs from researcher:** all of it so far. `_team/dynamics-research.md` and `_team/dynamics-reference.py` did not exist when step 1 finished. Step 2 needs section 1, step 3 section 2, step 4 section 3, step 5 sections 4 to 6, and step 6 section 7.
+
+**Step 2: parameters and the quarter car (research sections 4 and 1).**
+- **Parameters:** `dyn.GT3` and `dyn.SETUP` are `dyn.table`s that hold section 4's numbers. Each number carries its status and either a `how` (REPRESENTATIVE) or a `source` (SOURCED). `dyn.CONST` holds `G` and `RHO` (STANDARD). `dyn.derived(P)` gives the masses and geometry of 2.2.
+- **Quarter car:** `dyn.corner(P, 'F' | 'R')` bundles one corner. The model is the bilinear damper `dyn.damper` (1.4), the bump stop (1.5), a tyre that can only push and can leave the road (1.6), and the equations of 1.7 in `dyn.qcEval`. `dyn.qcRun` runs it with a fixed step and records one row per step, measured the same way as the reference script.
+- **Roads and analysis:** `dyn.flat`, `dyn.halfSine` and `dyn.sineRoad` are closed-form roads that need no numerical differentiation. `dyn.qcA` is the linear first-order matrix, `dyn.qcStatic` the closed forms of 1.8, `dyn.modes` the oscillatory modes and real eigenvalues, and `dyn.dyPeak` the peak lateral force of 3.4.
+- **References and tolerances:** every reference number is copied as printed from section 9, and each test names the line it comes from. A test's tolerance is the larger of the research's tolerance (section 9 table) and half a unit in the last printed digit.
+
+**What the step 2 tests prove.**
+1. **Parameter set:** it equals the PARAMETERS and SETUP lines key for key, so it is the same car as the reference.
+2. **Derived values:** they match the DERIVED line.
+3. **At rest:** the quarter car is static (zero accelerations, tyre load (ms + mu) g), and the static deflections match.
+4. **Natural frequencies:** body and wheel hop match the closed forms (exact and approximate) and the eigenvalues of M^-1 K.
+5. **Damped modes:** for all eight damper slopes (front and rear: bump and rebound, low and high speed), the natural and damped frequencies, damping ratios and overdamped eigenvalues match.
+6. **Damper:** it matches the printed force table to 1e-9 N. It always dissipates, is continuous at the knees, and rebound is stiffer than bump.
+7. **Energy:** with no damping it stays constant (drift below 1e-5 over 2 s). With the bilinear damper and tyre damping, the energy lost equals the integral of their power to 1e-4.
+8. **RK4 order:** on the linear quarter car the error ratios lie between 14 and 17, against the script's exact solution.
+9. **Bumps B1 to B4:** at dt 1e-4, all ten columns are within the research tolerances of the script's dt 1e-5 row, including the airborne time and the bump-stop force.
+10. **Washboard:** at the body and wheel-hop frequencies, the tyre-load min, max and standard deviation are within 1 %. The mean grip loss equals |pDy2| var(Fz)/Fz0 (Jensen) to 1e-6 and matches the printed drop.

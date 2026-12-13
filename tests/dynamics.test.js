@@ -175,5 +175,148 @@ check('a setting validates its spec, clamps v to 0..1 and never changes the para
   assert.throws(() => dyn.setting({ id: 'x', label: 'X', status: 'SKETCH' }), /apply/);
 });
 
+// ---------- reference helpers ----------
+// A reference is copied as printed from section 9 of _team/dynamics-research.md (the output of _team/dynamics-reference.py).
+// Its tolerance is the larger of the research's tolerance (relative) and half a unit in the last printed digit.
+function refTol(str, rel) {
+  const v = Number(str), dec = (String(str).split('.')[1] || '').replace(/e.*$/i, '').length, exp = /e([-+]?\d+)/i.exec(str);
+  const ulp = 0.5 * 10 ** (-dec + (exp ? +exp[1] : 0));
+  return { v, tol: Math.max(rel * Math.abs(v), ulp) };
+}
+function closeTo(actual, str, rel, what = '') {
+  const { v, tol } = refTol(str, rel);
+  assert.ok(Number.isFinite(actual) && Math.abs(actual - v) <= tol, `${what}: ${actual} is not within ${tol} of ${str}`);
+}
+const P = dyn.GT3.values(), SU = dyn.SETUP.values(), G = dyn.G;
+const maxOf = a => a.reduce((m, x) => (x > m ? x : m), -Infinity), minOf = a => a.reduce((m, x) => (x < m ? x : m), Infinity);
+
+// ---------- step 2: parameters and quarter car (research sections 4 and 1; references from section 9, SECTION 1) ----------
+check('the parameter set is the reference script\'s, number for number (section 9: PARAMETERS and SETUP lines)', () => {
+  // pasted from the PARAMETERS and SETUP lines of section 9
+  const PARAMETERS = {"mass": 1480.0, "frontWeight": 0.45, "L": 2.7, "tf": 1.72, "tr": 1.74, "muF": 47.0, "muR": 50.0, "hs": 0.43, "hu": 0.345, "hrf": 0.03, "hrr": 0.07, "Ixx": 400.0, "Iyy": 2300.0, "Iz": 2670.0, "antiDive": 0.2, "antiSquat": 0.3, "ksF": 140000.0, "ksR": 225000.0, "mrsF": 0.85, "mrsR": 0.8, "mrdF": 0.85, "mrdR": 0.8, "gbsF": 0.03, "gbsR": 0.035, "kbsF": 400000.0, "kbsR": 500000.0, "cblF": 8200.0, "cbhF": 2900.0, "crlF": 12700.0, "crhF": 4400.0, "vkbF": 0.05, "vkrF": 0.05, "cblR": 12300.0, "cbhR": 4300.0, "crlR": 19000.0, "crhR": 6600.0, "vkbR": 0.05, "vkrR": 0.05, "karbF": 250000.0, "karbR": 60000.0, "ktF": 330000.0, "ktR": 350000.0, "ct": 500.0, "ClA": 2.6, "CdA": 0.95, "aB": 0.42, "hF0": 0.037, "hR0": 0.065, "sAero": 0.003, "dClAw": 0.06, "dCdAw": 0.012, "power": 400000.0, "FdMax": 9000.0, "fr": 0.012, "brakeGain": 1.8, "Fz0F": 3500.0, "Fz0R": 4300.0, "LKYF": 1.0, "LKYR": 1.28, "LMUY": 1.0, "LMUX": 1.0, "p0": 200.0, "pCy1": 1.4, "pDy1": 1.7, "pDy2": -0.12, "pDy3": 10.0, "pEy1": -1.0, "pEy2": 0.0, "pKy1": 37.5, "pKy2": 2.0, "pKy4": 2.0, "pKy6": 1.72, "pVy3": 1.72, "pPy1": 0.4, "pPy2": 0.0, "pPy3": -0.15, "pPy4": -2.0, "pDx1": 1.65, "pDx2": -0.12, "pDx3": 10.0, "pPx3": -0.15, "pFz1": 0.7, "ccF": 0.35, "ccR": 0.3};
+  const SETUPREF = {"pressure": 200.0, "camberF": -3.5, "camberR": -2.8, "toeF": 0.0, "toeR": 0.15, "rideFront": 0.058, "rideRear": 0.08, "wing": 0.0, "brakeBias": 0.56, "absCap": 0.95};
+  assert.deepEqual(P, PARAMETERS); assert.deepEqual(SU, SETUPREF);
+  for (const t of [dyn.GT3, dyn.SETUP]) for (const [k, e] of Object.entries(t.entries)) assert.ok(dyn.STATUS.includes(e.status), `${t.name}.${k} status`);
+  assert.equal(G, 9.80665);
+});
+check('derived masses and geometry (section 9: DERIVED line)', () => {
+  const D = dyn.derived(P);
+  const want = { cornerF: '333.0', cornerR: '407.0', msF: '286.0', msR: '357.0', ms: '1286.0', a: '1.485', b: '1.215', as_: '1.499066874', bs: '1.200933126', h: '0.418858108', h1: '0.377791602', kwF: '101150.0', kwR: '144000.0' };
+  for (const [k, s] of Object.entries(want)) closeTo(D[k], s, 1e-9, k);
+});
+check('quarter car at rest is static: zero accelerations, tyre load (ms + mu) g, static deflections as printed', () => {
+  for (const end of ['F', 'R']) {
+    const c = dyn.corner(P, end), ds = new Float64Array(4), o = dyn.qcEval(c, [0, 0, 0, 0], 0, dyn.flat, {}, ds);
+    ds.forEach((v, i) => near(v, 0, 1e-12, `derivative ${i}`)); closeTo(o.fz, String((c.ms + c.mu) * G), 1e-12, 'Fz'); // rounding only
+  }
+  // section 9: "static spring deflection at the wheel ... 27.7281 mm (at the spring: 23.5689 mm, spring force 3299.65 N)", tyre 9.8958 mm; rear 24.3123, 19.4499, 4376.22, 11.4037
+  for (const [end, sp, at, fs, ty] of [['F', '27.7281', '23.5689', '3299.65', '9.8958'], ['R', '24.3123', '19.4499', '4376.22', '11.4037']]) {
+    const q = dyn.qcStatic(dyn.corner(P, end), P['mrs' + end]);
+    closeTo(q.spring * 1000, sp, 1e-6, `${end} spring`); closeTo(q.atSpring * 1000, at, 1e-6, `${end} at spring`);
+    closeTo(q.springForce, fs, 1e-6, `${end} spring force`); closeTo(q.tyre * 1000, ty, 1e-6, `${end} tyre`);
+  }
+});
+check('quarter-car natural frequencies: closed forms and the eigenvalues of M^-1 K (section 9: undamped body and wheel-hop modes)', () => {
+  const ref = { F: ['2.606447', '15.314375', '2.618562', '15.243525', '2.993092', '77419.7'], R: ['2.674199', '15.916320', '2.690530', '15.819713', '3.196445', '102024.3'] };
+  for (const end of ['F', 'R']) {
+    const c = dyn.corner(P, end), q = dyn.qcStatic(c, P['mrs' + end]), [b, h, ba, ha, so, kr] = ref[end];
+    closeTo(q.body, b, 1e-6, 'body'); closeTo(q.hop, h, 1e-6, 'hop'); closeTo(q.bodyApprox, ba, 1e-6, 'body approx');
+    closeTo(q.hopApprox, ha, 1e-6, 'hop approx'); closeTo(q.springOnly, so, 1e-6, 'spring only'); closeTo(q.kr, kr, 1e-6, 'ride rate');
+    const w2 = dyn.eig(dyn.mat.mul([[1 / c.ms, 0], [0, 1 / c.mu]], [[c.kw, -c.kw], [-c.kw, c.kw + c.kt]])).map(e => Math.sqrt(e.re) / (2 * Math.PI)).sort((x, y) => x - y);
+    closeTo(w2[0], b, 1e-5, 'eig body'); closeTo(w2[1], h, 1e-5, 'eig hop');
+  }
+});
+check('quarter-car damped modes and damping ratios for each damper slope (section 9: bump/rebound LS/HS lines)', () => {
+  // [cw, zeta estimate, [f_n, zeta, f_d] per oscillatory mode, real eigenvalues]
+  const ref = {
+    F: { cbl: ['5924.50', '0.55075', [['2.9035', '0.3723', '2.6948'], ['13.7475', '0.8325', '7.6159']], []],
+         crl: ['9175.75', '0.85299', [['3.9278', '0.4913', '3.4211']], ['-192.5229', '-21.1774']],
+         cbh: ['2095.25', '0.19478', [['2.6320', '0.1308', '2.6094'], ['15.1654', '0.3055', '14.4405']], []],
+         crh: ['3179.00', '0.29553', [['2.6714', '0.1977', '2.6186'], ['14.9423', '0.4407', '13.4128']], []] },
+    R: { cbl: ['7872.00', '0.54896', [['2.9843', '0.3186', '2.8287'], ['14.2625', '0.9906', '1.9527']], []],
+         crl: ['12160.00', '0.84799', [['3.7360', '0.3921', '3.4369']], ['-248.2102', '-20.6445']],
+         cbh: ['2752.00', '0.19191', [['2.7009', '0.1147', '2.6831'], ['15.7591', '0.3477', '14.7758']], []],
+         crh: ['4224.00', '0.29456', [['2.7435', '0.1742', '2.7016'], ['15.5144', '0.5145', '13.3034']], []] },
+  };
+  for (const end of ['F', 'R']) for (const [k, [cwS, zS, osc, real]] of Object.entries(ref[end])) {
+    const c = dyn.corner(P, end), cw = c.mrd ** 2 * c[k], m = dyn.modes(dyn.qcA(c, cw));
+    closeTo(cw, cwS, 1e-6, `${end} ${k} cw`); closeTo(cw / (2 * Math.sqrt(c.kw * c.ms)), zS, 1e-6, `${end} ${k} zeta estimate`);
+    assert.equal(m.osc.length, osc.length, `${end} ${k} oscillatory modes`); assert.equal(m.real.length, real.length, `${end} ${k} real eigenvalues`);
+    m.osc.forEach((o, i) => { closeTo(o.hz, osc[i][0], 1e-5, 'f_n'); closeTo(o.zeta, osc[i][1], 1e-5, 'zeta'); closeTo(o.hzd, osc[i][2], 1e-5, 'f_d'); });
+    m.real.forEach((r, i) => closeTo(r, real[i], 1e-5, 'real eigenvalue'));
+  }
+});
+check('bilinear damper: the printed force table exactly, sign, continuity at the knees, rebound stiffer than bump (section 9: damper table)', () => {
+  const c = dyn.corner(P, 'F');
+  const table = [[-0.30, -1735], [-0.10, -855], [-0.05, -635], [-0.02, -254], [0, 0], [0.02, 164], [0.05, 410], [0.10, 555], [0.30, 1135]];
+  for (const [vd, f] of table) assert.ok(Math.abs(dyn.damper(vd, c) - f) <= 1e-9, `${vd}: ${dyn.damper(vd, c)}`);
+  for (let vd = -1; vd <= 1; vd += 0.001) assert.ok(dyn.damper(vd, c) * vd >= 0, `dissipates at ${vd}`);
+  for (const k of [c.vkb, -c.vkr]) near(dyn.damper(k * (1 + 1e-12), c), dyn.damper(k * (1 - 1e-12), c), 1e-6, 'continuous at the knee');
+  for (const v of [0.01, 0.05, 0.2, 1]) assert.ok(-dyn.damper(-v, c) > dyn.damper(v, c), `rebound > bump at ${v}`);
+});
+const energyRun = (c, dt, opts) => {
+  const r = dyn.qcRun(c, dyn.flat, 2.0, dt, [0.01, 0, 0, 0], opts), E = Array.from(r.t, (_, i) => dyn.qcEnergy(c, r.zs[i], r.zu[i], r.vs[i], r.vu[i]));
+  return { r, E };
+};
+check('energy is constant without damping (section 9: energy check, c = ct = 0)', () => {
+  const c0 = { ...dyn.corner(P, 'F'), ct: 0 };
+  for (const dt of [1e-3, 5e-4]) {
+    const { E } = energyRun(c0, dt, { linear: 0 });
+    closeTo(E[0], '5.057500000', 1e-9, 'E(0)');
+    const drift = maxOf(E.map(e => Math.abs(e - E[0]))) / E[0];
+    assert.ok(drift < 1e-5, `drift ${drift} at dt ${dt}`); // printed 5.481e-06 at dt = 1e-3, 1.714e-07 at 5e-4
+  }
+});
+check('energy lost equals the integral of damper and tyre-damping power, and the damper only dissipates (section 9: bilinear damper + ct)', () => {
+  const c = dyn.corner(P, 'F'), { r, E } = energyRun(c, 1e-4, { bumpstop: false });
+  const p = Array.from(r.t, (_, i) => r.fd[i] * r.v[i] + c.ct * r.vu[i] ** 2);
+  let diss = 0;
+  for (let i = 1; i < p.length; i++) diss += 0.5 * (p[i] + p[i - 1]) * (r.t[i] - r.t[i - 1]);
+  closeTo(E[0] - E[E.length - 1], '5.057500', 1e-4, 'E(0) - E(2 s)'); closeTo(diss, '5.057498', 1e-4, 'integral');
+  assert.ok(Math.abs(E[0] - E[E.length - 1] - diss) / diss < 1e-4, 'balance');
+  assert.ok(Array.from(r.fd).every((f, i) => f * r.v[i] >= -1e-12), 'damper power >= 0');
+});
+check('RK4 is fourth order on the linear quarter car: error ratios between 14 and 17 (section 9: RK4 order check)', () => {
+  const c = dyn.corner(P, 'F'), cw = c.mrd ** 2 * c.cbl, exact = Number('4.510154852153e-05'); // section 9: exact zs(t) at t = 0.5 s
+  const errs = [2e-3, 1e-3, 5e-4].map(dt => { const r = dyn.qcRun(c, dyn.flat, 0.5, dt, [0.01, 0, 0, 0], { linear: cw, bumpstop: false }); return Math.abs(r.zs[r.zs.length - 1] - exact); });
+  for (let i = 0; i < 2; i++) { const q = errs[i] / errs[i + 1]; assert.ok(q > 14 && q < 17, `ratio ${q}`); }
+  assert.ok(errs[0] < 2e-11, `error at dt 2e-3: ${errs[0]}`); // printed 1.0105e-11
+});
+check('half-sine bumps B1 to B4 at dt = 1e-4 match the reference dt = 1e-5 rows (section 9: half-sine bumps)', () => {
+  // h, length, V, corner; the dt = 1e-5 row: max bump, max rebound travel (mm), max |rate| (m/s), max and min Fz (N), airborne (ms),
+  // max |body accel| (m/s^2), max |damper force| (N), max bump-stop force (N), max body rise (mm)
+  const cases = [
+    ['B1 F', 0.025, 1.0, 20, 'F', ['20.098', '-11.234', '0.951', '8269.170', '0.000', '26.200', '12.274', '3374.659', '0.000', '12.207']],
+    ['B1 R', 0.025, 1.0, 20, 'R', ['17.806', '-9.003', '0.908', '9445.217', '0.000', '17.970', '12.078', '4329.702', '0.000', '11.589']],
+    ['B2 F', 0.040, 0.40, 30, 'F', ['16.212', '-6.669', '1.476', '16120.839', '0.000', '27.380', '14.528', '3317.254', '0.000', '6.258']],
+    ['B3 F', 0.010, 0.50, 25, 'F', ['4.847', '-1.298', '0.389', '6181.917', '661.684', '0.000', '4.696', '1210.802', '0.000', '1.670']],
+    ['B4 F', 0.070, 0.80, 20, 'F', ['50.059', '-26.985', '2.889', '18826.358', '0.000', '139.020', '52.550', '7307.212', '8023.499', '52.232']],
+  ];
+  const dt = 1e-4;
+  for (const [name, h, Lb, V, end, ref] of cases) {
+    const r = dyn.qcRun(dyn.corner(P, end), dyn.halfSine(h, Lb, V, 0.05), 1.2, dt);
+    const got = [maxOf(r.x) * 1000, minOf(r.x) * 1000, maxOf(r.v.map(Math.abs)), maxOf(r.fz), minOf(r.fz), Array.from(r.fz).filter(f => f <= 0).length * dt * 1000,
+      maxOf(r.as.map(Math.abs)), maxOf(r.fd.map(Math.abs)), maxOf(r.fb), maxOf(r.zs) * 1000];
+    const tol = i => ([0, 1, 9].includes(i) ? { abs: 0.05 } : i === 5 ? { abs: 0.5 } : { rel: 0.005 });
+    got.forEach((g, i) => {
+      const v = Number(ref[i]), t = tol(i), lim = t.abs != null ? t.abs : Math.max(t.rel * Math.abs(v), v === 0 ? 0 : 0.0005);
+      assert.ok(Math.abs(g - v) <= lim, `${name} column ${i + 1}: ${g} vs ${ref[i]} (limit ${lim})`);
+    });
+  }
+});
+check('washboard: tyre-load swing and the mean grip lost through load sensitivity (section 9: washboard, front corner)', () => {
+  const c = dyn.corner(P, 'F'), q = dyn.qcStatic(c, P.mrsF);
+  // section 9: body frequency 2.6064 Hz: min 2800.45, max 3709.69, std 320.53, drop 3.522; wheel hop 15.3144 Hz: 2054.88, 4498.26, 859.08, 25.303
+  for (const [f, mn, mx, sd, drop] of [[q.body, '2800.45', '3709.69', '320.53', '3.522'], [q.hop, '2054.88', '4498.26', '859.08', '25.303']]) {
+    const r = dyn.qcRun(c, dyn.sineRoad(0.003, f), 5.0, 1e-4), nper = Math.max(1, Math.floor(f)), t0 = 5.0 - nper / f;
+    const fz = Array.from(r.fz).filter((_, i) => r.t[i] >= t0).slice(0, -1);
+    const mean = fz.reduce((s, v) => s + v, 0) / fz.length, varz = fz.reduce((s, v) => s + (v - mean) ** 2, 0) / fz.length;
+    closeTo(minOf(fz), mn, 0.01, 'min'); closeTo(maxOf(fz), mx, 0.01, 'max'); closeTo(Math.sqrt(varz), sd, 0.01, 'std');
+    assert.ok(minOf(fz) > 0, 'wheel stays on the road');
+    const meanDy = fz.reduce((s, v) => s + dyn.dyPeak(P, v, 'F'), 0) / fz.length, dropJS = dyn.dyPeak(P, mean, 'F') - meanDy;
+    near(dropJS, Math.abs(P.pDy2) * varz / P.Fz0F, 1e-6 * dropJS, 'Jensen identity'); closeTo(dropJS, drop, 0.01, 'drop');
+  }
+});
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exitCode = fail ? 1 : 0;
