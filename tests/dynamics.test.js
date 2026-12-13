@@ -857,6 +857,18 @@ check('the 10.6 ranges: the front ride height spans the manuals\' dynamic 17.5 t
     assert.ok(bl.ideal.bpTrue > 0.48 && bl.ideal.bpTrue < 0.62, `${kmh} km/h: the ideal bias ${bl.ideal.bpTrue} lies inside the range`);
   }
 });
+check('skyhook benchmark: the ideal skyhook removes the body resonance but does not lower the tyre-load peak; the semi-active limits (10.7)', () => {
+  // SECTION 10: skyhook ... passive: peak |zs/zr| 1.787951 at 2.881 Hz; peak |Fz_dyn/zr| 376344.8 N/m at 17.427 Hz;
+  // passive + skyhook c_sky 7529.98 N s/m: peak |zs/zr| 0.989998 at 0.200 Hz; peak |Fz_dyn/zr| 378752.4 N/m at 17.289 Hz;
+  // c_min = MRd^2 cbh = 2095.25, c_max = MRd^2 crl = 9175.75 N s/m
+  const c = dyn.corner(P, 'F'), cw = c.mrd ** 2 * (c.cbl + c.crl) / 2, k = dyn.skyhook(c);
+  closeTo(k.csky, '7529.98', 1e-9, 'c_sky'); closeTo(k.cmin, '2095.25', 1e-9, 'c_min'); closeTo(k.cmax, '9175.75', 1e-9, 'c_max');
+  const peaks = csky => { let zs = [0, 0], fz = [0, 0]; for (let i = 0; i <= 39800; i++) { const f = 0.2 + i * 0.001, r = dyn.qcFreq(c, cw, f, csky); if (r.zs > zs[0]) zs = [r.zs, f]; if (r.fz > fz[0]) fz = [r.fz, f]; } return { zs, fz }; };
+  const pas = peaks(0), sky = peaks(k.csky);
+  closeTo(pas.zs[0], '1.787951', 1e-6, 'passive body peak'); near(pas.zs[1], 2.881, 1e-6, 'at 2.881 Hz'); closeTo(pas.fz[0], '376344.8', 1e-6, 'passive tyre-load peak'); near(pas.fz[1], 17.427, 1e-6, 'at 17.427 Hz');
+  closeTo(sky.zs[0], '0.989998', 1e-6, 'skyhook body peak'); near(sky.zs[1], 0.2, 1e-6, 'at the lowest frequency checked'); closeTo(sky.fz[0], '378752.4', 1e-6, 'skyhook tyre-load peak'); near(sky.fz[1], 17.289, 1e-6, 'at 17.289 Hz');
+  assert.ok(sky.zs[0] < 1 && sky.fz[0] > pas.fz[0], 'skyhook calms the body but does not add grip (10.7)');
+});
 check('the ISO 3888-2 lane-change track: widths, section 3 to the left, the cosine reference path and the body outline (scenario H9; section 9: lane widths, SECTION 10: H9)', () => {
   const L = dyn.laneChange(2.04, 1);
   closeTo(L.sections[0].w, '2.494', 1e-9, 'section 1'); closeTo(L.sections[1].w, '3.040', 1e-9, 'section 3'); closeTo(L.sections[2].w, '3.000', 1e-9, 'section 5');

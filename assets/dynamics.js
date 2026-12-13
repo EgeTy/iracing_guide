@@ -844,9 +844,11 @@
   const cx = (re, im = 0) => ({ re, im }), cadd = (a, b) => cx(a.re + b.re, a.im + b.im), csub = (a, b) => cx(a.re - b.re, a.im - b.im);
   const cmul = (a, b) => cx(a.re * b.re - a.im * b.im, a.re * b.im + a.im * b.re), cdiv = (a, b) => { const d = b.re * b.re + b.im * b.im; return cx((a.re * b.re + a.im * b.im) / d, (a.im * b.re - a.re * b.im) / d); };
   const cabs = a => Math.hypot(a.re, a.im);
-  // quarter car per metre of road at f Hz, from its state space (7.2): body, travel, dynamic tyre load, body acceleration
-  function qcFreq(c, cw, f) {
-    const w = 2 * Math.PI * f, X = fresp(qcA(c, cw), [0, 0, 0, c.kt / c.mu], [0, 0, 0, c.ct / c.mu], w), zs = cx(X.re[0], X.im[0]), zu = cx(X.re[1], X.im[1]);
+  // quarter car per metre of road at f Hz, from its state space (7.2): body, travel, dynamic tyre load, body acceleration.
+  // csky adds the ideal skyhook force -csky dzs/dt on the body (7.5, 10.7); 0 is the passive car.
+  function qcFreq(c, cw, f, csky = 0) {
+    const A = qcA(c, cw); A[2][2] -= csky / c.ms;
+    const w = 2 * Math.PI * f, X = fresp(A, [0, 0, 0, c.kt / c.mu], [0, 0, 0, c.ct / c.mu], w), zs = cx(X.re[0], X.im[0]), zu = cx(X.re[1], X.im[1]);
     const fz = cmul(cx(c.kt, w * c.ct), csub(cx(1), zu));
     return { zs: cabs(zs), x: cabs(csub(zu, zs)), fz: cabs(fz), acc: w * w * cabs(zs) };
   }
@@ -857,6 +859,13 @@
     const b = cadd(cadd(cx(c.ms * s2.re), cx(cw * s.re, cw * s.im)), cx(c.kw));
     const den = csub(cmul(a, b), cmul(S, S)), zs = cdiv(cmul(T, S), den), x = cdiv(cmul(cx(c.ms * s2.re), T), den), zu = cdiv(cmul(b, T), den);
     return { zs: cabs(zs), x: cabs(x), fz: cabs(cmul(T, csub(cx(1), zu))), acc: cabs(cmul(s2, zs)) };
+  }
+  // skyhook benchmark (7.5, 10.7), labelled "what a controlled damper could do", not GT3 hardware: the ideal coefficient for a
+  // body-only damping ratio zeta (0.7, SKETCH: a common textbook choice), and the semi-active on/off limits from the model
+  // damper's slopes at the wheel (SKETCH). The semi-active time run and LQR are not built: 10.7 gives no reference for the one
+  // and leaves the other out.
+  function skyhook(c, zeta = LAB.value('skyhookZeta')) {
+    return { csky: 2 * zeta * Math.sqrt(c.kw * c.ms), cmin: c.mrd * c.mrd * c.cbh, cmax: c.mrd * c.mrd * c.crl, zeta };
   }
   // yaw-rate response r/delta of the linear bicycle at f Hz (gain 1/s, phase rad)
   function bicycleFreq(bk, f) { const X = fresp(bk.A, bk.B, null, 2 * Math.PI * f); return { gain: Math.hypot(X.re[1], X.im[1]), phase: Math.atan2(X.im[1], X.re[1]) }; }
@@ -946,6 +955,7 @@
     sampleRate: { v: 60, unit: '1/s', status: 'SOURCED', source: '_team/dynamics-research.md section 6: output sampled every 1/60 s', ref: '6' },
     verdictBand: { v: 0.02, unit: '', status: 'SKETCH', ref: '10.5' }, // front minus rear axle grip use below this reads "neutral"; kept by 10.5
     kv: { v: 2, unit: '1/s', status: 'REPRESENTATIVE', how: 'proportional speed control, section 7.4', ref: '7.4' },
+    skyhookZeta: { v: 0.7, unit: '', status: 'SKETCH', ref: '10.7' }, // body-only damping ratio of the ideal skyhook benchmark
   });
   const HS = (h, Lb, s0) => ['hs', h, Lb, s0];
   const SCENARIOS = {
@@ -1131,8 +1141,8 @@
   }
 
   return {
-    version: '12b.12-settings',
-    SETTINGS, applySettings, LAB, SCENARIOS, run, steerForR, qcFreq, qcTF, bicycleFreq, path, previewDriver, previewGains, lsDriver, laneChange, BODY, bodyOutline, laneMargin,
+    version: '12b.13-skyhook',
+    SETTINGS, applySettings, LAB, SCENARIOS, run, steerForR, qcFreq, qcTF, bicycleFreq, skyhook, path, previewDriver, previewGains, lsDriver, laneChange, BODY, bodyOutline, laneMargin,
     rk4,
     mat: { zeros, identity, copy, transpose, mul, matvec, lu, luSolve, solve, inv, det, expm },
     eig, pole, mck, fresp, freq, rng,

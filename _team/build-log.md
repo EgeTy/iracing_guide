@@ -394,8 +394,9 @@ The critic passed on the researcher's "C41 source" (`_team/content-gaps.md`): th
   - Section 10, step 10.4: H1 at 0.25 m/s^2 per second with the new driver and the speed feedforward, starting on the circle.
   - Section 10, step 10.5: the catalogue inputs research keeps as SKETCH are marked so in the scenario data; no value changed.
   - Section 10, step 10.6: two new settings, `rideFront` (38.332 to 60.832 mm static, REPRESENTATIVE) and `brakeBias` (0.48 to 0.62, SKETCH). `dyn.SETTINGS` now has 21.
-  - `node tests/dynamics.test.js`: 71 checks, all passing, in about 16 s.
-- **Next:** 10.7 (optional), then the README. The coordinator opens the pull request after that.
+  - Section 10, step 10.7 (optional): the ideal skyhook benchmark in the quarter car's frequency response, and the semi-active limits. LQR and the semi-active time run are left out.
+  - `node tests/dynamics.test.js`: 72 checks, all passing, in about 17 s.
+- **Next:** the README, then the pull request (the coordinator opens it). The coordinator opens the pull request after that.
 - **Known problems:**
   - H1 misses the 2 % target against the quasi-steady solver at ay 10 (+2.35 %); 0.86 % of that is the 7-DOF car's own steady offset. Open for the researcher (under 10.4).
   - H6 with a 1.5 s ramp slides to 7.2 deg and recovers, where the planar reference spins (under 10.3).
@@ -814,3 +815,21 @@ Research section 10 answers the "Needs from researcher" list above. Its numbers 
 4. The 1,000-setup robustness run now draws all 21 settings at random and still stays finite and bounded.
 
 **Checked:** `node --check assets/dynamics.js`; `node tests/dynamics.test.js`: 71 passed, 0 failed, about 16 s.
+
+**10.7: skyhook (optional; done because 10.1 to 10.6 were done and section 9 prints its numbers).**
+- **`dyn.qcFreq(c, cw, f, csky = 0)`:** the quarter car's frequency response gains the ideal skyhook force `-c_sky dzs/dt` on the body (7.5). 0 keeps the passive car, so every earlier call is unchanged.
+- **`dyn.skyhook(c)`:** `c_sky = 2 zeta sqrt(kw ms)` with `zeta` = `LAB.skyhookZeta` = 0.7 (SKETCH, a textbook choice; 10.7 says its source is UNCONFIRMED), and the semi-active on/off limits `c_min = MRd^2 cbh`, `c_max = MRd^2 crl` (SKETCH).
+- **Left out:**
+  - The semi-active on/off time run: 10.7 gives no reference numbers for it, so it could only be tested for direction.
+  - LQR: 10.7 says leave it out (unsourced weights, nothing a GT3 driver can set).
+- The page must label this "what a controlled damper could do", not GT3 hardware (7.5).
+- Version `12b.13-skyhook`.
+
+**What the 10.7 test proves.**
+- `c_sky` = 7529.98, `c_min` = 2095.25 and `c_max` = 9175.75 N s/m, as section 9.
+- On section 9's grid (0.2 to 40 Hz, 0.001 Hz), with the passive mean low-speed damper:
+  - passive: body peak 1.787951 at 2.881 Hz and tyre-load peak 376344.8 N/m at 17.427 Hz;
+  - with skyhook: the body peak becomes 0.989998 at 0.200 Hz (the resonance is gone) and the tyre-load peak 378752.4 N/m at 17.289 Hz.
+- So skyhook calms the body but does not add grip, which is 10.7's lesson for the page.
+
+**Checked:** `node --check assets/dynamics.js`; `node tests/dynamics.test.js`: 72 passed, 0 failed, about 17 s.
