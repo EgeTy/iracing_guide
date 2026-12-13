@@ -385,26 +385,28 @@ The critic passed on the researcher's "C41 source" (`_team/content-gaps.md`): th
 ## WO12: the dynamics lab, 12b physics core (2026-12-13)
 
 ### Handoff
-- **Owner:** Yunus's builder since 2026-12-13 (Ege's quota ran out after step 6). Main was merged into the branch first (commit 2dc0313), for research section 10 and the new reference script. The branch holds a merge commit: use `git pull`, not a rebase.
-- **Done:**
-  - Steps 1 to 6 of 12b and the verdict fix (Ege's builder and coordinator, below).
-  - Section 10, step 10.1: the least-squares preview driver (`dyn.lsDriver`, `dyn.previewGains`, `dyn.mat.expm`) and the speed hold's feedforward.
-  - Section 10, step 10.2: H9 on the mirrored ISO track with the cosine path, the new driver and the body-outline margin. It passes at 40 to 75 km/h and fails from 80 km/h, as the reference.
-  - Section 10, step 10.3: H6 with the new driver, the braking curve integrated over speed with feedforward, and the 2.5 s throttle ramp from the apex. It exits without a spin; a full-throttle step still spins, as the reference.
-  - Section 10, step 10.4: H1 at 0.25 m/s^2 per second with the new driver and the speed feedforward, starting on the circle.
-  - Section 10, step 10.5: the catalogue inputs research keeps as SKETCH are marked so in the scenario data; no value changed.
-  - Section 10, step 10.6: two new settings, `rideFront` (38.332 to 60.832 mm static, REPRESENTATIVE) and `brakeBias` (0.48 to 0.62, SKETCH). `dyn.SETTINGS` now has 21.
-  - Section 10, step 10.7 (optional): the ideal skyhook benchmark in the quarter car's frequency response, and the semi-active limits. LQR and the semi-active time run are left out.
+- **Owner:** Yunus's builder since 2026-12-13 (Ege's quota ran out after step 6). Main was merged into the branch first (2dc0313), for research section 10 and the reference script. The branch holds a merge commit: use `git pull`, not a rebase.
+- **Done:** 12b is complete, ready for the pull request.
+  - Steps 1 to 6 and the verdict fix (Ege's builder and coordinator, below).
+  - Research section 10, all of it, one commit per item (details under "Section 10" at the end of this entry):
+    - 10.1: the least-squares preview driver (`dyn.lsDriver`, `dyn.previewGains`, `dyn.mat.expm`) and the speed feedforward.
+    - 10.2: H9 on the mirrored ISO track, judged by the body outline. Passes at 40 to 75 km/h, fails from 80 km/h, every least margin within 0.023 m of the reference.
+    - 10.3: H6 with the braking curve integrated over speed and the 2.5 s throttle ramp. Exits with rear use 0.92 (reference 0.92); a full-throttle step spins, as the reference.
+    - 10.4: H1 at 0.25 m/s^2 per second with the new driver.
+    - 10.5: the SKETCH catalogue inputs, kept and marked.
+    - 10.6: `rideFront` and `brakeBias` settings (21 settings now).
+    - 10.7 (optional): the ideal skyhook benchmark and the semi-active limits. LQR and the semi-active time run are left out.
+  - README: the `dyn` API and the test count.
   - `node tests/dynamics.test.js`: 72 checks, all passing, in about 17 s.
-- **Next:** the README, then the pull request (the coordinator opens it). The coordinator opens the pull request after that.
-- **Known problems:**
-  - H1 misses the 2 % target against the quasi-steady solver at ay 10 (+2.35 %); 0.86 % of that is the 7-DOF car's own steady offset. Open for the researcher (under 10.4).
-  - H6 with a 1.5 s ramp slides to 7.2 deg and recovers, where the planar reference spins (under 10.3).
-  - The H4 "no in-range setting reaches neutral" issue belongs to 12f.
-- **Ege's side branch:** `wo/12b-section10-ege` (b2ff4e4, b738b72) holds Ege's builder's own 10.1 to 10.4, built in parallel and then handed to this side. Its H9 and H6 numbers equal this branch's to the printed digits; see "Cross-check" under 10.4. Nothing from it is merged here.
+- **Next:** the coordinator opens the pull request for `wo/12-dynamics-core` and merges it once the tests pass; then 12c (lab visuals) once WO8f names its pose API.
+- **Known problems** (see "Needs from researcher, after section 10" at the end):
+  - H1 is +2.35 % from the quasi-steady solver at ay 10, above the 2 % target; 0.86 % of that is the 7-DOF car's own steady offset.
+  - H6 with a 1.5 s ramp slides to 7.2 deg and recovers, where the planar reference spins.
+  - H4: no in-range setting reaches "neutral". This belongs to 12f.
+- **Ege's side branch:** `wo/12b-section10-ege` (b2ff4e4, b738b72) holds Ege's builder's own 10.1 to 10.4, built in parallel and handed to this side. Its H9, H6 and H1 numbers match this branch's (see "Cross-check" under 10.4). Nothing from it is merged here; the coordinator decides what happens to it.
 - **How to run:**
   - `node tests/dynamics.test.js` from the repository root.
-  - In a browser, `<script src="assets/dynamics.js">` gives `dyn`. For example, `dyn.run('H4').samples` gives 60 Hz samples, and `dyn.makeSim(dyn.GT3.values(), dyn.SETUP.values(), 30)` gives a real-time car with `.step(dt)` and `.sample()`.
+  - In a browser, `<script src="assets/dynamics.js">` gives `dyn`. For example, `dyn.run('H9').summary.lane` gives the lane-change margins, `dyn.run('H4').samples` gives 60 Hz samples, and `dyn.makeSim(dyn.GT3.values(), dyn.SETUP.values(), 30)` gives a real-time car with `.step(dt)` and `.sample()`.
 - **Where:** branch `wo/12-dynamics-core`; Yunus's worktree is `.claude/worktrees/wo-12` (Ege's was `../iracing_guide-wo12`). Not on any page.
 
 **Step 1, scaffold.** All new code, so no other side's files.
@@ -833,3 +835,16 @@ Research section 10 answers the "Needs from researcher" list above. Its numbers 
 - So skyhook calms the body but does not add grip, which is 10.7's lesson for the page.
 
 **Checked:** `node --check assets/dynamics.js`; `node tests/dynamics.test.js`: 72 passed, 0 failed, about 17 s.
+
+**Section 10: done criteria.**
+- `node --check assets/dynamics.js` passes, and `node tests/dynamics.test.js` gives 72 passed, 0 failed, in about 17 s (63 before section 10).
+- **Plain-script load:** run in a Node `vm` context with only `self`, the file sets `self.dyn` (version `12b.13-skyhook`), and `dyn.run('H9')` and `dyn.run('H4')` work.
+- **Browser:** not checked this time. The local server I started served the main checkout, which has no `assets/dynamics.js`, so I stopped it. The core is on no page, and the Node `vm` check covers the global `dyn`.
+- **Speed:** a whole H9 run takes 50 to 180 ms in Node, H6 140 to 200 ms, and H1 (40 s of driving) 515 ms.
+- **Size:** `assets/dynamics.js` is 1,155 lines, still one file; `tests/dynamics.test.js` is 939.
+
+**Needs from researcher, after section 10.** (The H6, H9 and H1 questions and the setting ranges in the step 6 list above are answered by section 10 and applied.)
+- **H1, the 2 % target:** at 0.25 m/s^2 per second the dynamic steer at ay 10 is +2.35 % from the quasi-steady solver. +0.86 % of that is the 7-DOF car's own steady offset at constant speed and steer (the solver leaves out the ride and roll motion and the ride-height aero sketch); the rate adds +1.49 % (planar +1.31 %). Should the target compare against the car's own steady steer (it holds then), or should the rate fall further? The test checks the split and leaves this open.
+- **H6, the 1.5 s ramp (a note, not a blocker):** the planar reference spins (15.04 deg); this 7-DOF car slides to 7.2 deg with the rear saturated and recovers. The catalogue's 2.5 s ramp is not affected.
+- **Still UNCONFIRMED in section 10 itself:** the skyhook's 0.7 damping ratio, iRacing's front ride-height garage limits, and the ISO 3888-2 procedure (entry speed and throttle; the runs hold the speed).
+- **12f, not 12b:** H4's "no in-range setting reaches neutral" stays as logged under the verdict fix. Nothing was widened.
