@@ -458,13 +458,117 @@
   // peak lateral force Dy without camber or pressure terms (3.4); used by the load-sensitivity checks
   const dyPeak = (P, Fz, axle = 'F') => { const Fz0 = P['Fz0' + axle]; return (P.pDy1 + P.pDy2 * (Fz - Fz0) / Fz0) * Fz * P.LMUY; };
 
+  // ======================================================================================================
+  // Section 2: full car. Corners FL, FR, RL, RR. ISO 8855 axes: x forward, y left, z up; pitch positive nose down,
+  // roll positive left side up. Load transfer split into elastic (through the springs), geometric and unsprung parts.
+  // ======================================================================================================
+  // roll stiffness per axle: springs and bar in parallel, the tyres in series (2.5)
+  function rollStiffness(P, karbF = P.karbF, karbR = P.karbR, D = derived(P)) {
+    const ksf = D.kwF * P.tf ** 2 / 2 + karbF, ksr = D.kwR * P.tr ** 2 / 2 + karbR, ktf = P.ktF * P.tf ** 2 / 2, ktr = P.ktR * P.tr ** 2 / 2;
+    const kf = ksf * ktf / (ksf + ktf), kr = ksr * ktr / (ksr + ktr);
+    return { kf, kr, ksf, ksr, ktf, ktr, Kphi: kf + kr, rsd: kf / (kf + kr) };
+  }
+  // downforce front and rear, drag and the front share of downforce (3.6). hF, hR: dynamic ride heights (default: reference)
+  function aero(P, S, V, hF = P.hF0, hR = P.hR0) {
+    const w = S.wing, aB = P.aB + P.sAero * (-(hF - P.hF0) * 1000 + (hR - P.hR0) * 1000 / 3 - 1.5 * w), q = 0.5 * RHO * V * V;
+    const FL = q * (P.ClA + P.dClAw * w);
+    return { FLf: aB * FL, FLr: (1 - aB) * FL, FD: q * (P.CdA + P.dCdAw * w), aB };
+  }
+  // quasi-static wheel loads [FL, FR, RL, RR] at ax, ay (ay > 0: left turn) and speed V (2.5), with the parts
+  function quasiLoads(P, S, ax, ay, V, karbF = P.karbF, karbR = P.karbR, D = derived(P)) {
+    const { ms, h1 } = D, L = P.L, ae = aero(P, S, V), rs = rollStiffness(P, karbF, karbR, D);
+    const Mroll = ms * ay * h1 * rs.Kphi / (rs.Kphi - ms * G * h1);
+    const dF = (rs.rsd * Mroll + ay * ms * D.bs / L * P.hrf + ay * 2 * P.muF * P.hu) / P.tf;
+    const dR = ((1 - rs.rsd) * Mroll + ay * ms * D.as_ / L * P.hrr + ay * 2 * P.muR * P.hu) / P.tr;
+    const dLong = P.mass * ax * D.h / L / 2, stF = D.cornerF * G + ae.FLf / 2, stR = D.cornerR * G + ae.FLr / 2;
+    return {
+      Fz: [stF - dF - dLong, stF + dF - dLong, stR - dR + dLong, stR + dR + dLong],
+      dF, dR, rsd: rs.rsd, Kphi: rs.Kphi, Mroll, phi: ms * h1 * ay / (rs.Kphi - ms * G * h1), ...ae,
+    };
+  }
+  // ride rates per corner (spring and tyre in series) and the rigid heave-pitch stiffness on them (2.5)
+  function ridePitch(P, D = derived(P)) {
+    const krF = D.kwF * P.ktF / (D.kwF + P.ktF), krR = D.kwR * P.ktR / (D.kwR + P.ktR), Kf = 2 * krF, Kr = 2 * krR, a = D.as_, b = D.bs;
+    return { krF, krR, K: [[Kf + Kr, -Kf * a + Kr * b], [-Kf * a + Kr * b, Kf * a * a + Kr * b * b]] };
+  }
+  // linear 7-DOF matrices on q = [z, theta, phi, zuFL, zuFR, zuRL, zuRR] (2.4). damping: 'mean' = MRd^2 (cbl + crl) / 2, or 'none'.
+  function fullCarMatrices(P, karbScale = [1, 1], damping = 'mean', D = derived(P)) {
+    const xs = [D.as_, D.as_, -D.bs, -D.bs], ys = [P.tf / 2, -P.tf / 2, P.tr / 2, -P.tr / 2], kw = [D.kwF, D.kwF, D.kwR, D.kwR];
+    const cwF = damping === 'mean' ? P.mrdF ** 2 * (P.cblF + P.crlF) / 2 : 0, cwR = damping === 'mean' ? P.mrdR ** 2 * (P.cblR + P.crlR) / 2 : 0;
+    const cw = [cwF, cwF, cwR, cwR], kt = [P.ktF, P.ktF, P.ktR, P.ktR], mu = [P.muF, P.muF, P.muR, P.muR];
+    const T = zeros(4, 7);
+    for (let i = 0; i < 4; i++) { T[i][0] = -1; T[i][1] = xs[i]; T[i][2] = -ys[i]; T[i][3 + i] = 1; }
+    const kaf = P.karbF * karbScale[0] / P.tf ** 2, kar = P.karbR * karbScale[1] / P.tr ** 2;
+    const Karb = [[kaf, -kaf, 0, 0], [-kaf, kaf, 0, 0], [0, 0, kar, -kar], [0, 0, -kar, kar]];
+    const Tt = transpose(T), diag = v => v.map((x, i) => v.map((_, j) => (i === j ? x : 0)));
+    const add = (A, B) => A.map((r, i) => r.map((x, j) => x + B[i][j]));
+    const K = add(add(mul(mul(Tt, diag(kw)), T), mul(mul(Tt, Karb), T)), diag([0, 0, -D.ms * G * D.h1, ...kt]));
+    const C = add(mul(mul(Tt, diag(cw)), T), diag([0, 0, 0, P.ct, P.ct, P.ct, P.ct]));
+    return { M: diag([D.ms, P.Iyy, P.Ixx, ...mu]), K, C };
+  }
+
+  // The nonlinear 7-DOF car (2.3), built once per parameter set and setup so a step allocates nothing.
+  // State y (14): [z, theta, phi, zuFL, zuFR, zuRL, zuRR] and their rates. Displacements from static (without aero).
+  function makeCar(P, S, D = derived(P)) {
+    const cF = corner(P, 'F', D), cR = corner(P, 'R', D), cs = [cF, cF, cR, cR], dpi = (S.pressure - P.p0) / P.p0;
+    const car = {
+      P, S, D, cs, ms: D.ms, msi: [D.msF, D.msF, D.msR, D.msR], mui: [P.muF, P.muF, P.muR, P.muR],
+      xs: [D.as_, D.as_, -D.bs, -D.bs], ys: [P.tf / 2, -P.tf / 2, P.tr / 2, -P.tr / 2],
+      kw: [D.kwF, D.kwF, D.kwR, D.kwR], kt: [P.ktF, P.ktF, P.ktR, P.ktR].map(k => k * (1 + P.pFz1 * dpi)), // tyre stiffness with pressure (3.4)
+      kaf: P.karbF / P.tf ** 2, kar: P.karbR / P.tr ** 2,
+      muF: 2 * P.muF, muR: 2 * P.muR,
+      // per-corner outputs of the last evaluation
+      out: { x: new Float64Array(4), v: new Float64Array(4), fs: new Float64Array(4), fd: new Float64Array(4), fb: new Float64Array(4), farb: new Float64Array(4),
+        fzDyn: new Float64Array(4), fz: new Float64Array(4), defl: new Float64Array(4), zr: new Float64Array(4), as: 0 },
+    };
+    return car;
+  }
+  // derivative of the ride states; ex: { roads: [f(t) -> [zr, dzr]] x4, ax, ay, FLf, FLr } (2.3). Fills car.out.
+  function rideEval(car, t, y, dy, ex) {
+    const { P, D, cs, xs, ys, kw, kt, msi, mui, out } = car, o = out;
+    const z = y[0], th = y[1], ph = y[2], vz = y[7], vth = y[8], vph = y[9];
+    for (let i = 0; i < 4; i++) {
+      const zb = z - xs[i] * th + ys[i] * ph, vb = vz - xs[i] * vth + ys[i] * vph, c = cs[i];
+      o.x[i] = y[3 + i] - zb; o.v[i] = y[10 + i] - vb;
+      o.fd[i] = c.mrd * damper(c.mrd * o.v[i], c);
+      o.fb[i] = o.x[i] > c.gbs ? c.kbs * (o.x[i] - c.gbs) : 0;
+      o.fs[i] = kw[i] * o.x[i];
+      const r = ex.roads[i](t); o.zr[i] = r[0];
+      o.fzDyn[i] = Math.max(0, (msi[i] + mui[i]) * G + kt[i] * (r[0] - y[3 + i]) + P.ct * (r[1] - y[10 + i]));
+      o.defl[i] = o.fzDyn[i] > 0 ? (msi[i] + mui[i]) * G / kt[i] + r[0] - y[3 + i] : 0;
+    }
+    const af = car.kaf * (o.x[0] - o.x[1]), ar = car.kar * (o.x[2] - o.x[3]);
+    o.farb[0] = af; o.farb[1] = -af; o.farb[2] = ar; o.farb[3] = -ar;
+    const A = ex.ax >= 0 ? P.antiSquat : P.antiDive, h1 = D.h1, ms = car.ms;
+    const Mx = ms * ex.ay * h1 + ms * G * h1 * ph, My = -ms * ex.ax * P.hs * (1 - A) + D.as_ * ex.FLf - D.bs * ex.FLr;
+    let Fsum = 0, Msum = 0, Rsum = 0;
+    for (let i = 0; i < 4; i++) {
+      const Fi = o.fs[i] + o.fd[i] + o.fb[i] + o.farb[i]; // dynamic part of the corner force; the static msi g cancels gravity
+      Fsum += Fi; Msum -= xs[i] * Fi; Rsum += ys[i] * Fi;
+      if (dy) dy[10 + i] = (-Fi + o.fzDyn[i] - (msi[i] + mui[i]) * G) / mui[i];
+      o.fs[i] += msi[i] * G; // report the absolute spring force at the wheel
+    }
+    o.as = (Fsum - ex.FLf - ex.FLr) / ms;
+    if (dy) {
+      for (let i = 0; i < 7; i++) dy[i] = y[7 + i];
+      dy[7] = o.as; dy[8] = (Msum + My) / P.Iyy; dy[9] = (Rsum + Mx) / P.Ixx;
+    }
+    // geometric, anti and unsprung transfer go straight to the tyres (2.3); a lifted wheel stays at 0 (no redistribution)
+    const gF = ex.ay * ((ms * D.bs / P.L) * P.hrf + car.muF * P.hu) / P.tf, gR = ex.ay * ((ms * D.as_ / P.L) * P.hrr + car.muR * P.hu) / P.tr;
+    const gL = ex.ax * (ms * P.hs * A + (car.muF + car.muR) * P.hu) / (2 * P.L);
+    const geo = [-gF - gL, gF - gL, -gR + gL, gR + gL];
+    for (let i = 0; i < 4; i++) o.fz[i] = Math.max(0, o.fzDyn[i] + geo[i]);
+    return o;
+  }
+
   return {
-    version: '12b.2-quarter-car',
+    version: '12b.3-full-car',
     rk4,
     mat: { zeros, identity, copy, transpose, mul, matvec, lu, luSolve, solve, inv, det },
     eig, pole, mck, fresp, freq, rng,
     STATUS, table, setting,
     CONST, GT3, SETUP, G, RHO, DEG, derived,
     corner, damper, flat, halfSine, sineRoad, qcEval, qcRun, qcEnergy, qcA, qcStatic, modes, dyPeak,
+    rollStiffness, aero, quasiLoads, ridePitch, fullCarMatrices, makeCar, rideEval,
   };
 });

@@ -318,5 +318,116 @@ check('washboard: tyre-load swing and the mean grip lost through load sensitivit
   }
 });
 
+// ---------- step 3: full car (research section 2; references from section 9, SECTION 2) ----------
+const deg = x => x / dyn.DEG;
+check('static wheel loads follow the weight distribution and sum to m g (section 9: static wheel loads)', () => {
+  const q = dyn.quasiLoads(P, SU, 0, 0, 0);
+  ['3265.6145', '3265.6145', '3991.3066', '3991.3066'].forEach((s, i) => closeTo(q.Fz[i], s, 1e-6, `Fz ${i}`));
+  closeTo(q.Fz.reduce((a, b) => a + b, 0), '14513.8420', 1e-9, 'sum'); closeTo(P.mass * G, '14513.8420', 1e-9, 'm g');
+});
+check('roll stiffness, its distribution and the roll gradient (section 9: roll stiffness, RSD_f, roll gradient)', () => {
+  const r = dyn.rollStiffness(P), D = dyn.derived(P);
+  for (const [k, sv] of [['ksf', '399621.1'], ['ksr', '277987.2'], ['ktf', '488136.0'], ['ktr', '529830.0'], ['kf', '219732.9'], ['kr', '182325.9'], ['Kphi', '402058.7']]) closeTo(r[k], sv, 1e-6, k);
+  closeTo(D.kwF * P.tf ** 2 / 2, '149621.1', 1e-6, 'springs alone F'); closeTo(D.kwR * P.tr ** 2 / 2, '217987.2', 1e-6, 'springs alone R');
+  closeTo(r.rsd, '0.546519', 1e-6, 'RSD_f');
+  const mgh = D.ms * G * D.h1;
+  closeTo(mgh, '4764.463', 1e-6, 'ms g h1'); closeTo(deg(mgh / (r.Kphi - mgh)), '0.687107', 1e-6, 'roll gradient deg/g');
+});
+check('lateral load transfer at 1.0 and 1.5 g: per axle, wheel loads, roll, and the moment balance (section 9: steady left turn)', () => {
+  const D = dyn.derived(P), muTot = 2 * (P.muF + P.muR);
+  for (const [g, dF, dR, share, roll, fz, mom, mah] of [
+    [1.0, '1814.7729', '1732.7401', '0.508673', '0.68711', ['1450.842', '5080.387', '2258.566', '5724.047'], '6136.3772', '6079.2404'],
+    [1.5, '2722.1594', '2599.1101', '0.508673', '1.03066', ['543.455', '5987.774', '1392.196', '6590.417'], '9204.5657', '9118.8606']]) {
+    const ay = g * G, q = dyn.quasiLoads(P, SU, 0, ay, 0);
+    closeTo(q.dF, dF, 1e-6, 'dF'); closeTo(q.dR, dR, 1e-6, 'dR'); closeTo(deg(q.phi), roll, 1e-6, 'roll');
+    closeTo(q.dF * P.tf / (q.dF * P.tf + q.dR * P.tr), share, 1e-6, 'front share of LLT');
+    q.Fz.forEach((f, i) => closeTo(f, fz[i], 1e-6, `Fz ${i}`)); closeTo(q.Fz.reduce((a, b) => a + b, 0), '14513.842', 1e-9, 'sum');
+    const lhs = q.dF * P.tf + q.dR * P.tr;
+    closeTo(lhs, mom, 1e-6, 'dF tf + dR tr'); closeTo(q.Mroll + ay * (D.ms * (P.hs - D.h1) + muTot * P.hu), mom, 1e-6, 'moment balance');
+    closeTo(P.mass * ay * D.h, mah, 1e-6, 'm ay h');
+    // without the gravity term (roll stiffness far above ms g h1) the transfer is exactly m ay h / t split by the roll stiffness
+    const Pst = { ...P, karbF: P.karbF * 1e6, karbR: P.karbR * 1e6, ktF: P.ktF * 1e6, ktR: P.ktR * 1e6 }, q2 = dyn.quasiLoads(Pst, SU, 0, ay, 0);
+    near(q2.dF * P.tf + q2.dR * P.tr, P.mass * ay * D.h, 1e-4 * P.mass * ay * D.h, 'no gravity term: m ay h');
+  }
+});
+check('longitudinal load transfer under braking at 1.5 g (section 9: braking ax = -1.5 g)', () => {
+  const q = dyn.quasiLoads(P, SU, -1.5 * G, 0, 0);
+  ['4954.292', '4954.292', '2302.629', '2302.629'].forEach((s, i) => closeTo(q.Fz[i], s, 1e-6, `Fz ${i}`));
+  closeTo(P.mass * 1.5 * G * dyn.derived(P).h / P.L, '3377.3558', 1e-6, 'm ax h / L');
+});
+check('a stiffer front bar raises the front roll stiffness by the series amount and moves load transfer forward (section 9: front bar x1.5, x0.5)', () => {
+  const base = dyn.rollStiffness(P);
+  for (const [sc, kf, rsd, dF, dR, roll] of [[1.5, '252860.7', '0.581040', '2865.085', '2454.036', '0.95133'], [0.5, '175747.2', '0.490814', '2490.969', '2833.775', '1.15897']]) {
+    const r = dyn.rollStiffness(P, P.karbF * sc), q = dyn.quasiLoads(P, SU, 0, 1.5 * G, 0, P.karbF * sc);
+    closeTo(r.kf, kf, 1e-6, 'front roll stiffness'); closeTo(r.rsd, rsd, 1e-6, 'RSD'); closeTo(q.dF, dF, 1e-6, 'dF'); closeTo(q.dR, dR, 1e-6, 'dR'); closeTo(deg(q.phi), roll, 1e-6, 'roll');
+    const dk = P.karbF * (sc - 1), want = (base.ksf + dk) * base.ktf / (base.ksf + dk + base.ktf);
+    near(r.kf, want, 1e-9 * want, 'series formula'); assert.ok(Math.abs(r.kf - base.kf) < Math.abs(dk), 'less than the bar change (tyres in series)');
+  }
+});
+check('heave, pitch and roll frequencies of the body on its ride rates (section 9: ride rates, rigid body, roll estimate)', () => {
+  const D = dyn.derived(P), rp = dyn.ridePitch(P), r = dyn.rollStiffness(P), tp = 2 * Math.PI;
+  closeTo(rp.krF, '77419.69', 1e-6, 'krF'); closeTo(rp.krR, '102024.29', 1e-6, 'krR');
+  const w = dyn.eig(dyn.mat.mul([[1 / D.ms, 0], [0, 1 / P.Iyy]], rp.K)).map(e => Math.sqrt(e.re) / tp).sort((a, b) => a - b);
+  closeTo(w[0], '2.623081', 1e-5, 'coupled 1'); closeTo(w[1], '2.694731', 1e-5, 'coupled 2');
+  closeTo(Math.sqrt(rp.K[0][0] / D.ms) / tp, '2.658760', 1e-6, 'heave'); closeTo(Math.sqrt(rp.K[1][1] / P.Iyy) / tp, '2.659535', 1e-6, 'pitch');
+  closeTo(Math.sqrt(rp.krF / D.msF) / tp, '2.618562', 1e-6, 'front end'); closeTo(Math.sqrt(rp.krR / D.msR) / tp, '2.690530', 1e-6, 'rear end');
+  closeTo(Math.sqrt((r.Kphi - D.ms * G * D.h1) / P.Ixx) / tp, '5.015870', 1e-6, 'roll');
+});
+check('7-DOF natural frequencies, undamped and damped, from the builder\'s own matrices (section 9: 7-DOF modes)', () => {
+  const { M, K, C } = dyn.fullCarMatrices(P), tp = 2 * Math.PI;
+  const f = dyn.eig(dyn.mat.mul(dyn.mat.inv(M), K)).map(e => Math.sqrt(e.re) / tp).sort((a, b) => a - b);
+  ['2.610892', '2.678335', '4.865973', '15.314641', '15.916611', '16.601950', '18.360299'].forEach((s, i) => closeTo(f[i], s, 1e-5, `mode ${i + 1}`));
+  const m = dyn.modes(dyn.mck(M, C, K).A);
+  [['3.260894', '0.472259', '2.874347'], ['3.302674', '0.385582', '3.047290'], ['5.938365', '0.227692', '5.782383'], ['17.762716', '0.815750', '10.274049']].forEach(([fn, z, fd], i) => {
+    closeTo(m.osc[i].hz, fn, 1e-5, 'f_n'); closeTo(m.osc[i].zeta, z, 1e-5, 'zeta'); closeTo(m.osc[i].hzd, fd, 1e-5, 'f_d');
+  });
+  ['-211.4282', '-187.3607', '-134.1679', '-44.2536', '-36.9200', '-35.0963'].forEach((s, i) => closeTo(m.real[i], s, 1e-5, `real ${i}`));
+});
+check('downforce, drag and the dynamic ride heights at speed; braking dive (section 9: steady ride heights, braking -1.5 g)', () => {
+  const rp = dyn.ridePitch(P), D = dyn.derived(P);
+  for (const [kmh, F, R, Dr, hf, hr] of [[150, '1161.2', '1603.6', '1010.2', '50.501', '72.141'], [200, '2064.4', '2850.8', '1795.9', '44.668', '66.029'], [250, '3225.5', '4454.3', '2806.1', '37.168', '58.170']]) {
+    const a = dyn.aero(P, SU, kmh / 3.6);
+    closeTo(a.FLf, F, 1e-6, 'front downforce'); closeTo(a.FLr, R, 1e-6, 'rear'); closeTo(a.FD, Dr, 1e-6, 'drag');
+    closeTo((SU.rideFront - a.FLf / 2 / rp.krF) * 1000, hf, 1e-6, 'front height'); closeTo((SU.rideRear - a.FLr / 2 / rp.krR) * 1000, hr, 1e-6, 'rear height');
+  }
+  const My = -D.ms * (-1.5 * G) * P.hs * (1 - P.antiDive), sol = dyn.mat.solve(rp.K, [0, My]);
+  closeTo(My, '6507.46', 1e-6, 'pitch moment'); closeTo(sol[0] * 1000, '-0.3654', 1e-6, 'heave'); closeTo(deg(sol[1]), '0.58097', 1e-6, 'pitch');
+  closeTo((sol[0] - D.as_ * sol[1]) * 1000, '-15.5656', 1e-6, 'front change'); closeTo((sol[0] + D.bs * sol[1]) * 1000, '11.8117', 1e-6, 'rear change');
+});
+const rideSim = (car, ex, T, dt, each) => {
+  const y = new Float64Array(14), dy = new Float64Array(14), st = dyn.rk4(14), f = (t, yy, d) => dyn.rideEval(car, t, yy, d, ex);
+  for (let i = 0, n = Math.round(T / dt); i <= n; i++) { const t = i * dt; if (each) { const o = dyn.rideEval(car, t, y, dy, ex); each(t, y, dy, o); } st(f, t, y, dt); }
+  return y;
+};
+check('the nonlinear 7-DOF car is static at rest, and settles at 1 g onto the quasi-static loads and roll', () => {
+  const car = dyn.makeCar(P, SU), dy = new Float64Array(14);
+  dyn.rideEval(car, 0, new Float64Array(14), dy, { roads: [dyn.flat, dyn.flat, dyn.flat, dyn.flat], ax: 0, ay: 0, FLf: 0, FLr: 0 });
+  dy.forEach((v, i) => near(v, 0, 1e-12, `rest ${i}`));
+  const ex = { roads: [dyn.flat, dyn.flat, dyn.flat, dyn.flat], ax: 0, ay: G, FLf: 0, FLr: 0 }, y = rideSim(car, ex, 5, 1e-3);
+  const o = dyn.rideEval(car, 5, y, null, ex), q = dyn.quasiLoads(P, SU, 0, G, 0);
+  o.fz.forEach((f, i) => near(f, q.Fz[i], 1e-6 * q.Fz[i], `Fz ${i}`)); near(y[2], q.phi, 1e-9, 'roll');
+  assert.ok(y[2] > 0, 'a left turn lifts the left side');
+});
+check('7-DOF bumps: vertical force balance at every step, a symmetric bump never rolls the car, the rear meets it L/V later (scenarios R1, R2)', () => {
+  const V = 20, h = 0.025, Lb = 1.0, t0 = 5 / V, tr = t0 + P.L / V, bump = dyn.halfSine(h, Lb, V, t0), bumpR = dyn.halfSine(h, Lb, V, tr);
+  // R2: both fronts, then both rears; with downforce, so the balance includes FL
+  const a = dyn.aero(P, SU, V), car = dyn.makeCar(P, SU), ex2 = { roads: [bump, bump, bumpR, bumpR], ax: 0, ay: 0, FLf: a.FLf, FLr: a.FLr };
+  let maxRoll = 0, maxBar = 0, worst = 0;
+  rideSim(car, ex2, 1.5, 1e-4, (t, y, dy, o) => {
+    maxRoll = Math.max(maxRoll, Math.abs(y[2])); maxBar = Math.max(maxBar, ...Array.from(o.farb, Math.abs));
+    if (o.fzDyn.every(f => f > 0)) {
+      const lhs = o.fz.reduce((s, v) => s + v, 0), rhs = P.mass * G + a.FLf + a.FLr + car.ms * dy[7] + car.mui.reduce((s, m, i) => s + m * dy[10 + i], 0);
+      worst = Math.max(worst, Math.abs(lhs - rhs) / rhs);
+    }
+  });
+  assert.equal(maxRoll, 0, 'roll stays exactly 0'); assert.equal(maxBar, 0, 'bar forces stay exactly 0'); assert.ok(worst < 1e-9, `vertical balance ${worst}`);
+  // R1: left wheels only; FL travels first, RL L/V later, and roll changes sign as the front then the rear pass
+  const ex1 = { roads: [bump, dyn.flat, bumpR, dyn.flat], ax: 0, ay: 0, FLf: 0, FLr: 0 }, c1 = dyn.makeCar(P, SU);
+  let tFL = null, tRL = null, rolls = [];
+  rideSim(c1, ex1, 1.5, 1e-4, (t, y, dy, o) => { if (tFL == null && o.zr[0] > 0) tFL = t; if (tRL == null && o.zr[2] > 0) tRL = t; rolls.push(y[2]); });
+  near(tRL - tFL, P.L / V, 1e-4 + 1e-12, 'the road under RL rises L/V after FL');
+  assert.ok(Math.max(...rolls) > 0 && Math.min(...rolls) < 0, 'roll changes sign');
+});
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exitCode = fail ? 1 : 0;

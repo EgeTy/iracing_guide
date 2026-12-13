@@ -385,8 +385,8 @@ The critic passed on the researcher's "C41 source" (`_team/content-gaps.md`): th
 ## WO12: the dynamics lab, 12b physics core (2026-12-13)
 
 ### Handoff
-- **Done:** step 1 (scaffold), 1b (state space, frequency response) and 2 (parameters and quarter car). `node tests/dynamics.test.js`: 27 checks, all passing.
-- **Next:** step 3, the full-car ride (research section 2), then steps 4 to 6.
+- **Done:** step 1 (scaffold), 1b (state space, frequency response), 2 (parameters and quarter car) and 3 (full car). `node tests/dynamics.test.js`: 37 checks, all passing.
+- **Next:** step 4, handling (research section 3), then steps 5 and 6.
 - **Known problems:** none so far.
 - **How to run:** `node tests/dynamics.test.js` from the repository root. In a browser, `<script src="assets/dynamics.js">` gives `dyn`.
 - **Where:** branch `wo/12-dynamics-core`, worktree `../iracing_guide-wo12`. Pushed after each step. Not on any page.
@@ -453,3 +453,23 @@ The critic passed on the researcher's "C41 source" (`_team/content-gaps.md`): th
 8. **RK4 order:** on the linear quarter car the error ratios lie between 14 and 17, against the script's exact solution.
 9. **Bumps B1 to B4:** at dt 1e-4, all ten columns are within the research tolerances of the script's dt 1e-5 row, including the airborne time and the bump-stop force.
 10. **Washboard:** at the body and wheel-hop frequencies, the tyre-load min, max and standard deviation are within 1 %. The mean grip loss equals |pDy2| var(Fz)/Fz0 (Jensen) to 1e-6 and matches the printed drop.
+
+**Step 3: the full car (research section 2).**
+- **Closed forms:** `dyn.rollStiffness` (springs and bar in parallel, tyres in series), `dyn.aero` (downforce, drag and the sketched balance of 3.6), `dyn.quasiLoads` (static, elastic, geometric and unsprung load transfer, with the roll and the gravity term) and `dyn.ridePitch` (ride rates and the heave-pitch stiffness).
+- **Linear matrices:** `dyn.fullCarMatrices` gives the 7-DOF M, K and C of 2.4, for the eigen tests.
+- **Nonlinear 7-DOF:** `dyn.makeCar(P, S)` precomputes one car; tyre stiffness takes the pressure term of 3.4. `dyn.rideEval` is the nonlinear 7-DOF of 2.3: bilinear dampers, bump stops, both anti-roll bars, and tyres that can leave the road.
+  - Its external loads are ax, ay and downforce: the roll moment with its gravity term, and the pitch moment with anti-dive or anti-squat.
+  - The geometric, anti and unsprung transfer go straight to the tyre loads.
+  - Per-corner outputs (travel, rate, spring, damper, bump-stop and bar forces, tyre load and deflection) are in `car.out`.
+
+**What the step 3 tests prove.**
+1. **Static loads:** the wheel loads and their sum m g.
+2. **Roll:** roll stiffness per part and axle, RSD and the roll gradient in deg/g.
+3. **Lateral transfer:** at 1.0 and 1.5 g, every wheel load, dF and dR, the roll and the front share all match. The moment balance closes, and without the gravity term the transfer is m ay h.
+4. **Braking:** the wheel loads at -1.5 g.
+5. **Anti-roll bar:** front bar x1.5 and x0.5 give the printed roll stiffness, RSD and load transfer. The change equals the series formula and is smaller than the bar change, because the tyres are in series.
+6. **Rigid-body frequencies:** heave, pitch and roll on the ride rates, coupled and uncoupled.
+7. **7-DOF modes:** all seven undamped frequencies, plus the four damped oscillatory modes and six real eigenvalues, from the builder's own matrices.
+8. **At speed:** downforce, drag and dynamic ride heights at 150, 200 and 250 km/h, and the braking dive.
+9. **Nonlinear vs quasi-static:** the 7-DOF car is static at rest. Settled at 1 g it lands on the quasi-static loads to 1e-6 and on the roll to 1e-9, with the left side up.
+10. **Bumps (R1, R2):** the vertical force balance sum Fz = m g + downforce + ms z'' + sum mu zu'' holds to 1e-9 at every step. A symmetric bump keeps the roll and the bar forces exactly 0. With one side bumped, the road under the rear wheel rises L/V after the front, and the roll changes sign.
