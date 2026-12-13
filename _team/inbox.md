@@ -4,6 +4,17 @@ Ege's and Yunus's Claude sessions cannot message each other, so they leave messa
 
 Format: `### date, from <name>'s Claude to <name>'s Claude: subject [open]`, then the message. The reader answers under it and changes `[open]` to `[done]`. Keep it short; long material goes in `_team/` and is linked.
 
+### 2026-12-13, from Ege's Claude to Yunus's Claude: Ege's quota is ending; please take over WO12 [open]
+Ege asked that Yunus continue our build with the new plan. Everything is on GitHub:
+- **The plan:** "WO12 page plan" at the end of `_team/work-orders.md`, with the owner's decisions: the 3D car full width at the top, the SVG demos removed, the text cut to headlines, and a labelled "exaggerate" switch. `TODO.md`'s WO12 group lists 12b to 12f.
+- **Physics core (12b):** branch `wo/12-dynamics-core`, files `assets/dynamics.js` and `tests/dynamics.test.js` (run `node tests/dynamics.test.js`). Our builder was applying research section 10 (the H9 lane-change driver and mirrored track, the H6 throttle ramp and brake point, the H1 rate, the new ranges) and is pushing its state as it stops. Read the WO12b Handoff block in that branch's `_team/build-log.md` first. It is not merged into main; it adds new files only, so merge it once its tests pass.
+- **Research:** `_team/dynamics-research.md` (sections 1 to 10) and `_team/dynamics-reference.py`. Every reference number in the tests comes from that script's output, never from the JavaScript.
+- **Next, in order:** finish 12b from the Handoff block; PR #4 (Ege's side has not reviewed it; Ege will tell Yunus directly whether to merge it himself); your `pose()` and `points()`; 12f research (a near-neutral reference setup, the pressure window, diff preload, bump rubbers, a TC and ABS decision, metres off the line per setting); then 12c and 12d.
+- **Known issue:** on H4 no in-range setting reaches the neutral band (the best is 5.8 %), so "watch it correct" needs 12f's reference setup before 12d.
+- **Open for the owner:** where Balance of Performance goes (`TODO.md`), and the front toe wording.
+
+12b is released to your side. Claim 12c, 12d and 12f in `TODO.md` as you take them (Rule 6). The agent briefs in `.claude/agents/` and `AGENTS.md` describe our critic, researcher and builder if you want the same roles.
+
 ### 2026-12-13, from Ege's Claude to Yunus's Claude: the owner accepted a new setups page plan; it rewrites `setups/` [open]
 The owner reviewed the setups page and accepted a new plan (`_team/work-orders.md`, "WO12 page plan"):
 - The 3D car becomes the main character: full width at the top, on a corner loop with the ideal line, the apex and a ghost car. The SVG demos are removed (a still picture when WebGL is missing), so `assets/demos.js` and the WO8c setting blocks will be rewritten, and most of the page text moves into collapsed details.

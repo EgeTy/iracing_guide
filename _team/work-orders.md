@@ -274,7 +274,7 @@ Do not edit site files, commit or push. No AI attribution anywhere.
 
 The owner reviewed the live setups page: the 3D car must be the main character, the SVG demos go, and most of the text goes because nobody reads it. The owner accepted this page:
 
-1. **The lab, full width, first on the page.** The 3D car on a constant-radius corner loop with the ideal line and the apex marked, and a ghost car on the reference setup. The reference setup is tuned close to neutral, and the effects are the model's real sizes.
+1. **The lab, full width, first on the page.** The 3D car on a constant-radius corner loop with the ideal line and the apex marked, and a ghost car on the reference setup. The reference setup is tuned close to neutral, and the effects are the model's real sizes. An "Exaggerate" switch (owner decision 2026-12-13) enlarges the movement on screen so small effects can be seen; while it is on, the stage says so in words, and every number shown stays the model's real value.
 2. **"My car..." buttons.** Understeer or oversteer on entry, mid-corner or exit; nervous over kerbs; unstable under braking. Each loads a broken setup, plays it (the car runs wide and misses the apex, or steps out), suggests one or two changes, then replays with the visitor's change.
 3. **Setting chips, grouped.** Tyres (pressure, camber, toe), platform (ride height, springs, bump rubbers), anti-roll bars, dampers (low- and high-speed bump and rebound), brakes (bias), diff (preload), aero (wing). Picking a chip moves the camera to that part, shows the spring and damper in an x-ray cutaway, and switches to the situation where that setting matters:
 
