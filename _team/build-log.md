@@ -385,34 +385,70 @@ The critic passed on the researcher's "C41 source" (`_team/content-gaps.md`): th
 ## WO8f: realistic car (2026-12-13)
 
 ### Handoff (keep this block current; read it first if you pick WO8f up)
-- **Branch:** `wo/8f-realistic-car`, from main at c858228 (WO8b research included). Brief: `_team/work-orders.md`, WO8 table row WO8f (and section "WO8f brief" once it is on main).
-- **Done (WIP):** `assets/car3d.js` rewritten with the WO8b proportions (`GT3` object at the top).
-  - Body: one lofted shell from cross-sections. `section(z)` builds 10 control points with fillets, `K` holds the lines along the car, and `pick()` chooses a material per strip: paint, glass, trim, intakes, lights.
-  - Arches: crease stations, so the arch walls don't smear the shading.
-  - Ends: a rounded nose and tail.
-  - Aero and details: side intakes, door shut lines, vents, carbon skirts, splitter, canards, diffuser fins, swan-neck wing with endplates and a gurney, mirrors, fender louvres.
-  - Wheels: lathe tyres, ten-spoke dished centre-lock rims, vented discs, calipers, uprights.
-  - Light: `RoomEnvironment` through `PMREMGenerator`, ACES, a key light and a rim light, and a computed soft shadow (`DataTexture`, no colour literals).
-  - `three.min.js` rebuilt with the new names: 152.8 KB gzip, up from 149.
-  - API and part ids unchanged.
-- **Done since:**
-  - Side windows: clean, leaning edges and black frames. A z warp on the side glass, `warp()`, so no stair steps.
-  - Proportions: overhangs 1.05 front and 0.95 rear (design); a higher chopped tail with a ducktail lip; a higher beltline; fender peaks over each wheel; a lower, rounder nose.
-  - Front: headlights and a light strip as patches lying on the shell (`bodyPatch()`); a slatted grille and brake ducts on the nose (`facePatch()`).
-  - Splitter: follows the nose's plan.
-  - Tail: a dark face with a light bar.
-  - Wing: lower, further back, slimmer swan necks.
-  - Mirrors: an aero housing on a blade.
-  - Wheels: less gap in the arches.
-- **Done since:** every view now backs off along its own direction until a rough hull of the car fits the stage (`fitPos()`, at every view change and resize). The whole car shows in WO8c's 26rem sticky column.
+- **Branch:** `wo/8f-realistic-car`. It started from main at c858228 and has main merged in up to 80d3eaa. Brief: "WO8f brief" in `_team/work-orders.md`.
+- **Done:** the car, `lift`, view framing for the narrow column, the checks below and the docs. The pull request is pending: the coordinator reviews and asks Yunus first.
 - **Next:**
-  - Optional `set('lift', v)` for the anti-roll bar demo.
-  - API checks (every `set` param, the views, explode, highlight, and what `demos.js` calls).
-  - Answer WO12's pose request in `_team/inbox.md`.
-  - The real page at 375 and 1280 px, sloplint, the planner, the docs.
+  - Review and the pull request.
+  - Later, outside WO8f:
+    - the per-wheel pose API for WO12 (see the inbox);
+    - framing the exploded car (WO8d).
 - **Known problems:**
   - The tail's face is all dark.
   - The side above the rear wheel is a plain slab.
-  - Canards are thin.
-  - The harness `_team/shots/car.html` is git-ignored. It mounts the car full-window, forces reduced motion, and reads `?view=...&pressure=...&explode=...&hl=...`, plus `&solid` (no x-ray) and `&cam=x,y,z,ax,ay,az&view=custom`.
+  - The canards are thin.
+  - Toe shows only faintly through the x-ray body in the Top view.
 - **How to see the car:** from the worktree, run `python -m http.server 8767 --bind 127.0.0.1`, then open `http://127.0.0.1:8767/setups/#settings`.
+  - The local harness `_team/shots/car.html` is git-ignored. It mounts the car full-window, forces reduced motion, and reads `?view=...&pressure=...&explode=...&hl=...`, plus `&solid` (no x-ray) and `&cam=x,y,z,ax,ay,az&view=custom`.
+
+### What changed
+- **`assets/car3d.js`:** rewritten from WO8a's primitive car into a generic GT3-style car (structure: `_team/builder-notes.md`, under `.car3d`).
+  - Body:
+    - one lofted shell with WO8b's proportions;
+    - overhangs 1.05 m front and 0.95 m rear (design);
+    - a chopped tail with a ducktail lip, a high beltline, and fender peaks over each wheel.
+  - Openings and lights:
+    - side windows with leaning, framed edges (`warp()`);
+    - a windscreen and rear window;
+    - headlights with a lit line, a slatted grille and brake ducts (patches on the shell);
+    - side intakes, vents, a bonnet vent, louvres and door shut lines.
+  - Aero:
+    - a splitter that follows the nose's plan, and canards;
+    - carbon skirts and diffuser fins;
+    - a swan-neck wing with a gurney and endplates;
+    - aero mirrors and a tail light bar.
+  - Running gear:
+    - lathe tyres with sidewalls, ten-spoke centre-lock rims;
+    - vented discs and calipers;
+    - uprights, double wishbones, coilovers and anti-roll bars.
+  - Materials and light:
+    - clearcoat paint, carbon, tinted glass;
+    - `RoomEnvironment` through PMREM, ACES, a key and a rim light;
+    - a computed contact shadow.
+  - API:
+    - `set`, `view`, `explode`, `highlight` and `parts` are unchanged, and so are the 33 part ids.
+    - New: `set('lift', v)`.
+    - Toe's range went up from 6° to 10°.
+    - Every view fits the whole car to the stage (`fitPos()`).
+    - `highlight()` no longer throws on materials without emissive. It threw on WO8c's anti-roll demo as soon as the lit lines existed.
+- **`assets/vendor/three/three.min.js`** rebuilt with the new names plus RoomEnvironment, and **`VERSION`** updated.
+- **`setups/index.html`:** the viewer's caption now uses WO8b's suggested wording, keeping the drag hint and the yellow contact-patch note.
+- **Docs:** `_team/builder-notes.md` (car structure, `lift`, view fit, rebuild entry), README (sizes), `AGENTS.md` log line, `TODO.md` tick, `_team/inbox.md` (lift and the pose request).
+
+### Checks
+- **Views:** all five fit the 16:10 stage. Screenshots: `_team/shots/wo8f-<view>-1280.png` (738x462, the 26rem column's stage at 2x) and `-375.png` (622x389), plus `wo8f-all.png`. The page was checked in the in-app browser, not saved.
+- **1280 px, real page:** the car sits whole in the sticky column (stage 369x231). No horizontal scroll.
+- **375 px, real page:** stage 311x194, the car is whole, no horizontal scroll.
+- **Console:** no errors after the `highlight()` fix.
+- **API, through `window.car3d`:** every `set` param at 0 and 1, all views, explode 0 and 1, highlight of a part and of `null`. Shots `_team/shots/api-*.png`.
+- **WO8c demos:** all seven demo sliders driven to both ends. At the stiff end the anti-roll demo rolls the body and tints the inside front tyre.
+- **Budget:** about 137k triangles and 113 draw calls a frame (`renderer.info`).
+- **Size:** `car3d.js` 53.6 KB raw, 19.0 KB gzip (WO8a: 8.4 KB). `three.min.js` 607 KB raw, 152.2 KB gzip (WO8a: about 149 KB).
+- **sloplint** on `setups/index.html`: 0 FAIL. It reports one file, so `car3d.js` is not linted. A grep finds no colour literal in `car3d.js` except WO8a's grey fallback for a missing token.
+- **Planner:** loads with no assert messages.
+
+### Not checked
+- The WebGL-off and hidden-figure fallback (loader code unchanged).
+- Keyboard use of the viewer.
+- Reduced motion on the real page; only the harness, which forces it, was checked.
+- A real phone or Safari.
+- The exploded view's framing: parts leave the frame, which is WO8d's.
