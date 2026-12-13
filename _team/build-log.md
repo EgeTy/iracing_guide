@@ -385,24 +385,37 @@ The critic passed on the researcher's "C41 source" (`_team/content-gaps.md`): th
 ## WO12: the dynamics lab, 12b physics core (2026-12-13)
 
 ### Handoff
-- **Done:** steps 1 to 6 of 12b.
-  - Scaffold, quarter car, full car, handling, setting map and scenarios, and the control tools with the preview driver.
-  - `node tests/dynamics.test.js`: 63 checks, all passing, in about 25 s.
-  - Verdict fix (coordinator, after step 6): the run's balance is a number of its own, the linear gradient is renamed, and `applySettings` documents its 0 to 1 positions. See "Fix: the run's verdict" below. No in-range setting reaches "neutral" on H4.
-  - Section 10 answers (researcher, applied in order): the 10.1 driver, H9, H6 and H1 are done and tested. See "Section 10 answers" below.
-- **Handed over:** WO12 passed to Yunus's side on 2026-12-13 (inbox on main, commits 60e34e5 and 5f92526) while this was being built. Ege's builder pushed this state and stopped here.
+**Read this first: this copy of the entry is on the side branch `wo/12b-section10-ege`, not on `wo/12-dynamics-core`.**
+- **What happened:**
+  - Ege's builder applied research section 10 (items 1 to 3 of the coordinator's list) on `wo/12-dynamics-core`.
+  - Meanwhile, WO12 was handed to Yunus's side (main, commits 60e34e5 and 5f92526), and Yunus's builder pushed its own 10.1 driver to that branch (4943c69, `dyn.lsDriver`).
+  - The two versions conflict in `assets/dynamics.js` and this file. Ege's builder therefore pushed its work here, on top of Yunus's merge 2dc0313, instead of rewriting the other side's in-progress code. Ege's builder has stopped.
+- **Test count on this branch:** `node tests/dynamics.test.js`: 65 passed, 0 failed (about 25 s).
+- **Section 10 status on this branch:**
+  - **Done and tested:**
+    - 10.1, the least-squares preview driver (it replaces pure pursuit), with the speed feedforward;
+    - 10.2, H9: mirrored track, cones, cosine path, body-outline pass criterion;
+    - 10.3, H6: the braking curve with feedforward, the 2.5 s throttle ramp and `brakingDistance`;
+    - 10.4, H1 at 0.25 m/s^2 per second.
+    - Measured numbers against section 9 are under "Section 10 answers" below.
+  - **10.5 inputs:** nothing to change; the existing values stay SKETCH as 10.5 says.
+  - **Not started:** 10.6, the two new setting ranges:
+    - `rideFront` 38.332 to 60.832 mm static, REPRESENTATIVE. Section 9's "settings" lines give the static heights for the manuals' dynamic 17.5 and 40.0 mm at 250 km/h, with a front drop of 20.832 mm.
+    - `brakeBias` 0.48 to 0.62, SKETCH.
+    - Add both to `SETTINGS` like `rideRear`. The first test of step 5 checks each setting's range, and the 1,000-setup run picks them up by itself.
+  - **Left out, per section 10:** traction control, bump-rubber gap and cross-weight sliders, LQR. Skyhook (10.7, optional) was not asked for.
 - **Next (Yunus's side):**
-  1. Item 4 of the coordinator's section 10 list, not started: the setting ranges of 10.6. Add `rideFront` 38.332 to 60.832 mm static (REPRESENTATIVE; section 9's "settings" lines give the static heights for the manuals' dynamic 17.5 and 40.0 mm at 250 km/h, with a front drop of 20.832 mm) and `brakeBias` 0.48 to 0.62 (SKETCH) to `SETTINGS`, the same way as `rideRear`. The first test in step 5 already checks every setting's range and that it moves one parameter. The 1,000-setup run picks up new settings by itself.
-  2. Leave out, per 10.3, 10.6 and 10.7: traction control, bump-rubber gap and cross weight as sliders, and LQR. Skyhook (10.7, optional) was not asked for.
-  3. The pull request.
+  1. Compare this branch's H9, H6 and H1 with your own as you build them, using the numbers below and the tests in `tests/dynamics.test.js`. Take what helps: `git diff 2dc0313 wo/12b-section10-ege` shows only this work.
+  2. Add the 10.6 ranges.
+  3. Open the pull request for `wo/12-dynamics-core`.
   4. Then 12c.
-- **Known problems:**
-  - H1 at 0.25 m/s^2 per second is 2.3 % off the quasi-steady solver at ay 10, over the 2 % target: 0.87 % is the 7-DOF car's own offset at constant speed, and the rest matches the planar reference's 1.31 %. See "Section 10 answers".
-  - No in-range setting reaches "neutral" on H4; the near-neutral reference setup is a 12f research item.
+- **Known gaps:**
+  - **H4 cannot reach "neutral":** no in-range setting closes front minus rear axle use to the 0.02 band (best 5.8 %, every setting at its oversteer end). 12f must produce a near-neutral reference setup before 12d's "watch it correct".
+  - **H1 misses the 2 % target at ay 10** (2.3 %). 0.87 % of that is the 7-DOF car's own offset from the quasi-steady solver at constant speed; the rest matches the planar reference's 1.31 %. The test checks the two parts.
 - **How to run:**
   - `node tests/dynamics.test.js` from the repository root.
-  - In a browser, `<script src="assets/dynamics.js">` gives `dyn`. For example, `dyn.run('H4').samples` gives 60 Hz samples, and `dyn.makeSim(dyn.GT3.values(), dyn.SETUP.values(), 30)` gives a real-time car with `.step(dt)` and `.sample()`.
-- **Where:** branch `wo/12-dynamics-core`, worktree `../iracing_guide-wo12`. Not on any page.
+  - In a browser, `<script src="assets/dynamics.js">` gives `dyn`. For example, `dyn.run('H9').summary.lane` gives the lane-change margins, and `dyn.makeSim(dyn.GT3.values(), dyn.SETUP.values(), 30)` gives a real-time car with `.step(dt)` and `.sample()`.
+- **Where:** side branch `wo/12b-section10-ege`, from Ege's worktree `../iracing_guide-wo12`. Not on any page.
 
 **Step 1, scaffold.** All new code, so no other side's files.
 - **`dyn.rk4(n)`:** returns an in-place classic RK4 step `step(f, t, x, dt)`, with `f(t, x, dx)` writing the derivative. The buffers are reused, so a step allocates nothing (this matters for the 0.1 ms budget later).
