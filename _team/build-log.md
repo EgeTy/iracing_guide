@@ -385,8 +385,8 @@ The critic passed on the researcher's "C41 source" (`_team/content-gaps.md`): th
 ## WO12: the dynamics lab, 12b physics core (2026-12-13)
 
 ### Handoff
-- **Done:** step 1 (scaffold), 1b (state space, frequency response), 2 (parameters and quarter car), 3 (full car) and 4 (handling). `node tests/dynamics.test.js`: 49 checks, all passing, in under 2 s.
-- **Next:** step 5, the setting map and the scenario runner (sections 4 to 6), then step 6 (control tools, section 7).
+- **Done:** step 1 (scaffold), 1b (state space, frequency response), 2 (parameters and quarter car), 3 (full car), 4 (handling) and 5 (setting map and scenarios). `node tests/dynamics.test.js`: 56 checks, all passing, in about 25 s (24 of them for the 1,000-setup robustness run).
+- **Next:** step 6, the control tools (section 7): Bode, step-steer metrics, the preview driver (and with it H6, H9 and the dynamic H1), then the optional skyhook and LQR benchmark.
 - **Known problems:** none so far.
 - **How to run:** `node tests/dynamics.test.js` from the repository root. In a browser, `<script src="assets/dynamics.js">` gives `dyn`.
 - **Where:** branch `wo/12-dynamics-core`, worktree `../iracing_guide-wo12`. Pushed after each step. Not on any page.
@@ -509,3 +509,63 @@ The critic passed on the researcher's "C41 source" (`_team/content-gaps.md`): th
     - Settled corners at 6 and 12 m/s^2 need a steer within 2 % of the quasi-steady solver at the same radius and speed (measured 0.3 % and 1.4 %).
     - The wheel loads sum to m g plus downforce to 1e-6, and the body leans outward.
 12. **Bump mid-corner (H4):** the outside front's mean lateral force over 0.5 s falls below its steady value, the yaw rate dips, and no wheel leaves the ellipse.
+
+**Step 5: the setting map and the scenario runner (research sections 5 and 6).**
+- **Settings:** `dyn.SETTINGS` holds 19 settings. Each maps v from 0 to 1 onto section 5's physical range, in car3d's direction where car3d has the slider: tyre pressure, front and rear camber, front and rear toe, rear static ride height, wing, front and rear springs, front and rear anti-roll bars, and the eight damper slopes as clicks 0 to 11 (c = c_ref (0.5 + click/11)).
+  - Each carries the status of its range: SOURCED for camber (Pirelli maxima) and rear ride height (WO8b), SKETCH for the rest, as section 5 says.
+  - `dyn.applySettings({ id: v })` returns a new `{ P, S }` and never changes its input.
+- **Scenarios:** `dyn.SCENARIOS` holds the catalogue as data: R1 to R4, R5 at the body and wheel-hop frequencies, R6 as crest and dip, H3, H4, H5, H7 (power-on and lift-off), H8 at 0.5 and 1.0 Hz, and B1 to B3.
+  - Their vocabulary: roads by distance or by time; steer ramp or sine; brake up to the front-lock demand from the braking solver; throttle; rear force; a speed trigger; and a steady corner as the start.
+  - H1, H2 and H10 are the quasi-steady skidpad of step 4. H6, H9 and the dynamic H1 need the preview driver of step 6.
+- **Runner:** `dyn.run(id or spec, { P, S }, { dt, T, every, settle })` is deterministic. It returns samples at 60 per second (the 12c contract plus `bodyAccel` per wheel, `fxMax`, and the aero forces), and a summary:
+  - the linear understeer gradient at the scenario speed;
+  - a balance verdict from the moment of highest axle use, comparing each axle's net lateral force over its peak force, and only for a turning car (on a straight, toe bump steer would read as a verdict);
+  - peak load transfer (front, rear, longitudinal);
+  - a finite flag.
+- **Coupled-car changes:** the road is now a profile of distance travelled (a 21st state), and the rear wheels meet it one wheelbase after the fronts. A rear-force input covers H7's engine braking.
+
+**What the step 5 tests prove.**
+1. **Settings:** every setting has a valid status and a range, moves exactly one parameter, gives section 5's range ends at v = 0 and 1, and leaves its input unchanged (frozen).
+2. **Directions:** every setting moves the model the way section 5 sources it.
+   - Pressure: a stiffer tyre and more cornering stiffness, and less grip above the hot target.
+   - Camber: more grip for the loaded outside front, less braking grip.
+   - Springs: less aero drop and a higher ride frequency.
+   - High-speed bump: less travel and more damper force on a kerb.
+   - Front bar: more understeer.
+   - Wing: more downforce and drag, balance rearward. Rake: balance forward.
+   - Toe, as slip-angle geometry only: toe-in points the front forces inward, toe-out outward, and both scrub.
+3. **Ride scenarios:**
+   - R1: the front-left travel is near the quarter car's B1 but not equal, and the roll changes sign.
+   - R2: no roll and no bar force at all, and travel close to B1.
+   - R3: the wheel leaves the road.
+   - R4: the bump rubber engages, and a smaller gap raises both the peak bump-rubber force and the body acceleration above the corner.
+   - R5: the load swing is larger at wheel hop than at the body frequency, and the mean grip loss is |pDy2| var(Fz)/Fz0 to 1e-6.
+   - R6: loads fall below static over the crest and rise in the dip, while the suspension extends and compresses.
+4. **Handling scenarios:**
+   - H3: within 5 % of the bicycle's 8.25059 deg/s.
+   - H4: the outside front's mean force falls, the yaw rate dips, and the verdict is understeer.
+   - H5: front grip near 1 in the overlap, and the yaw rate lags the same turn-in without braking (understeer on entry).
+   - H7a: rear grip rises; the yaw rate rises unless the front saturates first.
+   - H7b: load moves forward, rear grip rises, and the yaw rate rises within 0.5 s.
+   - H8: the yaw rate lags the steer.
+5. **Braking scenarios:**
+   - B1: the nose dives. At bias 0.56 the fronts reach the limit first and at 0.50 the rears do, as section 9.
+   - B2: without ABS a front locks in the bump's load dip; with the 0.95 cap it does not.
+   - B3: the nose lifts, and the rear load gain minus the rear downforce is m ax h/L within 10 %. Anti-squat reduces the pitch but not the load transfer.
+6. **Low grip (H10, section 9):** with LMUY = LMUX = 0.6, the limit ay, speed and axle use, and the steer and K(ay) at 6 m/s^2.
+7. **Robustness:**
+   - 1,000 random setups (every setting random) spread round-robin over all 18 scenarios, 0.5 s each at dt 1e-3, about 56 runs per scenario.
+   - Every output stays finite and bounded: travel under 0.3 m, no negative load, grip at most 1, roll and pitch under 0.2 rad.
+   - R4, H4 and B2 give identical output twice.
+   - Spreading the 1,000 setups over the scenarios, instead of running every setup on every scenario (18,000 runs, several minutes), is my choice to keep the suite fast.
+
+**Needs from researcher (nothing invented; each gap is either left out or marked SKETCH in the scenario data).**
+- **Setting ranges missing from section 5:**
+  - Static front ride height: the range is UNCONFIRMED in WO8b, so the setting is not offered.
+  - Brake bias, bump-rubber gap and cross weight: no range given, so they are not offered. Cross weight would also need asymmetric static corner loads, which the model does not have.
+- **Scenario inputs the catalogue does not give:**
+  - H5: the steer ramp time. I used the brake release time, 1.5 s, marked SKETCH.
+  - H4: where the bump sits. I placed it 0.1 s after the start, SKETCH.
+  - B2: the brake level and where the bump sits. I used 0.9 of the front-lock demand and 0.6 s into the stop, SKETCH.
+  - R6: whether the dip follows the crest in one run. I ran them as two scenarios, both at s0 = 20 m.
+- **Verdict band:** "neutral" means front and rear axle use within 0.02. That is a display threshold with no source, held as a SKETCH entry in `dyn.LAB`.

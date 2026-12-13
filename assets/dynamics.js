@@ -724,34 +724,41 @@
 
   // ------------------------------------------------------------------------------------------------------
   // The coupled car: double-track planar motion (3.3) on the 7-DOF ride model (2.3), with Magic Formula tyres, the friction
-  // ellipse, brakes, rear drive and aero. State (20): ride 14, then vx, vy, r, X, Y, psi. ax and ay for the load transfer come
+  // ellipse, brakes, rear drive and aero. State (21): ride 14, then vx, vy, r, X, Y, psi, and the distance travelled. ax and ay for the load transfer come
   // from the previous derivative evaluation (the one-step lag of 3.3). Inputs per time: steer (road-wheel angle, rad), brake
-  // force demand (N), throttle 0..1, or a speed to hold; roads per wheel [f(t) -> [zr, dzr]].
+  // force demand (N), throttle 0..1, or a speed to hold, plus an extra rear longitudinal force (N, engine braking < 0).
+  // Roads: sim.road(i, profile) puts a profile of distance, profile(s) -> [z, dz/ds], under wheel i; the rear wheels meet
+  // the road one wheelbase after the fronts (section 6). A road of time, f(t) -> [zr, dzr], can be set in sim.ex.roads directly.
   // ------------------------------------------------------------------------------------------------------
   function makeSim(P, S, V0 = 0, D = derived(P)) {
-    const car = makeCar(P, S, D), y = new Float64Array(20), dy = new Float64Array(20), tyre = newTyreOut(), st = rk4(20);
+    const car = makeCar(P, S, D), y = new Float64Array(21), dy = new Float64Array(21), tyre = newTyreOut(), st = rk4(21);
     y[14] = V0;
     const xs = [D.a, D.a, -D.b, -D.b], ys = [P.tf / 2, -P.tf / 2, P.tr / 2, -P.tr / 2], bb = forceShare(P, S), m = P.mass;
-    const ex = { roads: [flat, flat, flat, flat], ax: 0, ay: 0, FLf: 0, FLr: 0 }, fxDem = new Float64Array(4);
-    const sim = { P, S, D, car, y, dy, tyre, t: 0, ex, inputs: { steer: () => 0, brake: () => 0, throttle: () => 0, hold: null, kv: 2 }, last: { ax: 0, ay: 0, FD: 0, aero: null } };
+    const ex = { roads: [flat, flat, flat, flat], ax: 0, ay: 0, FLf: 0, FLr: 0, dist: 0, v: V0 }, fxDem = new Float64Array(4);
+    const sim = { P, S, D, car, y, dy, tyre, t: 0, ex, inputs: { steer: () => 0, brake: () => 0, throttle: () => 0, rearForce: () => 0, hold: null, kv: 2 }, last: { ax: 0, ay: 0, FD: 0, aero: null } };
+    sim.road = function (i, profile) {
+      const off = i < 2 ? 0 : P.L;
+      ex.roads[i] = () => { const r = profile(ex.dist - off); return [r[0], r[1] * ex.v]; };
+      return sim;
+    };
     function f(t, s, d) {
       const vx = s[14], vy = s[15], r = s[16], inp = sim.inputs;
       const zbF = s[0] - D.as_ * s[1], zbR = s[0] + D.bs * s[1], ae = aero(P, S, vx, S.rideFront + zbF, S.rideRear + zbR);
-      ex.FLf = ae.FLf; ex.FLr = ae.FLr; ex.ax = sim.last.ax; ex.ay = sim.last.ay;
+      ex.FLf = ae.FLf; ex.FLr = ae.FLr; ex.ax = sim.last.ax; ex.ay = sim.last.ay; ex.dist = s[20]; ex.v = Math.hypot(vx, vy);
       const o = rideEval(car, t, s, d, ex);
       // longitudinal demand: a speed to hold (feedforward drag and rolling, plus m kv (V - vx)), or throttle and brake
       const froll = P.fr * (o.fz[0] + o.fz[1] + o.fz[2] + o.fz[3]);
       let drive = 0, brake = 0;
       if (inp.hold != null) { const want = m * inp.kv * (inp.hold - vx) + ae.FD + froll; if (want >= 0) drive = want; else brake = -want; }
       else { drive = Math.min(1, Math.max(0, inp.throttle(t))) * Math.min(P.FdMax, P.power / Math.max(vx, 5)); brake = Math.max(0, inp.brake(t)); }
-      fxDem[0] = fxDem[1] = -bb * brake / 2; fxDem[2] = fxDem[3] = (drive - (1 - bb) * brake) / 2;
+      fxDem[0] = fxDem[1] = -bb * brake / 2; fxDem[2] = fxDem[3] = (drive - (1 - bb) * brake + inp.rearForce(t)) / 2;
       tyreForces(P, S, o.fz, s[2], vx, vy, r, inp.steer(t), fxDem, tyre, D);
       let FX = 0, FY = 0, Mz = 0;
       for (let i = 0; i < 4; i++) { FX += tyre.FX[i]; FY += tyre.FY[i]; Mz += xs[i] * tyre.FY[i] - ys[i] * tyre.FX[i]; }
       const ax = (FX - ae.FD - Math.sign(vx) * froll) / m, ay = FY / m;
       d[14] = ax + vy * r; d[15] = ay - vx * r; d[16] = Mz / P.Iz;
       const c = Math.cos(s[19]), sn = Math.sin(s[19]);
-      d[17] = vx * c - vy * sn; d[18] = vx * sn + vy * c; d[19] = r;
+      d[17] = vx * c - vy * sn; d[18] = vx * sn + vy * c; d[19] = r; d[20] = Math.hypot(vx, vy);
       sim.pending = { ax, ay, FD: ae.FD, aero: ae };
     }
     sim.f = f;
@@ -768,17 +775,156 @@
         t: sim.t,
         wheels: [0, 1, 2, 3].map(i => ({
           travel: o.x[i], rate: o.v[i], spring: o.fs[i], damper: o.fd[i], bumpStop: o.fb[i], bar: o.farb[i],
-          load: o.fz[i], deflection: o.defl[i], slip: tyre.alpha[i], grip: tyre.used[i], fx: tyre.fx[i], fy: tyre.fy[i],
+          load: o.fz[i], deflection: o.defl[i], slip: tyre.alpha[i], grip: tyre.used[i], fx: tyre.fx[i], fy: tyre.fy[i], fyMax: tyre.fymax[i], fxMax: tyre.Dx[i],
+          bodyAccel: dy[7] - car.xs[i] * dy[8] + car.ys[i] * dy[9], // vertical acceleration of the body above this corner
         })),
-        heave: y[0], pitch: y[1], roll: y[2], yaw: y[19], yawRate: y[16], ax: sim.last.ax, ay: sim.last.ay, speed: v, vx: y[14], vy: y[15], X: y[17], Y: y[18],
+        heave: y[0], pitch: y[1], roll: y[2], heaveAccel: o.as, yaw: y[19], yawRate: y[16], ax: sim.last.ax, ay: sim.last.ay, speed: v, vx: y[14], vy: y[15], X: y[17], Y: y[18], dist: y[20],
+        downforceF: sim.last.aero.FLf, downforceR: sim.last.aero.FLr, drag: sim.last.aero.FD, aeroBalance: sim.last.aero.aB,
       };
     };
     f(0, y, dy); sim.last = sim.pending; // refresh the outputs and lag values for t = 0
     return sim;
   }
 
+  // ======================================================================================================
+  // Section 5: the setting map. Each setting moves one model parameter over a physical range, from v = 0 to v = 1, in
+  // car3d's direction where car3d has the slider. Ranges and directions are section 5's; the status is the range's.
+  // Not offered here, because section 5 gives no range for them: the front ride height (static front range UNCONFIRMED in
+  // WO8b), brake bias, bump-rubber gap and cross weight (see "needs from researcher" in the build log).
+  // ======================================================================================================
+  const lerp = (a, b, v) => a + (b - a) * v;
+  const withP = (p, ch) => ({ P: { ...p.P, ...ch }, S: p.S }), withS = (p, ch) => ({ P: p.P, S: { ...p.S, ...ch } });
+  const ref5 = (spec) => setting({ ref: '5', ...spec });
+  const scaleSetting = (id, label, key, lo, hi) => ref5({ id, label, unit: 'x section 4', range: [lo, hi], status: 'SKETCH', apply: (p, v) => withP(p, { [key]: GT3.value(key) * lerp(lo, hi, v) }) });
+  const damperSetting = (key, label) => ref5({ id: key, label, unit: 'clicks 0 to 11', range: [0, 11], status: 'SKETCH', apply: (p, v) => withP(p, { [key]: GT3.value(key) * (0.5 + v) }) }); // c = c_ref (0.5 + click / 11), click = 11 v
+  const SETTINGS = [
+    ref5({ id: 'pressure', label: 'Tyre pressure (hot)', unit: 'kPa', range: [170, 230], status: 'SKETCH', apply: (p, v) => withS(p, { pressure: lerp(170, 230, v) }) }),
+    ref5({ id: 'camberF', label: 'Front camber', unit: 'deg', range: [0, -4], status: 'SOURCED', source: PIRELLI, apply: (p, v) => withS(p, { camberF: lerp(0, -4, v) }) }),
+    ref5({ id: 'camberR', label: 'Rear camber', unit: 'deg', range: [0, -3.5], status: 'SOURCED', source: PIRELLI, apply: (p, v) => withS(p, { camberR: lerp(0, -3.5, v) }) }),
+    ref5({ id: 'toeF', label: 'Front toe (v 0 = toe-in, 1 = toe-out, as car3d)', unit: 'deg per wheel, toe-in positive', range: [0.5, -0.5], status: 'SKETCH', apply: (p, v) => withS(p, { toeF: lerp(0.5, -0.5, v) }) }),
+    ref5({ id: 'toeR', label: 'Rear toe (v 0 = toe-in, 1 = toe-out)', unit: 'deg per wheel, toe-in positive', range: [0.5, -0.5], status: 'SKETCH', apply: (p, v) => withS(p, { toeR: lerp(0.5, -0.5, v) }) }),
+    ref5({ id: 'rideRear', label: 'Rear ride height (static)', unit: 'm', range: [0.05, 0.095], status: 'SOURCED', source: WO8B, apply: (p, v) => withS(p, { rideRear: lerp(0.05, 0.095, v) }) }),
+    ref5({ id: 'wing', label: 'Rear wing', unit: 'steps from the reference', range: [-4, 8], status: 'SKETCH', apply: (p, v) => withS(p, { wing: lerp(-4, 8, v) }) }),
+    scaleSetting('springF', 'Front springs', 'ksF', 0.7, 1.3), scaleSetting('springR', 'Rear springs', 'ksR', 0.7, 1.3),
+    scaleSetting('arbF', 'Front anti-roll bar', 'karbF', 0.5, 1.5), scaleSetting('arbR', 'Rear anti-roll bar', 'karbR', 0.5, 1.5),
+    damperSetting('cblF', 'Front low-speed bump'), damperSetting('cbhF', 'Front high-speed bump'), damperSetting('crlF', 'Front low-speed rebound'), damperSetting('crhF', 'Front high-speed rebound'),
+    damperSetting('cblR', 'Rear low-speed bump'), damperSetting('cbhR', 'Rear high-speed bump'), damperSetting('crlR', 'Rear low-speed rebound'), damperSetting('crhR', 'Rear high-speed rebound'),
+  ];
+  // apply settings by id: { pressure: 0.3, arbF: 1, ... } -> { P, S }
+  function applySettings(values, base = { P: GT3.values(), S: SETUP.values() }) {
+    let p = base;
+    for (const [id, v] of Object.entries(values)) { const s = SETTINGS.find(x => x.id === id); if (!s) throw new Error(`dyn: no setting ${id}`); p = s.apply(p, v); }
+    return p;
+  }
+
+  // ======================================================================================================
+  // Section 6: the scenario catalogue as data, and one runner. A scenario's road, steer and pedal inputs are data; the
+  // runner turns them into input functions. Speeds in m/s, distances in m. "SKETCH" marks a scenario input the research
+  // does not give (logged under "needs from researcher").
+  // ======================================================================================================
+  const LAB = table('lab', {
+    sampleRate: { v: 60, unit: '1/s', status: 'SOURCED', source: '_team/dynamics-research.md section 6: output sampled every 1/60 s', ref: '6' },
+    verdictBand: { v: 0.02, unit: '', status: 'SKETCH', ref: 'build log' }, // front minus rear axle grip use below this reads "neutral"
+    kv: { v: 2, unit: '1/s', status: 'REPRESENTATIVE', how: 'proportional speed control, section 7.4', ref: '7.4' },
+  });
+  const HS = (h, Lb, s0) => ['hs', h, Lb, s0];
+  const SCENARIOS = {
+    R1: { title: 'Single-wheel bump', V: 20, T: 1.2, dt: 1e-4, roads: { FL: HS(0.025, 1.0, 5), RL: HS(0.025, 1.0, 5) } },
+    R2: { title: 'Two-wheel bump', V: 20, T: 1.2, dt: 1e-4, roads: { FL: HS(0.025, 1.0, 5), FR: HS(0.025, 1.0, 5), RL: HS(0.025, 1.0, 5), RR: HS(0.025, 1.0, 5) } },
+    R3: { title: 'Kerb strike, one side', V: 30, T: 1.0, dt: 1e-4, roads: { FL: HS(0.04, 0.4, 5), RL: HS(0.04, 0.4, 5) } },
+    R4: { title: 'Tall kerb with bump rubber', V: 20, T: 1.2, dt: 1e-4, roads: { FL: HS(0.07, 0.8, 5), RL: HS(0.07, 0.8, 5) } },
+    R5a: { title: 'Washboard at the body frequency', V: 20, T: 3, dt: 1e-4, roads: { all: ['sinT', 0.003, 'body'] } },
+    R5b: { title: 'Washboard at the wheel-hop frequency', V: 20, T: 3, dt: 1e-4, roads: { all: ['sinT', 0.003, 'hop'] } },
+    R6a: { title: 'Crest', V: 50, T: 1.5, dt: 1e-3, roads: { all: HS(0.08, 30, 20) } },
+    R6b: { title: 'Dip', V: 50, T: 1.5, dt: 1e-3, roads: { all: HS(-0.08, 30, 20) } },
+    H3: { title: 'Step steer (ISO 7401 style)', V: 100 / 3.6, T: 3, dt: 1e-3, steer: { ramp: { to: 'iso7401', start: 0.5, tr: 0.1 } } },
+    H4: { title: 'Bump mid-corner', V: null, T: 1.0, dt: 1e-3, corner: { R: 80, ay: 12, settle: 3 }, roads: { FR: ['hsAfter', 0.025, 1.0, 0.1] } }, // bump 0.1 s after the start: SKETCH
+    H5: { title: 'Trail braking into a corner', V: 160 / 3.6, T: 5, dt: 1e-3, brake: { lock: true, start: 0.2, tr: 0.15 },
+      trigger: { below: 120 / 3.6, steer: { R: 80, tr: 1.5 }, release: 1.5 } }, // steer ramp time not given: SKETCH, set to the brake release time
+    H7a: { title: 'Power-on in a steady corner', V: null, T: 1.5, dt: 1e-3, corner: { R: 80, ay: 12, settle: 3 }, throttle: { step: { to: 1, start: 0.2 } } },
+    H7b: { title: 'Lift-off in a steady corner', V: null, T: 1.5, dt: 1e-3, corner: { R: 80, ay: 12, settle: 3 }, rearForce: { step: { toG: -0.15, start: 0.2 } } },
+    H8a: { title: 'Slalom, 0.5 Hz', V: 100 / 3.6, T: 6, dt: 1e-3, steer: { sine: { A: 1 * DEG, f: 0.5 } } },
+    H8b: { title: 'Slalom, 1.0 Hz', V: 100 / 3.6, T: 6, dt: 1e-3, steer: { sine: { A: 1 * DEG, f: 1.0 } } },
+    B1: { title: 'Straight-line braking', V: 250 / 3.6, T: 2.5, dt: 1e-3, brake: { lock: true, start: 0.2, tr: 0.15 } },
+    B2: { title: 'Braking over a bump', V: 150 / 3.6, T: 1.5, dt: 1e-4, brake: { lock: 0.9, start: 0.1, tr: 0.15 }, roads: { FL: ['hsAfter', 0.02, 0.6, 0.6], FR: ['hsAfter', 0.02, 0.6, 0.6] } }, // 0.9 of the lock demand and the bump time: SKETCH
+    B3: { title: 'Squat', V: 60 / 3.6, T: 2, dt: 1e-3, throttle: { step: { to: 1, start: 0.2 } } },
+  };
+  // the steady-state steer for radius R at speed V on the linear car (3.2): delta = (L + K V^2) / R
+  const steerForR = (P, S, V, R) => (P.L + bicycle(P, S, V).K * V * V) / R;
+  // run a scenario: id or spec, on { P, S }; returns samples at the lab's rate and summary metrics
+  function run(scn, ps = { P: GT3.values(), S: SETUP.values() }, opts = {}) {
+    const sc = typeof scn === 'string' ? SCENARIOS[scn] : scn, { P, S } = ps, D = derived(P), m = P.mass;
+    if (!sc) throw new Error(`dyn.run: no scenario ${scn}`);
+    const dt = opts.dt || sc.dt, T = opts.T || sc.T, every = opts.every || Math.max(1, Math.round(1 / LAB.value('sampleRate') / dt));
+    let V = sc.V, sim, steer0 = 0, t0 = 0;
+    if (sc.corner) { // start on the circle from the quasi-steady solution, then settle with that steer
+      V = Math.sqrt(sc.corner.ay * sc.corner.R);
+      const sp = skidpad(P, S, sc.corner.R, V);
+      if (!sp) throw new Error(`dyn.run ${scn}: no steady corner`);
+      sim = makeSim(P, S, V, D); sim.y[14] = V * Math.cos(sp.u[1]); sim.y[15] = V * Math.sin(sp.u[1]); sim.y[16] = V / sc.corner.R;
+      steer0 = sp.u[0]; sim.inputs.hold = V; sim.inputs.steer = () => steer0;
+      for (let i = 0, n = Math.round((opts.settle != null ? opts.settle : sc.corner.settle) / 1e-3); i < n; i++) sim.step(1e-3);
+      t0 = sim.t;
+    } else { sim = makeSim(P, S, V, D); sim.inputs.hold = V; }
+    const ev = t => t - t0, ramp = (t, start, tr) => Math.min(1, Math.max(0, (ev(t) - start) / tr));
+    // roads
+    const bodyHop = qcStatic(corner(P, 'F', D), P.mrsF), wheels = { FL: [0], FR: [1], RL: [2], RR: [3], all: [0, 1, 2, 3] };
+    for (const [k, spec] of Object.entries(sc.roads || {})) for (const i of wheels[k]) {
+      if (spec[0] === 'hs') { const [, h, Lb, s0] = spec; sim.road(i, s => (s >= s0 && s <= s0 + Lb ? [h * Math.sin(Math.PI * (s - s0) / Lb), h * Math.PI / Lb * Math.cos(Math.PI * (s - s0) / Lb)] : [0, 0])); }
+      else if (spec[0] === 'hsAfter') { const [, h, Lb, tb] = spec, s0 = sim.y[20] + tb * V, off = i < 2 ? 0 : 0; sim.road(i, s => (s >= s0 + off && s <= s0 + off + Lb ? [h * Math.sin(Math.PI * (s - s0 - off) / Lb), h * Math.PI / Lb * Math.cos(Math.PI * (s - s0 - off) / Lb)] : [0, 0])); }
+      else if (spec[0] === 'sinT') { const f = spec[2] === 'body' ? bodyHop.body : spec[2] === 'hop' ? bodyHop.hop : spec[2], w = 2 * Math.PI * f; sim.ex.roads[i] = t => [spec[1] * Math.sin(w * ev(t)), spec[1] * w * Math.cos(w * ev(t))]; }
+    }
+    // steer
+    if (sc.steer && sc.steer.ramp) {
+      const r = sc.steer.ramp, to = r.to === 'iso7401' ? 4 * (P.L + bicycle(P, S, V).K * V * V) / (V * V) : r.to;
+      sim.inputs.steer = t => steer0 + to * ramp(t, r.start, r.tr);
+    } else if (sc.steer && sc.steer.sine) { const { A, f } = sc.steer.sine; sim.inputs.steer = t => A * Math.sin(2 * Math.PI * f * ev(t)); }
+    // pedals: brake demand up to the front-lock limit (from the quasi-steady braking solver at the start speed), throttle, rear force
+    let lockF = 0;
+    if (sc.brake) { const bl = brakeLimit(P, S, V, D).withBias(S.brakeBias); lockF = m * bl.decel * (sc.brake.lock === true ? 1 : sc.brake.lock); sim.inputs.hold = null; }
+    const trig = { at: null };
+    if (sc.brake) sim.inputs.brake = t => { const b = lockF * ramp(t, sc.brake.start, sc.brake.tr); return trig.at == null || !sc.trigger ? b : b * Math.max(0, 1 - (t - trig.at) / sc.trigger.release); };
+    if (sc.throttle) { sim.inputs.hold = null; const st = sc.throttle.step; sim.inputs.throttle = t => (ev(t) >= st.start ? st.to : 0); if (sc.corner) sim.inputs.brake = () => 0; }
+    if (sc.rearForce) { sim.inputs.hold = null; const st = sc.rearForce.step; sim.inputs.rearForce = t => (ev(t) >= st.start ? st.toG * m * G : 0); }
+    if (sc.trigger && sc.trigger.steer) {
+      const dR = steerForR(P, S, sc.trigger.below, sc.trigger.steer.R), tr = sc.trigger.steer.tr;
+      sim.inputs.steer = t => (trig.at == null ? 0 : dR * Math.min(1, (t - trig.at) / tr));
+    }
+    // run
+    const samples = [], n = Math.round(T / dt), ms = D.ms;
+    const st0 = quasiLoads(P, S, 0, 0, 0, P.karbF, P.karbR, D).Fz;
+    // the balance verdict comes from the sample where an axle works hardest: each axle's NET lateral force over its peak force
+    // (opposing toe forces on a straight cancel), front against rear (the script's verdict at the limit, 3.3)
+    let peak = { lateralF: 0, lateralR: 0, longitudinal: 0 }, use = null;
+    for (let i = 0; i <= n; i++) {
+      if (sc.trigger && trig.at == null && sim.y[14] < sc.trigger.below) trig.at = sim.t;
+      if (i % every === 0) {
+        const s = sim.sample(); s.t = ev(s.t); samples.push(s);
+        const w = s.wheels;
+        peak.lateralF = Math.max(peak.lateralF, Math.abs(w[1].load - w[0].load) / 2); peak.lateralR = Math.max(peak.lateralR, Math.abs(w[3].load - w[2].load) / 2);
+        peak.longitudinal = Math.max(peak.longitudinal, Math.abs((w[0].load + w[1].load) - (st0[0] + st0[1])) / 2);
+        if (w[0].fyMax + w[1].fyMax > 0 && w[2].fyMax + w[3].fyMax > 0) {
+          const f = Math.abs(w[0].fy + w[1].fy) / (w[0].fyMax + w[1].fyMax), r = Math.abs(w[2].fy + w[3].fy) / (w[2].fyMax + w[3].fyMax);
+          if (!use || Math.max(f, r) > Math.max(use[0], use[1])) use = [f, r];
+        }
+      }
+      if (i < n) sim.step(dt);
+    }
+    const band = LAB.value('verdictBand'), bk = bicycle(P, S, Math.max(V, 5), D);
+    return {
+      id: typeof scn === 'string' ? scn : sc.title, title: sc.title, samples,
+      summary: {
+        understeerGradient: bk.K, understeerDegPerG: bk.K * G / DEG, // linear, at the scenario's speed (3.2)
+        // only a turning car has a balance to judge; on a straight, bump steer through the toe would read as one
+        verdict: !use || !(sc.steer || sc.corner || sc.trigger) ? null : use[0] - use[1] > band ? 'understeer' : use[1] - use[0] > band ? 'oversteer' : 'neutral', axleUse: use,
+        peakLoadTransfer: peak, finite: samples.every(s => Number.isFinite(s.speed) && s.wheels.every(w => Number.isFinite(w.load) && Number.isFinite(w.travel))),
+      },
+    };
+  }
+
   return {
-    version: '12b.4-handling',
+    version: '12b.5-settings-scenarios',
+    SETTINGS, applySettings, LAB, SCENARIOS, run, steerForR,
     rk4,
     mat: { zeros, identity, copy, transpose, mul, matvec, lu, luSolve, solve, inv, det },
     eig, pole, mck, fresp, freq, rng,

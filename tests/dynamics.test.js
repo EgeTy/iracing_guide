@@ -605,5 +605,136 @@ check('a bump at the outside front mid-corner lowers its mean lateral force and 
   assert.ok(Math.min(...rs) < s0.yawRate, 'yaw rate dips');
 });
 
+// ---------- step 5: setting map and scenarios (research sections 5 and 6; references from section 9 where printed) ----------
+const BASE = () => ({ P: dyn.GT3.values(), S: dyn.SETUP.values() });
+const at = (id, v, base = BASE()) => dyn.SETTINGS.find(x => x.id === id).apply(base, v);
+check('every setting is valid, maps v = 0 and 1 to its section 5 range, and never changes the parameters it is given', () => {
+  const base = BASE(); Object.freeze(base.P); Object.freeze(base.S);
+  for (const st of dyn.SETTINGS) {
+    assert.ok(dyn.STATUS.includes(st.status) && Array.isArray(st.range), `${st.id} status and range`);
+    const lo = st.apply(base, 0), hi = st.apply(base, 1);
+    const diff = (a, b) => [...Object.keys(a.P).filter(k => a.P[k] !== b.P[k]).map(k => ['P', k]), ...Object.keys(a.S).filter(k => a.S[k] !== b.S[k]).map(k => ['S', k])];
+    const ch = diff(hi, base).length ? diff(hi, base) : diff(lo, base);
+    assert.equal(ch.length, 1, `${st.id} moves exactly one parameter`);
+    const [w, key] = ch[0], ref = w === 'P' ? dyn.GT3.value(key) : null;
+    const want = v => (st.unit === 'x section 4' ? ref * (st.range[0] + (st.range[1] - st.range[0]) * v) : st.unit === 'clicks 0 to 11' ? ref * (0.5 + v) : st.range[0] + (st.range[1] - st.range[0]) * v);
+    near(lo[w][key], want(0), 1e-12, `${st.id} at 0`); near(hi[w][key], want(1), 1e-12, `${st.id} at 1`);
+  }
+  assert.deepEqual(base, BASE()); assert.throws(() => dyn.applySettings({ nope: 1 }), /no setting/);
+  const both = dyn.applySettings({ arbF: 1, pressure: 0 }); assert.equal(both.P.karbF, 1.5 * P.karbF); assert.equal(both.S.pressure, 170);
+});
+check('each setting moves the model in the direction section 5 sources', () => {
+  // pressure: stiffer tyre, less squash, more cornering stiffness, grip falling away from the hot optimum
+  const p0 = at('pressure', 0), p1 = at('pressure', 1), c0 = dyn.makeCar(p0.P, p0.S), c1 = dyn.makeCar(p1.P, p1.S);
+  assert.ok(c1.kt[0] > c0.kt[0], 'higher pressure: stiffer tyre');
+  assert.ok(dyn.bicycle(p1.P, p1.S, 30).Cf > dyn.bicycle(p0.P, p0.S, 30).Cf, 'higher pressure: more cornering stiffness');
+  assert.ok(dyn.mfLat(P, 0, P.Fz0F, 0, 230).muy < dyn.mfLat(P, 0, P.Fz0F, 0, 200).muy, 'above the hot target: less grip');
+  // camber: more negative front camber gives the loaded outside front more lateral grip and the car less braking grip
+  const q = dyn.quasiLoads(P, SU, 0, 12, 0), bestFy = camF => { const gy = -camF * DEGR - (1 - P.ccF) * q.phi; let m = 0; for (let a = 0; a <= 20; a += 0.05) m = Math.max(m, dyn.mfLat(P, a * DEGR, q.Fz[1], gy).Fy); return m; };
+  assert.ok(bestFy(-3.5) > bestFy(0), 'more front camber: more front cornering grip in a corner');
+  const k0 = at('camberF', 0), k1 = at('camberF', 1);
+  assert.ok(dyn.brakeLimit(k1.P, k1.S, 30).ideal.decel < dyn.brakeLimit(k0.P, k0.S, 30).ideal.decel, 'more camber: less braking grip');
+  // springs: stiffer, less ride-height drop at speed and a higher ride frequency
+  const s0 = at('springF', 0), s1 = at('springF', 1), drop = ps => dyn.aero(ps.P, ps.S, 250 / 3.6).FLf / 2 / dyn.ridePitch(ps.P).krF;
+  assert.ok(drop(s1) < drop(s0), 'stiffer front springs: less aero drop');
+  assert.ok(dyn.qcStatic(dyn.corner(s1.P, 'F'), P.mrsF).body > dyn.qcStatic(dyn.corner(s0.P, 'F'), P.mrsF).body, 'stiffer: higher body frequency');
+  // high-speed bump damping: stiffer over a kerb (less travel, more damper force)
+  const kerb = ps => { const r = dyn.qcRun(dyn.corner(ps.P, 'F'), dyn.halfSine(0.04, 0.4, 30, 0.05), 0.6, 1e-4); return [maxOf(r.x), maxOf(r.fd.map(Math.abs))]; };
+  const [x0, f0] = kerb(at('cbhF', 0)), [x1, f1] = kerb(at('cbhF', 1));
+  assert.ok(x1 < x0 && f1 > f0, 'more high-speed bump: less travel, more damper force on a kerb');
+  // anti-roll bar: the balance (step 4 for the full sweep)
+  const K12 = ps => { const s = [-0.05, 0.05].map(dv => dyn.skidpad(ps.P, ps.S, 80, Math.sqrt((12 + dv) * 80))); return (s[1].u[0] - s[0].u[0]) / (s[1].ay - s[0].ay); };
+  assert.ok(K12(at('arbF', 1)) > K12(at('arbF', 0)), 'stiffer front bar: more understeer');
+  // wing: more downforce and drag, balance rearward; rake: balance forward
+  const w0 = at('wing', 0), w1 = at('wing', 1), a0 = dyn.aero(w0.P, w0.S, 60), a1 = dyn.aero(w1.P, w1.S, 60);
+  assert.ok(a1.FLf + a1.FLr > a0.FLf + a0.FLr && a1.FD > a0.FD && a1.aB < a0.aB, 'more wing: more downforce and drag, balance rearward');
+  const r0 = at('rideRear', 0), r1 = at('rideRear', 1);
+  assert.ok(dyn.aero(r1.P, r1.S, 60, r1.S.rideFront, r1.S.rideRear).aB > dyn.aero(r0.P, r0.S, 60, r0.S.rideFront, r0.S.rideRear).aB, 'more rake: balance forward');
+  // toe, as slip-angle geometry only: toe-in points both front tyres' forces inward, toe-out outward, and both scrub
+  const straight = ps => { const sim = dyn.makeSim(ps.P, ps.S, 30); sim.inputs.hold = 30; for (let i = 0; i < 500; i++) sim.step(1e-3); return sim.sample().wheels; };
+  const ti = straight(at('toeF', 0)), to = straight(at('toeF', 1)), tz = straight({ P, S: { ...SU, toeF: 0 } });
+  assert.ok(ti[0].fy < 0 && ti[1].fy > 0, 'front toe-in: forces point inward'); assert.ok(to[0].fy > 0 && to[1].fy < 0, 'front toe-out: forces point outward');
+  assert.ok(Math.abs(ti[0].fy) > Math.abs(tz[0].fy) + 50 && Math.abs(to[0].fy) > Math.abs(tz[0].fy) + 50, 'toe scrubs');
+});
+const runAll = (id, ps = BASE(), o = {}) => dyn.run(id, ps, { every: 1, ...o });
+check('ride scenarios R1 to R6 meet their section 6 sanity targets', () => {
+  const qB1 = Number('20.098'); // section 9: B1 road bump, corner F, max bump travel (mm)
+  const r1 = runAll('R1'), fl1 = maxOf(r1.samples.map(s => s.wheels[0].travel)) * 1000;
+  assert.ok(Math.abs(fl1 - qB1) < 0.25 * qB1 && Math.abs(fl1 - qB1) > 0.05, `R1: FL travel ${fl1} near the quarter car but not equal`);
+  assert.ok(maxOf(r1.samples.map(s => s.roll)) > 0 && minOf(r1.samples.map(s => s.roll)) < 0, 'R1: roll changes sign');
+  const r2 = runAll('R2');
+  assert.equal(maxOf(r2.samples.map(s => Math.abs(s.roll))), 0, 'R2: no roll'); assert.equal(maxOf(r2.samples.flatMap(s => s.wheels.map(w => Math.abs(w.bar)))), 0, 'R2: no bar force');
+  const fl2 = maxOf(r2.samples.map(s => s.wheels[0].travel)) * 1000; assert.ok(Math.abs(fl2 - qB1) < 0.15 * qB1, `R2: FL travel ${fl2} close to the quarter car`);
+  assert.ok(runAll('R3').samples.some(s => s.wheels[0].load === 0), 'R3: the wheel leaves the road');
+  const r4 = runAll('R4'), r4g = runAll('R4', { P: { ...P, gbsF: 0.02 }, S: SU }), pk = r => [maxOf(r.samples.map(s => s.wheels[0].bumpStop)), maxOf(r.samples.map(s => Math.abs(s.wheels[0].bodyAccel)))];
+  assert.ok(pk(r4)[0] > 0, 'R4: the bump rubber engages'); assert.ok(pk(r4g)[0] > pk(r4)[0] && pk(r4g)[1] > pk(r4)[1], 'R4: a smaller gap raises peak force and body acceleration');
+  const sd = r => { const f = r.samples.filter(s => s.t >= 1).map(s => s.wheels[0].load), m = f.reduce((a, b) => a + b, 0) / f.length; return { f, m, v: f.reduce((a, b) => a + (b - m) ** 2, 0) / f.length }; };
+  const b = sd(runAll('R5a')), h = sd(runAll('R5b'));
+  assert.ok(Math.sqrt(h.v) > 1.5 * Math.sqrt(b.v), 'R5: load swing larger at wheel hop than at the body frequency');
+  const meanDy = h.f.reduce((a, f) => a + dyn.dyPeak(P, f), 0) / h.f.length; near(dyn.dyPeak(P, h.m) - meanDy, Math.abs(P.pDy2) * h.v / P.Fz0F, 1e-6 * (dyn.dyPeak(P, h.m) - meanDy), 'R5: mean grip loss |pDy2| var/Fz0');
+  for (const [id, sign] of [['R6a', -1], ['R6b', 1]]) {
+    const r = runAll(id), a = dyn.aero(P, SU, 50), st = P.mass * G + a.FLf + a.FLr, sums = r.samples.map(s => s.wheels.reduce((x, w) => x + w.load, 0));
+    const i = sign < 0 ? sums.indexOf(minOf(sums)) : sums.indexOf(maxOf(sums));
+    assert.ok(sign < 0 ? sums[i] < st : sums[i] > st, `${id}: loads ${sign < 0 ? 'fall below' : 'rise above'} static`);
+    assert.ok(sign < 0 ? r.samples[i].wheels[0].travel < 0 : r.samples[i].wheels[0].travel > 0, `${id}: the suspension goes the other way`);
+  }
+});
+check('handling scenarios H3, H4, H5, H7 and H8 meet their section 6 sanity targets', () => {
+  const h3 = dyn.run('H3'), r = h3.samples[h3.samples.length - 1].yawRate / DEGR; assert.ok(Math.abs(r - 8.25059) <= 0.05 * 8.25059, `H3: ${r} deg/s`); // section 9: ISO 7401-style step steer
+  const h4 = dyn.run('H4'), s0 = h4.samples[0], win = h4.samples.filter(s => s.t >= 0.1 && s.t <= 0.6);
+  assert.ok(win.reduce((a, s) => a + s.wheels[1].fy, 0) / win.length < s0.wheels[1].fy, 'H4: mean FR lateral force falls'); assert.ok(minOf(win.map(s => s.yawRate)) < s0.yawRate, 'H4: yaw rate dips');
+  assert.equal(h4.summary.verdict, 'understeer', 'H4 at 12 m/s^2: understeer');
+  // H5: braking while turning in saturates the fronts, and the yaw rate lags the same turn-in without braking
+  const h5 = dyn.run('H5'), i0 = h5.samples.findIndex(s => s.speed < 120 / 3.6), tIn = h5.samples[i0].t;
+  assert.ok(maxOf(h5.samples.slice(i0).map(s => Math.max(s.wheels[0].grip, s.wheels[1].grip))) > 0.9, 'H5: front grip near 1 in the overlap');
+  const free = dyn.run({ title: 'turn-in, no brake', V: 120 / 3.6, T: 2, dt: 1e-3, steer: { ramp: { to: dyn.steerForR(P, SU, 120 / 3.6, 80), start: 0.2, tr: 1.5 } } });
+  const rAt = (rr, t) => rr.samples.reduce((b, s) => (Math.abs(s.t - t) < Math.abs(b.t - t) ? s : b)).yawRate;
+  assert.ok(rAt(h5, tIn + 0.5) < rAt(free, 0.7), 'H5: yaw rate lags the no-brake case (understeer on entry)');
+  // H7: power-on works the rear (or saturates the front first); lift-off moves load forward and the yaw rate rises
+  const a7 = dyn.run('H7a'), b7 = dyn.run('H7b'), s7 = a7.samples[0], aft = rr => rr.samples.filter(s => s.t >= 0.2 && s.t <= 0.7);
+  assert.ok(maxOf(aft(a7).map(s => Math.max(s.wheels[2].grip, s.wheels[3].grip))) > Math.max(s7.wheels[2].grip, s7.wheels[3].grip), 'H7a: rear grip used rises');
+  assert.ok(maxOf(aft(a7).map(s => s.yawRate)) > s7.yawRate || maxOf(aft(a7).map(s => Math.max(s.wheels[0].grip, s.wheels[1].grip))) >= 0.95, 'H7a: yaw rate rises unless the front saturates first');
+  const sb = b7.samples[0], front = s => s.wheels[0].load + s.wheels[1].load;
+  assert.ok(maxOf(aft(b7).map(front)) > front(sb), 'H7b: load moves forward'); assert.ok(maxOf(aft(b7).map(s => Math.max(s.wheels[2].grip, s.wheels[3].grip))) > Math.max(sb.wheels[2].grip, sb.wheels[3].grip), 'H7b: rear grip used rises');
+  assert.ok(maxOf(aft(b7).map(s => s.yawRate)) > sb.yawRate, 'H7b: yaw rate rises within 0.5 s (lift-off tuck-in)');
+  // H8: the yaw rate lags the steer
+  for (const [id, f, lim] of [['H8a', 0.5, 45], ['H8b', 1.0, 60]]) {
+    const r8 = dyn.run(id, BASE(), { every: 1 }), ss = r8.samples.filter(s => s.t >= 3);
+    const up = arr => { for (let i = 1; i < arr.length; i++) if (arr[i - 1] < 0 && arr[i] >= 0) return i; return -1; };
+    const steer = ss.map(s => Math.sin(2 * Math.PI * f * s.t)), iS = up(steer), iR = iS + up(ss.slice(iS).map(s => s.yawRate));
+    const lag = (ss[iR].t - ss[iS].t) * f * 360; assert.ok(lag > 0 && lag < lim, `${id}: yaw-rate lag ${lag} deg`);
+  }
+});
+check('braking scenarios B1 to B3 meet their section 6 sanity targets', () => {
+  const b1 = dyn.run('B1', BASE(), { every: 10 });
+  assert.ok(maxOf(b1.samples.map(s => s.pitch)) > 0, 'B1: the nose dives');
+  const first = rr => { for (const s of rr.samples) { const f = Math.max(s.wheels[0].grip, s.wheels[1].grip), r = Math.max(s.wheels[2].grip, s.wheels[3].grip); if (f >= 0.949 || r >= 0.949) return f >= r ? 'front' : 'rear'; } return null; };
+  assert.equal(first(b1), 'front', 'B1 at bias 0.56: the fronts reach the limit first'); // section 9: 0.56 front locks first
+  assert.equal(first(dyn.run('B1', { P, S: { ...SU, brakeBias: 0.5 } }, { every: 10 })), 'rear', 'B1 at bias 0.50: the rears first'); // section 9: 0.50 rear locks first
+  const lock = cap => maxOf(dyn.run('B2', { P, S: { ...SU, absCap: cap } }, { every: 1 }).samples.map(s => Math.max(Math.abs(s.wheels[0].fx) / s.wheels[0].fxMax, Math.abs(s.wheels[1].fx) / s.wheels[1].fxMax))); // longitudinal use: 1 = locked
+  assert.ok(lock(1) >= 1 - 1e-9, 'B2 without ABS: a front locks in the load dip'); assert.ok(lock(0.95) <= 0.95 + 1e-9, 'B2 with absCap 0.95: no lock');
+  const b3 = ps => { const rr = dyn.run('B3', ps), s = rr.samples[rr.samples.length - 1], st = dyn.quasiLoads(ps.P, ps.S, 0, 0, 0).Fz; return { s, gain: s.wheels[2].load + s.wheels[3].load - st[2] - st[3] - s.downforceR, pitch: minOf(rr.samples.map(x => x.pitch)) }; }; // the rear downforce rises with speed: take it out
+  const w = b3(BASE()), wo = b3({ P: { ...P, antiSquat: 0 }, S: SU }), want = P.mass * w.s.ax * dyn.derived(P).h / P.L;
+  assert.ok(w.pitch < 0, 'B3: squat, nose up'); assert.ok(Math.abs(w.gain - want) <= 0.1 * want, `B3: rear load gain ${w.gain} vs m ax h / L ${want}`);
+  assert.ok(Math.abs(wo.pitch) > Math.abs(w.pitch), 'B3: anti-squat reduces the pitch'); assert.ok(Math.abs(wo.gain - w.gain) <= 0.05 * w.gain, 'B3: ... not the load transfer');
+});
+check('low grip: the skidpad limit and steer with LMUY = LMUX = 0.6 (scenario H10; section 9: low grip)', () => {
+  const sw = dyn.skidpadSweep({ ...P, LMUY: 0.6, LMUX: 0.6 }, SU, 80, P.karbF, P.karbR, [6]);
+  assert.ok(Math.abs(sw.limit.sol.ay - 10.4040) <= 0.05, `limit ay ${sw.limit.sol.ay}`); assert.ok(Math.abs(sw.limit.V - 28.8555) <= 0.01, `limit V ${sw.limit.V}`);
+  assert.ok(Math.abs(sw.limit.sol.axleUsed[0] - 0.9443) <= 0.002 && Math.abs(sw.limit.sol.axleUsed[1] - 0.8940) <= 0.002, `axle use ${sw.limit.sol.axleUsed}`);
+  assert.ok(Math.abs(sw.at[6].sol.u[0] / DEGR - 2.22750) <= 0.001, `delta at 6 ${sw.at[6].sol.u[0] / DEGR}`);
+  assert.ok(Math.abs(sw.at[6].K * G / DEGR - 0.70202) <= 0.02 * 0.70202, `K(ay) at 6 ${sw.at[6].K * G / DEGR}`);
+});
+check('1,000 random in-range setups across every scenario stay finite and bounded, and the same input gives the same output', () => {
+  const ids = Object.keys(dyn.SCENARIOS), r = dyn.rng(2026);
+  for (let k = 0; k < 1000; k++) {
+    const vals = Object.fromEntries(dyn.SETTINGS.map(s => [s.id, r()])), ps = dyn.applySettings(vals), id = ids[k % ids.length];
+    const out = dyn.run(id, ps, { dt: 1e-3, T: 0.5, settle: 0.5 });
+    assert.ok(out.summary.finite, `${id} setup ${k}: finite`);
+    for (const s of out.samples) assert.ok(s.wheels.every(w => Math.abs(w.travel) < 0.3 && w.load >= 0 && w.grip <= 1 + 1e-9) && Math.abs(s.roll) < 0.2 && Math.abs(s.pitch) < 0.2 && s.speed < 100, `${id} setup ${k}: bounded at t ${s.t}`);
+  }
+  for (const id of ['R4', 'H4', 'B2']) assert.deepEqual(JSON.stringify(dyn.run(id, BASE(), { T: 0.5 })), JSON.stringify(dyn.run(id, BASE(), { T: 0.5 })), `${id} deterministic`);
+});
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exitCode = fail ? 1 : 0;
