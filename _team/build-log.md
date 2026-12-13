@@ -395,9 +395,22 @@ The critic passed on the researcher's "C41 source" (`_team/content-gaps.md`): th
   - Light: `RoomEnvironment` through `PMREMGenerator`, ACES, a key light and a rim light, and a computed soft shadow (`DataTexture`, no colour literals).
   - `three.min.js` rebuilt with the new names: 152.8 KB gzip, up from 149.
   - API and part ids unchanged.
-- **Next:** refine the shape until it reads as a modern GT3: the nose and front corners, the front fenders, the rear quarter and tail. Then check every slider, view, explode and highlight through the API. Then 375 and 1280 px, sloplint, the planner, and the docs.
+- **Done since:**
+  - Side windows: clean, leaning edges and black frames. A z warp on the side glass, `warp()`, so no stair steps.
+  - Proportions: overhangs 1.05 front and 0.95 rear (design); a higher chopped tail with a ducktail lip; a higher beltline; fender peaks over each wheel; a lower, rounder nose.
+  - Front: headlights and a light strip as patches lying on the shell (`bodyPatch()`); a slatted grille and brake ducts on the nose (`facePatch()`).
+  - Splitter: follows the nose's plan.
+  - Tail: a dark face with a light bar.
+  - Wing: lower, further back, slimmer swan necks.
+  - Mirrors: an aero housing on a blade.
+  - Wheels: less gap in the arches.
+- **Next:**
+  - Fit every view to a narrow stage: the 26rem sticky column from WO8c.
+  - Optional `set('lift', v)` for the anti-roll bar demo.
+  - API checks, screenshots in the real page, sloplint, planner, docs, inbox.
 - **Known problems:**
-  - The shape is still too boxy at the nose and tail.
-  - The canards are thin.
-  - The screenshot harness `_team/shots/car.html` is git-ignored: copy it from this entry if you need it. It mounts the car full-window, forces reduced motion, and reads `?view=...&pressure=...&explode=...&hl=...`.
+  - The tail's face is all dark.
+  - The side above the rear wheel is a plain slab.
+  - Canards are thin.
+  - The harness `_team/shots/car.html` is git-ignored. It mounts the car full-window, forces reduced motion, and reads `?view=...&pressure=...&explode=...&hl=...`, plus `&solid` (no x-ray) and `&cam=x,y,z,ax,ay,az&view=custom`.
 - **How to see the car:** from the worktree, run `python -m http.server 8767 --bind 127.0.0.1`, then open `http://127.0.0.1:8767/setups/#settings`.

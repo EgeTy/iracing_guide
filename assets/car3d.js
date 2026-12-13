@@ -13,7 +13,8 @@ import {
 // Generic GT3 proportions in metres, from WO8b (_team/content-gaps.md, "WO8b", item 1): the middle of nine iRacing GT3 cars.
 // "design" means no official number exists: a typical shape, not a fact.
 const GT3 = {
-  length: 4.70, width: 2.04, height: 1.16, wheelbase: 2.70, overhangFront: 0.95, overhangRear: 1.05,
+  length: 4.70, width: 2.04, height: 1.16, wheelbase: 2.70,
+  overhangFront: 1.05, overhangRear: 0.95, // design: the split of length - wheelbase; modern GT3s carry a short, chopped tail
   trackFront: 1.72, trackRear: 1.74, // design, UNCONFIRMED
   rim: 0.457, // 18 in
   tyreFront: { width: 0.300, diameter: 0.680 }, tyreRear: { width: 0.310, diameter: 0.710 }, // Michelin 30/68-18 and 31/71-18
@@ -31,7 +32,7 @@ const HALF = { f: Math.min(GT3.trackFront, GT3.width - TY.f.w - 0.02) / 2, r: Ma
 // how far each control moves the car, exaggerated so it shows: degrees and metres
 const RANGE = { camber: 8, toe: 10, roll: 5, wing: [2, 16], ride: [-0.03, 0.06] };
 const RIDE0 = lerp(RANGE.ride[0], RANGE.ride[1], 0.5); // the body's lift at the neutral ride height; body heights below are above that
-const ARCH = [{ z: ZF, y: TY.f.r - RIDE0, R: TY.f.r + 0.032, well: 0.6 }, { z: -ZF, y: TY.r.r - RIDE0, R: TY.r.r + 0.032, well: 0.635 }];
+const ARCH = [{ z: ZF, y: TY.f.r - RIDE0, R: TY.f.r + 0.02, well: 0.6 }, { z: -ZF, y: TY.r.r - RIDE0, R: TY.r.r + 0.02, well: 0.635 }];
 
 const PARAMS = ['pressure', 'camber', 'toe', 'rideFront', 'rideRear', 'wing', 'roll'];
 const START = { pressure: 0.5, camber: 0, toe: 0.5, rideFront: 0.5, rideRear: 0.5, wing: 0.5, roll: 0, explode: 0, xray: 0 };
@@ -80,15 +81,15 @@ function curve(keys) {
 
 // the body's lines along its length (z from the tail, -2.40, to the nose, +2.30), heights above the body's own zero
 const K = {
-  floor: curve([[TAIL, 0.3], [-2.0, 0.2], [-1.55, 0.07], [-1.2, 0.06], [1.8, 0.06], [NOSE, 0.066]]),
-  sill: curve([[TAIL, 0.36], [-1.85, 0.24], [-1.7, 0.16], [-0.9, 0.12], [0.9, 0.12], [1.8, 0.13], [NOSE, 0.16]]),
-  side: curve([[TAIL, 0.97], [-2.1, 1.0], [-1.75, 1.015], [-1.35, 1.02], [-0.95, 1.0], [-0.65, 0.935], [0.45, 0.935], [0.85, 1.0], [1.35, 1.02], [1.85, 1.005], [NOSE, 0.975]]),
-  sideY: curve([[TAIL, 0.58], [-1.35, 0.5], [0, 0.44], [1.35, 0.47], [NOSE, 0.4]]),
-  shoulder: curve([[TAIL, 0.85], [-1.35, 0.86], [-0.8, 0.77], [0.5, 0.74], [0.95, 0.745], [1.35, 0.79], [1.95, 0.65], [NOSE, 0.55]]),
-  crownX: curve([[TAIL, 0.86], [-1.35, 0.8], [-0.7, 0.83], [0.5, 0.83], [1.0, 0.81], [1.35, 0.81], [1.9, 0.76], [NOSE, 0.72]]),
-  crownY: curve([[TAIL, 0.94], [-1.35, 0.96], [-0.8, 0.82], [0.5, 0.8], [0.95, 0.8], [1.35, 0.865], [1.75, 0.78], [2.05, 0.68], [NOSE, 0.57]]),
-  deck: curve([[TAIL, 0.93], [-1.9, 0.925], [-1.5, 0.92], [-1.0, 0.94], [0, 0.88], [0.86, 0.8], [1.2, 0.7], [1.6, 0.645], [2.0, 0.6], [NOSE, 0.55]]),
-  valley: curve([[TAIL, 0.6], [-1.2, 0.55], [0.8, 0.52], [1.35, 0.55], [NOSE, 0.5]]),
+  floor: curve([[TAIL, 0.3], [-1.95, 0.2], [-1.55, 0.07], [-1.2, 0.06], [1.85, 0.06], [NOSE, 0.07]]),
+  sill: curve([[TAIL, 0.38], [-1.8, 0.24], [-1.7, 0.16], [-0.9, 0.12], [0.9, 0.12], [1.85, 0.13], [NOSE, 0.15]]),
+  side: curve([[TAIL, 0.975], [-2.0, 1.0], [-1.75, 1.015], [-1.35, 1.02], [-0.95, 1.0], [-0.65, 0.935], [0.45, 0.935], [0.85, 1.0], [1.35, 1.02], [1.85, 1.005], [2.15, 0.985], [NOSE, 0.95]]),
+  sideY: curve([[TAIL, 0.6], [-1.35, 0.52], [0, 0.46], [1.35, 0.47], [NOSE, 0.36]]),
+  shoulder: curve([[TAIL, 0.9], [-1.35, 0.9], [-0.8, 0.8], [0.5, 0.77], [0.95, 0.77], [1.35, 0.82], [1.95, 0.66], [NOSE, 0.47]]),
+  crownX: curve([[TAIL, 0.86], [-1.35, 0.82], [-0.7, 0.83], [0.5, 0.83], [1.0, 0.81], [1.35, 0.8], [1.9, 0.76], [NOSE, 0.7]]),
+  crownY: curve([[TAIL, 0.99], [-1.35, 1.0], [-0.8, 0.86], [0.5, 0.85], [0.9, 0.84], [1.1, 0.875], [1.35, 0.9], [1.6, 0.87], [1.85, 0.79], [2.1, 0.68], [NOSE, 0.53]]),
+  deck: curve([[TAIL, 1.03], [-2.18, 1.0], [-1.9, 0.975], [-1.5, 0.965], [-1.0, 0.96], [0, 0.9], [0.86, 0.8], [1.2, 0.7], [1.6, 0.645], [2.0, 0.6], [NOSE, 0.5]]),
+  valley: curve([[TAIL, 0.6], [-1.2, 0.55], [0.8, 0.52], [1.35, 0.55], [NOSE, 0.48]]),
   roofX: curve([[-1.0, 0.5], [-0.4, 0.565], [0.3, 0.58], [0.8, 0.58]]),
   roofY: curve([[-1.0, 1.03], [-0.6, 1.085], [-0.25, 1.105], [0.1, 1.095], [0.4, 1.065], [0.8, 1.04]]),
   roofC: curve([[-1.0, 1.08], [-0.6, 1.125], [-0.25, GT3.height - RIDE0], [0.1, 1.135], [0.4, 1.1], [0.8, 1.07]]),
@@ -106,7 +107,7 @@ function section(z) {
   const ya = a ? a.y + Math.sqrt(a.R ** 2 - (z - a.z) ** 2) : K.sill(z), xw = a ? a.well : lip - 0.03;
   const c = cabin(z, 0.86, 0.1, -0.72, -1.95), ce = cabin(z, 0.74, 0.02, -0.92, -2.08); // the centre leads the edges: a curved screen
   const deck = K.deck(z), xv = K.valley(z), top = lerp(deck + 0.018, K.roofC(z), c);
-  const p7 = [lerp(xv, 0.74, ce), lerp(deck, 0.82, ce)], p8 = [lerp(xv * 0.5, K.roofX(z), ce), lerp(deck + 0.008, K.roofY(z), ce)];
+  const p7 = [lerp(xv, 0.74, ce), lerp(deck, 0.86, ce)], p8 = [lerp(xv * 0.5, K.roofX(z), ce), lerp(deck + 0.008, K.roofY(z), ce)];
   const sc = scoop(z), band = a ? ya + 0.012 : ya + 0.1;
   return [
     [0, floor, 0, 6], // 0 floor centre
@@ -162,15 +163,16 @@ function warp(z, tag) {
   return z;
 }
 
+const YM = 0.3; // the line the nose closes onto
 // round the nose and the tail: each half of the section closes onto a line, along a quarter ellipse
 function rounded(z, x, y) {
-  const nose = z > 0, ym = nose ? 0.3 : 0.6, dist = Math.abs((nose ? NOSE : TAIL) - z);
+  const nose = z > 0, ym = nose ? YM : 0.6, dist = Math.abs((nose ? NOSE : TAIL) - z);
   const k = L => { const u = dist < L ? 1 - dist / L : 0; return Math.sqrt(1 - u * u); };
-  const L = nose ? (y > ym ? 0.2 : 0.06) : (y > ym ? 0.07 : 0.05);
-  return [x * (1 - (nose ? 0.3 : 0.06) * (1 - k(nose ? 0.42 : 0.07))), ym + (y - ym) * k(L)];
+  const L = nose ? (y > ym ? 0.26 : 0.06) : (y > ym ? 0.025 : 0.05);
+  return [x * (1 - (nose ? 0.3 : 0.07) * (1 - k(nose ? 0.42 : 0.2))), ym + (y - ym) * k(L)];
 }
 
-// the body as one lofted surface. pick(z, tag, x) names the material of each strip. Stations at the arch edges are doubled
+// the body as one lofted surface. pick(z, tag) names the material of each strip. Stations at the arch edges are doubled
 // (creases), so the arch walls do not smear the shading of the sides.
 function bodyGeometry(pick) {
   const st = [];
@@ -178,7 +180,7 @@ function bodyGeometry(pick) {
   for (let z = -0.895; z < -0.83; z += 0.01) st.push({ z }); // the side intake's sharp back edge
   for (const d of SHUT) st.push({ z: d - 0.004 }, { z: d + 0.004 }); // the door's shut lines
   for (const e of WIN) st.push({ z: e.n - FRAME }, { z: e.n }, { z: e.n + FRAME }); // the side windows' edges and frames
-  for (const [end, L] of [[NOSE, 0.42], [NOSE, 0.2], [NOSE, 0.06], [TAIL, 0.07], [TAIL, 0.05]])
+  for (const [end, L] of [[NOSE, 0.42], [NOSE, 0.26], [NOSE, 0.06], [TAIL, 0.2], [TAIL, 0.025], [TAIL, 0.05]])
     for (let i = 1; i <= 8; i++) st.push({ z: end - Math.sign(end) * L * (1 - Math.sin(i / 8 * Math.PI / 2)) });
   const creases = [];
   for (const a of ARCH) for (const e of [a.z - a.R, a.z + a.R]) creases.push({ z: e - 0.0015, crease: true }, { z: e + 0.0015, crease: true });
@@ -207,8 +209,7 @@ function loft(list, pick) {
   for (let i = 0; i < rings.length - 1; i++) {
     const A = rings[i].out, B = rings[i + 1].in, zm = (rings[i].z + rings[i + 1].z) / 2, m = rings[i].m;
     for (let j = 0; j < N; j++) {
-      const j1 = (j + 1) % N, xm = (Math.abs(pos[3 * (A + j)]) + Math.abs(pos[3 * (A + j1)])) / 2;
-      const key = pick(zm, rings[i].ids[j < m - 1 ? j : j1], xm); // the mirrored half names each strip by its upper end
+      const j1 = (j + 1) % N, key = pick(zm, rings[i].ids[j < m - 1 ? j : j1]); // the mirrored half names each strip by its upper end
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key).push(A + j, A + j1, B + j, A + j1, B + j1, B + j);
     }
@@ -224,13 +225,12 @@ function loft(list, pick) {
 // which material each strip of the body gets, from z along the car and the sample's tag. Stretches (corners are 10 + the point):
 // 0 floor, 1 well wall, 2 arch liner, 3 lower band, 4 lower side, 5 upper side, 6 fender top, 7 shelf, 8 side glass, 9 roof
 const inZ = (z, a, b) => z > a && z < b, SHUT = [0.78, -0.46], SIDE = [3, 4, 5, 13, 14, 15];
-function pick(z, tag, x) {
-  const id = Math.floor(tag), t = tag - id, lower = id <= 5 || (id >= 11 && id <= 15);
-  if (z > NOSE - 0.03 && lower) return x < 0.46 ? 'dark' : id === 3 || id === 13 || id === 14 || x < 0.5 ? 'carbon' : 'paint'; // the grille in the nose
+function pick(z, tag) {
+  const id = Math.floor(tag), t = tag - id;
+  if (z > NOSE - 0.03 && (id <= 2 || id === 11 || id === 12)) return 'paint'; // the nose's lower face, under the grille (facePatch)
   if (id <= 2 || id === 11 || id === 12) return 'under'; // floor and wheel wells
   if (z < TAIL + 0.05 && (id <= 5 || (id >= 11 && id <= 15))) return 'dark'; // the open rear panel above the diffuser
-  if (z < TAIL + 0.035 && (id === 6 || id === 16)) return 'smoke'; // tail light bar
-  if (inZ(z, NOSE - 0.4, NOSE - 0.04) && id >= 6 && id <= 17 && id !== 8 && id < 10 + 8 && x > lerp(0.44, 0.74, (NOSE - 0.04 - z) / 0.36)) return 'lens'; // headlights, swept back over the front corners
+  if (z < TAIL + 0.02) return 'dark'; // the tail's face, under the ducktail's lip; the light bar sits on it
   if (inZ(z, -0.89, -0.76) && SIDE.includes(id)) return 'dark'; // the side intake's opening
   if (SHUT.some(d => Math.abs(z - d) < 0.002) && (SIDE.includes(id) || id === 16)) return 'trim'; // door shut lines
   if ((inZ(z, 0.83, 0.93) || inZ(z, -1.88, -1.79)) && (id === 5 || id === 15)) return 'dark'; // vents behind the front and rear wheels
@@ -242,6 +242,43 @@ function pick(z, tag, x) {
   if (id === 18 && inZ(z, WIN[1].n + WIN[1].lo - FRAME, WIN[0].n + WIN[0].lo + FRAME)) return 'trim'; // seal along the windows' foot
   if ((inZ(z, 0.12, 0.86) || inZ(z, -1.16, -0.74)) && id === 9) return 'glass'; // windscreen and rear window
   return 'paint';
+}
+
+// patches that lie on the body, for lamps and grilles: a grid of rows (along z or y) and columns, facing out
+function gridGeometry(pos, rows, cols, uv) {
+  const index = [];
+  for (let i = 0; i < rows; i++) for (let k = 0; k < cols; k++) { const A = i * (cols + 1) + k, B = A + cols + 1; index.push(A, A + 1, B, A + 1, B + 1, B); }
+  const g = new BufferGeometry(); g.setAttribute('position', new Float32BufferAttribute(pos, 3));
+  if (uv) g.setAttribute('uv', new Float32BufferAttribute(uv, 2));
+  g.setIndex(index); g.computeVertexNormals(); return g;
+}
+// on the body's right half, lifted off it by off: from z0 to z1 (u from 0 to 1), and across the profile between the sample tags
+// a and b, from fraction lo(u) to hi(u) of that stretch
+const ord = tag => { const id = Math.floor(tag), f = tag - id; return id < 10 ? 2 * id + f : 2 * (id - 10) - 1 + f; };
+function bodyPatch(z0, z1, a, b, edge, off, nz = 28, nu = 6) {
+  const pos = [];
+  for (let i = 0; i <= nz; i++) {
+    const u = i / nz, z = lerp(z0, z1, u), [lo, hi] = edge(u);
+    const pts = sample(section(z)).filter(p => ord(p[2]) >= ord(a) && ord(p[2]) <= ord(b)).map(([x, y]) => rounded(z, x, y));
+    const L = [0]; for (let j = 1; j < pts.length; j++) L.push(L[j - 1] + Math.hypot(pts[j][0] - pts[j - 1][0], pts[j][1] - pts[j - 1][1]));
+    for (let k = 0; k <= nu; k++) {
+      const at = lerp(lo, hi, k / nu) * L[L.length - 1]; let j = 1;
+      while (j < L.length - 1 && L[j] < at) j++;
+      const p = pts[j - 1], q = pts[j], t = clamp((at - L[j - 1]) / (L[j] - L[j - 1] || 1), 0, 1), dx = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dx, dy) || 1;
+      pos.push(lerp(p[0], q[0], t) + off * dy / l, lerp(p[1], q[1], t) - off * dx / l, z);
+    }
+  }
+  return gridGeometry(pos, nz, nu);
+}
+// on the nose's lower face, which curves under to the floor: rows from y0 to y1, each narrowed by inset(v) at both ends
+const faceZ = y => { const k = clamp((YM - y) / (YM - K.floor(NOSE)), 0, 0.999); return NOSE - 0.06 * (1 - Math.sqrt(1 - k * k)); };
+function facePatch(x0, x1, y0, y1, off, inset, nx = 16, ny = 12) {
+  const pos = [], uv = [];
+  for (let i = 0; i <= ny; i++) for (let k = 0; k <= nx; k++) {
+    const v = i / ny, y = lerp(y0, y1, v), d = inset(v);
+    pos.push(lerp(x0 + d, x1 - d, k / nx), y, faceZ(y) + off); uv.push(k / nx, v);
+  }
+  return gridGeometry(pos, ny, nx, uv);
 }
 
 // a coil spring, one unit tall, standing on the origin
@@ -431,10 +468,12 @@ export function mount(fig) {
   const { g: shellGeo, keys } = bodyGeometry(pick);
   const shell = mesh(shellGeo, keys.map(k => M[k]), body);
   const skin = [shell];
+  const mirrorGeo = new LatheGeometry([[0, 0], [0.018, 0.006], [0.03, 0.03], [0.036, 0.08], [0.035, 0.13], [0.033, 0.16], [0, 0.16]].map(([r, y]) => new Vector2(r, y)), 24);
+  mirrorGeo.rotateX(-Math.PI / 2); mirrorGeo.scale(1.8, 1, 1); // nose forward, wider than tall
   for (const s of [1, -1]) {
-    const mirror = mesh(new SphereGeometry(1, 20, 12), M.paint, body, s * 0.99, 0.92, 0.5); mirror.scale.set(0.09, 0.045, 0.065);
-    const glassM = mesh(new CircleGeometry(1, 20), M.glass, body, s * 0.99, 0.92, 0.436); glassM.scale.set(0.08, 0.036, 1); glassM.rotation.y = Math.PI;
-    const arm = mesh(new BoxGeometry(0.13, 0.016, 0.04), M.dark, body, s * 0.9, 0.86, 0.52); arm.rotation.z = s * 0.5;
+    const mirror = mesh(mirrorGeo, M.paint, body, s * 1.0, 0.97, 0.6); // aero housing, its glass facing back
+    const glassM = mesh(new CircleGeometry(1, 24), M.glass, body, s * 1.0, 0.97, 0.6 - 0.161); glassM.scale.set(0.06, 0.033, 1); glassM.rotation.y = Math.PI;
+    const arm = mesh(new BoxGeometry(0.2, 0.012, 0.07), M.paint, body, s * 0.9, 0.925, 0.6); arm.rotation.z = s * 0.42;
     skin.push(mirror, glassM, arm);
     for (let i = 0; i < 6; i++) { // louvres: slats across the opening on top of each front fender
       const z = 1.02 + i * 0.045, P = section(z), a = P[6], b = P[7], len = Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.6;
@@ -442,7 +481,7 @@ export function mount(fig) {
       slat.rotation.set(-0.5, 0, s * Math.atan2(b[1] - a[1], Math.abs(b[0] - a[0])) * -1);
       skin.push(slat);
     }
-    for (const [y, z0] of [[0.19, 2.0], [0.3, 1.95]]) { // canards (dive planes) on the bumper's corners
+    for (const [y, z0] of [[0.19, NOSE - 0.3], [0.3, NOSE - 0.35]]) { // canards (dive planes) on the bumper's corners
       const sh = new Shape(); sh.moveTo(0, 0); sh.lineTo(0.13, 0.04); sh.lineTo(0.12, 0.16); sh.lineTo(0, 0.26); sh.closePath();
       const g = new ExtrudeGeometry(sh, { depth: 0.01, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 1 }); g.rotateX(Math.PI / 2);
       const cn = mesh(g, M.carbon, body, s * (K.side(z0 + 0.13) - 0.07), y, z0); cn.scale.x = s; cn.rotation.set(-0.42, 0, s * 0.12);
@@ -462,19 +501,34 @@ export function mount(fig) {
     s.lineTo(-TAIL - 0.02, 0.24); s.lineTo(-TAIL - 0.02, 0.07); s.lineTo(1.5, 0.06); s.closePath();
     skin.push(mesh(sideExtrude(s, 0.008), M.carbon, body, x, 0, 0));
   }
+  // lamps and grille: patches on the shell, pulled towards the camera so they never sink into it
+  const decal = m => { const c = m.clone(); c.polygonOffset = true; c.polygonOffsetFactor = -2; c.polygonOffsetUnits = -4; return c; };
+  const lampM = decal(M.smoke), drlM = new MeshBasicMaterial({ color: C.light, toneMapped: false }), holeM = decal(M.under);
+  drlM.polygonOffset = true; drlM.polygonOffsetFactor = -4; drlM.polygonOffsetUnits = -8;
+  const slatM = decal(M.carbon); slatM.alphaMap = alphaTexture(4, 128, (u, v) => ((v + 1) * 7) % 1 < 0.55 ? 1 : 0); slatM.alphaTest = 0.5; slatM.side = DoubleSide;
+  const lampGeo = bodyPatch(NOSE - 0.48, NOSE - 0.03, 5, 8, u => [lerp(0.4, 0.1, smooth(u * 1.4)), lerp(0.5, 0.62, smooth(u * 1.2))], 0.003);
+  const drlGeo = bodyPatch(NOSE - 0.4, NOSE - 0.035, 5, 8, u => { const hi = lerp(0.5, 0.62, smooth((0.18 + u * 0.82) * 1.2)) - 0.03; return [hi - 0.025, hi]; }, 0.005, 24, 2);
+  for (const s of [1, -1]) for (const [g, m] of [[lampGeo, lampM], [drlGeo, drlM]]) { const o = mesh(g, m, body); o.scale.x = s; skin.push(o); }
+  const bar = (w, h, d) => { const r = h / 2, b = new Shape(); b.moveTo(-w / 2 + r, -r); b.lineTo(w / 2 - r, -r); b.absarc(w / 2 - r, 0, r, -Math.PI / 2, Math.PI / 2); b.lineTo(-w / 2 + r, r); b.absarc(-w / 2 + r, 0, r, Math.PI / 2, Math.PI * 1.5); return new ExtrudeGeometry(b, { depth: d, bevelEnabled: false, curveSegments: 6 }); };
+  skin.push(mesh(bar(1.62, 0.05, 0.012), M.smoke, body, 0, 0.9, TAIL - 0.008)); // the light bar across the tail, and its lit line
+  skin.push(mesh(bar(1.56, 0.008, 0.004), M.lens, body, 0, 0.9, TAIL - 0.011));
+  const round = (v, a, r) => r * (1 - Math.sqrt(1 - clamp((Math.abs(2 * v - 1) - (1 - a)) / a, 0, 1) ** 2)); // rounded corners for a facePatch
+  skin.push(mesh(facePatch(-0.47, 0.47, 0.1, 0.285, 0.002, v => 0.07 * (1 - v) + round(v, 0.35, 0.04)), holeM, body));
+  skin.push(mesh(facePatch(-0.47, 0.47, 0.1, 0.285, 0.012, v => 0.07 * (1 - v) + round(v, 0.35, 0.04)), slatM, body));
+  for (const s of [1, -1]) { const d = mesh(facePatch(0.5, 0.64, 0.11, 0.225, 0.002, v => 0.03 * v + round(v, 0.5, 0.015), 6, 6), holeM, body); d.scale.x = s; skin.push(d); }
   part('body', 'Body', 'ride-height', skin, [0, 1.1, 0]);
   for (const o of skin) for (const m of [].concat(o.material)) m.transparent = true;
 
   // front splitter
-  const sp = new Shape(), zb = 1.78, zf = NOSE + 0.06, sw = 0.975;
-  sp.moveTo(-sw, zb); sp.lineTo(-sw, zf - 0.22); sp.quadraticCurveTo(-sw, zf - 0.01, -sw + 0.26, zf); sp.lineTo(sw - 0.26, zf);
-  sp.quadraticCurveTo(sw, zf - 0.01, sw, zf - 0.22); sp.lineTo(sw, zb); sp.closePath();
+  const edge = []; // its outline: the nose's plan, 3 cm out at the sides and 7 cm out in front
+  for (let z = 1.78; z < NOSE + 1e-6; z += 0.03) edge.push(new Vector2(rounded(z, K.side(z), 0.2)[0] + 0.03, z + 0.07 * smooth((z - NOSE + 0.42) / 0.42)));
+  const sp = new Shape(edge.concat(edge.slice().reverse().map(p => new Vector2(-p.x, p.y))));
   const spGeo = new ExtrudeGeometry(sp, { depth: 0.016, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.003, bevelSegments: 1 }); spGeo.rotateX(Math.PI / 2);
   const splitter = mesh(spGeo, M.carbon, body, 0, 0.065, 0);
   part('splitter', 'Front splitter', 'aero-balance', [splitter], [0, 0.2, 1.2], [splitter], fromBody([0, 0.2, 1.2]));
 
   // rear wing: an aerofoil on swan-neck mounts, with endplates and a gurney flap; the angle turns the wing about its mount
-  const W = GT3.wing, wing = new Group(); wing.position.set(0, W.height - RIDE0 - 0.04, TAIL + 0.27); body.add(wing);
+  const W = GT3.wing, wing = new Group(); wing.position.set(0, W.height - RIDE0 - 0.07, TAIL + 0.2); body.add(wing);
   const flap = new Group(); wing.add(flap);
   const planeGeo = new ExtrudeGeometry(aerofoil(W.chord), { depth: W.span, bevelEnabled: false, curveSegments: 4 });
   planeGeo.rotateY(Math.PI / 2); planeGeo.translate(-W.span / 2, 0, 0.1);
@@ -483,7 +537,7 @@ export function mount(fig) {
   const ep = new Shape(); ep.moveTo(-0.15, 0.07); ep.lineTo(0.3, 0.1); ep.quadraticCurveTo(0.36, 0.1, 0.35, 0.04); ep.lineTo(0.3, -0.15);
   ep.quadraticCurveTo(0.27, -0.2, 0.2, -0.2); ep.lineTo(-0.08, -0.16); ep.quadraticCurveTo(-0.16, -0.14, -0.16, -0.06); ep.closePath();
   const plates = [-1, 1].map(s => mesh(sideExtrude(ep, 0.008, 0.002), M.carbon, flap, s * (W.span / 2 + 0.004), 0, 0));
-  const neckShape = strip([[1.8, 0.96], [1.8, 1.22], [2.06, 1.28], [2.15, 1.165]], 0.06, 0.035);
+  const wy = wing.position.y, wz = -wing.position.z, neckShape = strip([[wz - 0.24, 0.95], [wz - 0.22, wy + 0.04], [wz - 0.06, wy + 0.07], [wz + 0.02, wy + 0.025]], 0.04, 0.026);
   const necks = [-1, 1].map(s => mesh(sideExtrude(neckShape, 0.016, 0.003), M.carbon, body, s * 0.42, 0, 0));
   part('wing', 'Rear wing', 'aero-balance', [plane, gurney, ...plates, ...necks], [0, 1.6, -0.7], [wing, ...necks], fromBody([0, 1.6, -0.7]));
 
