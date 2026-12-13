@@ -385,20 +385,17 @@ The critic passed on the researcher's "C41 source" (`_team/content-gaps.md`): th
 ## WO12: the dynamics lab, 12b physics core (2026-12-13)
 
 ### Handoff
-- **Done:** steps 1 to 6 of 12b.
-  - Scaffold, quarter car, full car, handling, setting map and scenarios, and the control tools with the preview driver.
-  - `node tests/dynamics.test.js`: 63 checks, all passing, in about 25 s.
-  - Verdict fix (coordinator, after step 6): the run's balance is a number of its own, the linear gradient is renamed, and `applySettings` documents its 0 to 1 positions. See "Fix: the run's verdict" below. No in-range setting reaches "neutral" on H4.
-- **Next:** the pull request (the coordinator opens it), then 12c (lab visuals) once WO8f names its pose API.
-- **Known problems:** these are research questions, not bugs; see "Needs from researcher" at the end of this entry.
-  - H6's full throttle at the apex spins the representative car.
-  - H9 cannot be passed with the catalogue's driver.
-  - At the catalogue's 0.5 m/s^2 per second, H1 is 2.8 % off the quasi-steady steer at 10 m/s^2.
-  - Skyhook and LQR have no numbers to run with.
+- **Owner:** Yunus's builder since 2026-12-13 (Ege's quota ran out after step 6). Main was merged into the branch first (commit 2dc0313), for research section 10 and the new reference script. The branch holds a merge commit: use `git pull`, not a rebase.
+- **Done:**
+  - Steps 1 to 6 of 12b and the verdict fix (Ege's builder and coordinator, below).
+  - Section 10, step 10.1: the least-squares preview driver (`dyn.lsDriver`, `dyn.previewGains`, `dyn.mat.expm`) and the speed hold's feedforward.
+  - `node tests/dynamics.test.js`: 67 checks, all passing, in about 15 s.
+- **Next:** section 10 in its priority order: 10.2 H9, 10.3 H6, 10.4 H1, 10.5 inputs, 10.6 setting ranges, then 10.7 (optional). The coordinator opens the pull request after that.
+- **Known problems:** the scenarios still use the old pure-pursuit driver until 10.2 to 10.4 switch them; H6 still spins and H9 still uses the centre-of-gravity margin. The H4 "no in-range setting reaches neutral" issue belongs to 12f.
 - **How to run:**
   - `node tests/dynamics.test.js` from the repository root.
   - In a browser, `<script src="assets/dynamics.js">` gives `dyn`. For example, `dyn.run('H4').samples` gives 60 Hz samples, and `dyn.makeSim(dyn.GT3.values(), dyn.SETUP.values(), 30)` gives a real-time car with `.step(dt)` and `.sample()`.
-- **Where:** branch `wo/12-dynamics-core`, worktree `../iracing_guide-wo12`. Not on any page.
+- **Where:** branch `wo/12-dynamics-core`; Yunus's worktree is `.claude/worktrees/wo-12` (Ege's was `../iracing_guide-wo12`). Not on any page.
 
 **Step 1, scaffold.** All new code, so no other side's files.
 - **`dyn.rk4(n)`:** returns an in-place classic RK4 step `step(f, t, x, dt)`, with `f(t, x, dx)` writing the derivative. The buffers are reused, so a step allocates nothing (this matters for the 0.1 ms budget later).
@@ -654,3 +651,24 @@ The critic passed on the researcher's "C41 source" (`_team/content-gaps.md`): th
 - **H1:** at the catalogue's 0.5 m/s^2 per second, the dynamic steer is 2.8 % off the quasi-steady solver at 10 m/s^2, because the car still accelerates at about 0.7 m/s^2. 0.25 m/s^2 per second meets the 2 % target. Should the catalogue use the slower rate?
 - **Skyhook and LQR (7.5):** c_sky or c_max and c_min, and the LQR weights q1 to q3 and r, are not given. They are not built.
 - **Toe wording (section 5 flag):** toe is modelled as static steer per wheel, as the coordinator asked. No site wording changed.
+
+### Section 10: the researcher's answers, applied (Yunus's builder, 2026-12-13)
+
+Research section 10 answers the "Needs from researcher" list above. Its numbers come from a planar double-track model, simpler than this 7-DOF car, so the tests check directions, pass or fail, and section 10's own tolerances, not the digits. Every reference number in a test is copied from section 9, "SECTION 10".
+
+**10.1: the driver and the speed controller.**
+- **`dyn.mat.expm(A)`:** the matrix exponential by scaling and squaring of a 17-term Taylor series, the reference script's method (STANDARD).
+- **`dyn.previewGains(P, S, V, Tp, dtp)`:** the linear bicycle at speed V, plus the lateral position and heading in a frame fixed at the car, held over `dtp` by the matrix exponential. For each preview instant it gives the free response of `y` from `vy` and `r`, and `g`, the `y` per radian of held steer.
+- **`dyn.lsDriver(P, S, path, Tp = 0.4, dtp = 0.02, dmax = 25 deg)`:** the least-squares preview driver of 10.1. It finds the nearest path point in a 200-point window ahead, reads the path in the car's frame (running maximum of x, as the script), and steers `sum (e_k - y_free,k) g_k / sum g_k^2`, clipped to +/-25 deg, with no delay. Gains are cached per 0.5 m/s, as the script. `steer.near()` gives the nearest path index.
+- **Speed hold:** `sim.inputs.hold` may now return `[speed, its rate]`, and the drive demand is `m (kv (V_t - vx) + dV_t/dt) + drag + rolling` (10.1). It may also return `null`, which hands the car to the throttle and brake inputs (H6 uses this after the apex).
+- `dyn.path` now also returns its point spacing `ds`, which the driver uses for its look-ahead window.
+- Pure pursuit (`dyn.previewDriver`) stays, as 7.4's simple driver. The scenarios move to the new driver in 10.2 to 10.4.
+- Version `12b.8-driver`.
+
+**What the 10.1 tests prove.**
+1. **expm:** the zero matrix gives I, a diagonal gives the exponentials, a rotation generator gives the rotation at three scales (to 1e-12), and `expm(A) expm(-A) = I` on ten random 5x5 matrices (1e-10).
+2. **Preview gains:** at 25 m/s, Tp 0.4 s and dtp 0.02 s, the 20 values of each row equal a fine RK4 run (200 sub-steps per dtp) of the same linear model to 1e-9 relative. This is an independent check of the matrix-exponential route. A held left steer moves the car further left at every preview instant.
+3. **Feedforward:** holding a 10 m/s^2 braking ramp from 60 m/s for 2.5 s, the speed lags by 4.97 m/s without feedforward, which is `a / kv (1 - e^(-kv t))`, the lag 10.1 describes. With it, the lag is 0.001 m/s. Thresholds: 5 % and 2 % of `a / kv`, mine.
+4. **Driver:** from 0.5 m off a straight at 30 m/s it is back within 0.02 m and 0.002 rad after 4 s (measured 1e-6 m, 3.5 cm undershoot on the way). On an 80 m circle at 8 m/s^2 the radius error after 2 s stays under 0.1 m (measured 0.032 m). These thresholds are mine, as sanity checks of the driver; section 10's references for it are the H9, H6 and H1 runs below.
+
+**Checked:** `node --check assets/dynamics.js`; `node tests/dynamics.test.js`: 67 passed, 0 failed, about 15 s.

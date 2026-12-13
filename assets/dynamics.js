@@ -76,6 +76,15 @@
     try { const { a, sign } = lu(A); return a.reduce((p, row, i) => p * row[i], sign); }
     catch (e) { return 0; }
   }
+  // matrix exponential: scaling and squaring of the Taylor series to 17 terms (STANDARD; the reference script's method, 10.1)
+  function expm(A) {
+    const n = A.length, nrm = Math.max(...A.map(row => row.reduce((s, a) => s + Math.abs(a), 0)));
+    const sq = nrm > 0 ? Math.max(0, Math.ceil(Math.log2(nrm)) + 1) : 0, As = A.map(row => row.map(a => a / 2 ** sq));
+    let E = identity(n), T = identity(n);
+    for (let k = 1; k < 18; k++) { T = mul(T, As).map(row => row.map(x => x / k)); E = E.map((row, i) => row.map((x, j) => x + T[i][j])); }
+    for (let i = 0; i < sq; i++) E = mul(E, E);
+    return E;
+  }
 
   // ---------- eigenvalues of a general real matrix ----------
   // Balance, reduce to upper Hessenberg form by stabilised elimination, then the Francis double-shift QR iteration.
@@ -746,11 +755,13 @@
       const zbF = s[0] - D.as_ * s[1], zbR = s[0] + D.bs * s[1], ae = aero(P, S, vx, S.rideFront + zbF, S.rideRear + zbR);
       ex.FLf = ae.FLf; ex.FLr = ae.FLr; ex.ax = sim.last.ax; ex.ay = sim.last.ay; ex.dist = s[20]; ex.v = Math.hypot(vx, vy);
       const o = rideEval(car, t, s, d, ex);
-      // longitudinal demand: a speed to hold (feedforward drag and rolling, plus m kv (V - vx)), or throttle and brake
+      // longitudinal demand: a speed to hold, m (kv (V - vx) + dV/dt) plus drag and rolling (7.4 with the feedforward of 10.1),
+      // or throttle and brake. hold is a speed, or a function (t, distance) giving a speed, [speed, its rate], or null (pedals).
       const froll = P.fr * (o.fz[0] + o.fz[1] + o.fz[2] + o.fz[3]);
       let drive = 0, brake = 0;
-      if (inp.hold != null) {
-        const target = typeof inp.hold === 'function' ? inp.hold(t, s[20]) : inp.hold, want = m * inp.kv * (target - vx) + ae.FD + froll;
+      const h = typeof inp.hold === 'function' ? inp.hold(t, s[20]) : inp.hold;
+      if (h != null) {
+        const target = typeof h === 'number' ? h : h[0], aff = typeof h === 'number' ? 0 : h[1], want = m * (inp.kv * (target - vx) + aff) + ae.FD + froll;
         if (want >= 0) drive = Math.min(want, P.FdMax, P.power / Math.max(vx, 5)); else brake = -want;
       }
       else { drive = Math.min(1, Math.max(0, inp.throttle(t))) * Math.min(P.FdMax, P.power / Math.max(vx, 5)); brake = Math.max(0, inp.brake(t)); }
@@ -859,10 +870,11 @@
         h = Math.atan2(ty - y0, tx - x0);
       }
     }
-    return { x, y, s };
+    return { x, y, s, ds };
   }
   // pure pursuit with the linear car's steady steer (7.4): look-ahead l = max(V Tp, lmin); e = lateral offset of the path point
-  // at that distance, in the car's frame (left positive); curvature 2 e / l^2; steer (L + K V^2) curvature
+  // at that distance, in the car's frame (left positive); curvature 2 e / l^2; steer (L + K V^2) curvature.
+  // Kept as 7.4's simple driver; the scenarios use the least-squares preview driver below (10.1).
   function previewDriver(P, S, pth, Tp = 1.0, lmin = 5) {
     let near = 0;
     return function steer(sim) {
@@ -874,6 +886,49 @@
       const dx = pth.x[j] - X, dy = pth.y[j] - Y, e = -Math.sin(psi) * dx + Math.cos(psi) * dy, l2 = dx * dx + dy * dy;
       return (P.L + bicycle(P, S, V).K * V * V) * 2 * e / Math.max(l2, 1e-6);
     };
+  }
+  // the least-squares preview driver's model (10.1): the linear bicycle (3.2) at speed V plus the lateral position y and the
+  // heading psi in a frame fixed at the car now (dy/dt = vy + V psi, dpsi/dt = r), held over dtp by the matrix exponential.
+  // For t_k = k dtp, k = 1..Tp/dtp: the free response of y from [vy, r, 0, 0] (Fv vy + Fr r) and g, y per radian of held steer.
+  function previewGains(P, S, V, Tp = 0.4, dtp = 0.02) {
+    const bk = bicycle(P, S, V), M = zeros(5);
+    for (let i = 0; i < 2; i++) { M[i][0] = bk.A[i][0] * dtp; M[i][1] = bk.A[i][1] * dtp; M[i][4] = bk.B[i] * dtp; }
+    M[2][0] = dtp; M[2][3] = V * dtp; M[3][1] = dtp;
+    const E = expm(M), Ad = E.slice(0, 4).map(row => row.slice(0, 4)), Bd = E.slice(0, 4).map(row => row[4]), N = Math.max(1, Math.round(Tp / dtp));
+    const Fv = new Float64Array(N), Fr = new Float64Array(N), g = new Float64Array(N), tk = new Float64Array(N);
+    let Phi = identity(4), gam = [0, 0, 0, 0], gg = 0;
+    for (let k = 0; k < N; k++) {
+      gam = matvec(Ad, gam).map((x, i) => x + Bd[i]); Phi = mul(Ad, Phi);
+      Fv[k] = Phi[2][0]; Fr[k] = Phi[2][1]; g[k] = gam[2]; tk[k] = (k + 1) * dtp; gg += g[k] * g[k];
+    }
+    return { V, Fv, Fr, g, gg, tk };
+  }
+  // the least-squares preview driver (10.1): the steer held over the preview window that best fits the path's lateral position
+  // at x = V t_k in the car's frame: delta = sum (e_k - y_free,k) g_k / sum g_k^2, clipped to +/-dmax road-wheel angle, no delay.
+  // Tp 0.4 s and dtp 0.02 s are REPRESENTATIVE (10.1). Gains cached per 0.5 m/s, as the reference script.
+  // The path ahead is read as monotone in the car's x (a running maximum), true for turns under about 60 deg in the window.
+  function lsDriver(P, S, pth, Tp = 0.4, dtp = 0.02, dmax = 25 * DEG) {
+    const cache = new Map(), n = pth.x.length, ds = pth.ds || 0.25;
+    let near = 0;
+    const steer = function (sim) {
+      const X = sim.y[17], Y = sim.y[18], psi = sim.y[19], vy = sim.y[15], r = sim.y[16], V = Math.max(Math.hypot(sim.y[14], vy), 5), key = Math.round(V * 2) / 2;
+      let gn = cache.get(key);
+      if (!gn) cache.set(key, gn = previewGains(P, S, key, Tp, dtp));
+      let best = Infinity;
+      for (let i = near, end = Math.min(n, near + 200); i < end; i++) { const d = (pth.x[i] - X) ** 2 + (pth.y[i] - Y) ** 2; if (d < best) { best = d; near = i; } }
+      const N = gn.g.length, j1 = Math.min(n, near + Math.floor((V * gn.tk[N - 1] + 10) / ds) + 2), c = Math.cos(psi), sn = Math.sin(psi);
+      const lx = i => c * (pth.x[i] - X) + sn * (pth.y[i] - Y), ly = i => -sn * (pth.x[i] - X) + c * (pth.y[i] - Y);
+      let j = near, xa = lx(j), ya = ly(j), xb = xa, num = 0;
+      for (let k = 0; k < N; k++) {
+        const xq = V * gn.tk[k]; // linear interpolation on the running maximum of x, held flat outside the points (as np.interp)
+        while (j + 1 < j1 && (xb = Math.max(xa, lx(j + 1))) <= xq) { j++; xa = xb; ya = ly(j); }
+        const target = xq < xa || j + 1 >= j1 ? ya : ya + (ly(j + 1) - ya) * (xq - xa) / (xb - xa);
+        num += (target - gn.Fv[k] * vy - gn.Fr[k] * r) * gn.g[k];
+      }
+      return Math.min(dmax, Math.max(-dmax, num / gn.gg));
+    };
+    steer.near = () => near;
+    return steer;
   }
 
   // ======================================================================================================
@@ -1012,10 +1067,10 @@
   }
 
   return {
-    version: '12b.7-verdict',
-    SETTINGS, applySettings, LAB, SCENARIOS, run, steerForR, qcFreq, qcTF, bicycleFreq, path, previewDriver, laneChange,
+    version: '12b.8-driver',
+    SETTINGS, applySettings, LAB, SCENARIOS, run, steerForR, qcFreq, qcTF, bicycleFreq, path, previewDriver, previewGains, lsDriver, laneChange,
     rk4,
-    mat: { zeros, identity, copy, transpose, mul, matvec, lu, luSolve, solve, inv, det },
+    mat: { zeros, identity, copy, transpose, mul, matvec, lu, luSolve, solve, inv, det, expm },
     eig, pole, mck, fresp, freq, rng,
     STATUS, table, setting,
     CONST, GT3, SETUP, G, RHO, DEG, derived,

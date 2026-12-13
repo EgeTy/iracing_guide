@@ -815,5 +815,44 @@ check('the ISO 3888-2 lane-change track and the margin it leaves (scenario H9; s
   assert.ok(m100 < m80 && m120 < m100, `the margin shrinks as the entry speed rises: ${m80}, ${m100}, ${m120}`);
 });
 
+// ---------- step 7: research section 10 (answers to the builder). References from section 9, "SECTION 10" ----------
+check('expm: zero, diagonal and rotation generators give I, exp and the rotation; expm(A) expm(-A) = I on random matrices', () => {
+  const I3 = dyn.mat.expm(dyn.mat.zeros(3)); I3.forEach((row, i) => row.forEach((x, j) => near(x, i === j ? 1 : 0, 0, 'expm(0)')));
+  const D = dyn.mat.expm([[-2, 0], [0, 0.5]]); near(D[0][0], Math.exp(-2), 1e-14, 'exp(-2)'); near(D[1][1], Math.exp(0.5), 1e-14, 'exp(0.5)'); near(D[0][1], 0, 0, 'off-diagonal');
+  for (const w of [0.3, 2, 40]) { const R = dyn.mat.expm([[0, w], [-w, 0]]); near(R[0][0], Math.cos(w), 1e-12, `cos ${w}`); near(R[0][1], Math.sin(w), 1e-12, `sin ${w}`); near(R[1][0], -Math.sin(w), 1e-12, `-sin ${w}`); }
+  const r = dyn.rng(7);
+  for (let k = 0; k < 10; k++) {
+    const A = Array.from({ length: 5 }, () => Array.from({ length: 5 }, () => (r() - 0.5) * 4)), B = dyn.mat.mul(dyn.mat.expm(A), dyn.mat.expm(A.map(row => row.map(x => -x))));
+    B.forEach((row, i) => row.forEach((x, j) => near(x, i === j ? 1 : 0, 1e-10, `expm(A) expm(-A) ${k}`)));
+  }
+});
+check('preview gains from the matrix exponential equal a fine RK4 run of the same linear model, and steering left moves the car left (10.1)', () => {
+  const V = 25, Tp = 0.4, dtp = 0.02, gn = dyn.previewGains(P, SU, V, Tp, dtp), bk = dyn.bicycle(P, SU, V), st = dyn.rk4(4);
+  assert.equal(gn.g.length, 20, 'N = Tp / dtp');
+  const f = u => (t, x, d) => { d[0] = bk.A[0][0] * x[0] + bk.A[0][1] * x[1] + bk.B[0] * u; d[1] = bk.A[1][0] * x[0] + bk.A[1][1] * x[1] + bk.B[1] * u; d[2] = x[0] + V * x[3]; d[3] = x[1]; };
+  const yAt = (x0, u) => { const x = Float64Array.from(x0), out = [], h = dtp / 200; for (let k = 0; k < 20; k++) { for (let i = 0; i < 200; i++) st(f(u), 0, x, h); out.push(x[2]); } return out; };
+  const fv = yAt([1, 0, 0, 0], 0), fr = yAt([0, 1, 0, 0], 0), g = yAt([0, 0, 0, 0], 1);
+  for (let k = 0; k < 20; k++) { near(gn.Fv[k], fv[k], 1e-9 * Math.abs(fv[k]) + 1e-15, `Fv ${k}`); near(gn.Fr[k], fr[k], 1e-9 * Math.abs(fr[k]) + 1e-15, `Fr ${k}`); near(gn.g[k], g[k], 1e-9 * Math.abs(g[k]), `g ${k}`); }
+  assert.ok(gn.g.every((x, k) => x > 0 && (k === 0 || x > gn.g[k - 1])), 'a held left steer moves the car further left at every preview point');
+});
+check('the speed hold with the feedforward of 10.1 follows a braking ramp; without it the speed lags by about a / kv', () => {
+  const a = 10, kv = dyn.LAB.value('kv'), lag = ff => { const sim = dyn.makeSim(P, SU, 60); sim.inputs.hold = t => (ff ? [60 - a * t, -a] : 60 - a * t);
+    while (sim.t < 2.5) sim.step(1e-3); return sim.y[14] - (60 - a * sim.t); };
+  const without = lag(false), withFF = lag(true);
+  assert.ok(Math.abs(without - a / kv * (1 - Math.exp(-kv * 2.5))) < 0.05 * a / kv, `lag without feedforward ${without} m/s, a / kv = ${a / kv}`);
+  assert.ok(Math.abs(withFF) < 0.02 * a / kv, `lag with feedforward ${withFF} m/s`);
+});
+check('the least-squares preview driver brings the car back onto a straight and holds an 80 m circle', () => {
+  const line = dyn.path([{ line: 300 }]), sim = dyn.makeSim(P, SU, 30), drv = dyn.lsDriver(P, SU, line);
+  sim.y[18] = 0.5; let held = 0; sim.inputs.hold = 30; sim.inputs.steer = () => held;
+  while (sim.t < 4) { held = drv(sim); sim.step(1e-3); }
+  assert.ok(Math.abs(sim.y[18]) < 0.02 && Math.abs(sim.y[19]) < 0.002, `back on the line: Y ${sim.y[18]} m, heading ${sim.y[19]} rad`);
+  const circ = dyn.path([{ arc: { R: 80, angle: 2 * Math.PI } }]), V = Math.sqrt(8 * 80), sp = dyn.skidpad(P, SU, 80, V), c = dyn.makeSim(P, SU, V), d2 = dyn.lsDriver(P, SU, circ);
+  c.y[14] = V * Math.cos(sp.u[1]); c.y[15] = V * Math.sin(sp.u[1]); c.y[16] = V / 80; c.inputs.hold = V; c.inputs.steer = () => held;
+  let worst = 0;
+  while (c.t < 6) { held = d2(c); c.step(1e-3); if (c.t > 2) worst = Math.max(worst, Math.abs(Math.hypot(c.y[17], c.y[18] - 80) - 80)); }
+  assert.ok(worst < 0.1, `radius error on the circle after 2 s: ${worst} m`);
+});
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exitCode = fail ? 1 : 0;
