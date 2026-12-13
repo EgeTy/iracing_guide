@@ -813,7 +813,8 @@
     damperSetting('cblF', 'Front low-speed bump'), damperSetting('cbhF', 'Front high-speed bump'), damperSetting('crlF', 'Front low-speed rebound'), damperSetting('crhF', 'Front high-speed rebound'),
     damperSetting('cblR', 'Rear low-speed bump'), damperSetting('cbhR', 'Rear high-speed bump'), damperSetting('crlR', 'Rear low-speed rebound'), damperSetting('crhR', 'Rear high-speed rebound'),
   ];
-  // apply settings by id: { pressure: 0.3, arbF: 1, ... } -> { P, S }
+  // apply settings by id: { pressure: 0.3, arbF: 1, ... } -> { P, S }. Each value is a slider position from 0 to 1, clamped
+  // (not a physical value): arbF 0.5 is the middle of 0.5x to 1.5x, the default bar; arbF 0 is half stiffness.
   function applySettings(values, base = { P: GT3.values(), S: SETUP.values() }) {
     let p = base;
     for (const [id, v] of Object.entries(values)) { const s = SETTINGS.find(x => x.id === id); if (!s) throw new Error(`dyn: no setting ${id}`); p = s.apply(p, v); }
@@ -995,19 +996,23 @@
       if (i < n) sim.step(dt);
     }
     const band = LAB.value('verdictBand'), bk = bicycle(P, S, Math.max(V, 5), D);
+    const balance = !use || !(sc.steer || sc.corner || sc.trigger || sc.driver) ? null : use[0] - use[1];
     return {
       id: typeof scn === 'string' ? scn : sc.title, title: sc.title, samples,
       summary: {
-        understeerGradient: bk.K, understeerDegPerG: bk.K * G / DEG, // linear, at the scenario's speed (3.2)
-        // only a turning car has a balance to judge; on a straight, bump steer through the toe would read as one
-        verdict: !use || !(sc.steer || sc.corner || sc.trigger || sc.driver) ? null : use[0] - use[1] > band ? 'understeer' : use[1] - use[0] > band ? 'oversteer' : 'neutral', axleUse: use,
+        // the car's linear understeer gradient at the scenario's speed (3.2): static axle weights, so the bars and other
+        // load-transfer settings don't move it. A property of the car, not this run's balance: read verdict and balance for that.
+        linearUndersteerGradient: bk.K, linearUndersteerDegPerG: bk.K * G / DEG,
+        // this run's balance, from the nonlinear tyres: front minus rear axle use at the peak sample, so any setting can move it.
+        // Only a turning car has a balance to judge; on a straight, bump steer through the toe would read as one.
+        balance, verdict: balance == null ? null : balance > band ? 'understeer' : balance < -band ? 'oversteer' : 'neutral', axleUse: use,
         peakLoadTransfer: peak, lane, finite: samples.every(s => Number.isFinite(s.speed) && s.wheels.every(w => Number.isFinite(w.load) && Number.isFinite(w.travel))),
       },
     };
   }
 
   return {
-    version: '12b.6-control',
+    version: '12b.7-verdict',
     SETTINGS, applySettings, LAB, SCENARIOS, run, steerForR, qcFreq, qcTF, bicycleFreq, path, previewDriver, laneChange,
     rk4,
     mat: { zeros, identity, copy, transpose, mul, matvec, lu, luSolve, solve, inv, det },

@@ -387,7 +387,8 @@ The critic passed on the researcher's "C41 source" (`_team/content-gaps.md`): th
 ### Handoff
 - **Done:** steps 1 to 6 of 12b.
   - Scaffold, quarter car, full car, handling, setting map and scenarios, and the control tools with the preview driver.
-  - `node tests/dynamics.test.js`: 62 checks, all passing, in about 25 s.
+  - `node tests/dynamics.test.js`: 63 checks, all passing, in about 25 s.
+  - Verdict fix (coordinator, after step 6): the run's balance is a number of its own, the linear gradient is renamed, and `applySettings` documents its 0 to 1 positions. See "Fix: the run's verdict" below. No in-range setting reaches "neutral" on H4.
 - **Next:** the pull request (the coordinator opens it), then 12c (lab visuals) once WO8f names its pose API.
 - **Known problems:** these are research questions, not bugs; see "Needs from researcher" at the end of this entry.
   - H6's full throttle at the apex spins the representative car.
@@ -600,8 +601,31 @@ The critic passed on the researcher's "C41 source" (`_team/content-gaps.md`): th
 6. **H9:** the track widths for W = 2.04 m (2.494, 3.040, 3.000 m) and its 61 m length match section 9. The lane margin shrinks as the entry speed rises from 80 to 100 to 120 km/h.
 7. **Robustness:** the 1,000-setup run of step 5 now covers all 21 scenarios, H1, H6 and H9 included.
 
+**Fix: the run's verdict and the setting positions (coordinator, after step 6).**
+- **What the coordinator saw:** `dyn.run('H4', dyn.applySettings(...))` read "understeer" for every bar setting, and `understeerDegPerG` stayed at 0.396.
+- **Cause:** the verdict already came from the nonlinear run (front against rear axle use at the peak sample, since step 5). It stays "understeer" because no bar setting closes the gap to the 0.02 band. The field next to it, `understeerDegPerG`, is the linear gradient on static axle weights (section 3.2), which the bars can't move, and its name read like the run's balance.
+- **Changes in `assets/dynamics.js`:**
+  - `summary.balance` (new) is front minus rear axle use, the number the verdict reads against `LAB.verdictBand`, so the lab can show a setting moving the balance even when the verdict word stays the same.
+  - `understeerGradient` and `understeerDegPerG` are renamed `linearUndersteerGradient` and `linearUndersteerDegPerG`, with a comment that they are the car's, not the run's. Nothing else read the old names.
+  - The `applySettings` comment and the README say each value is a slider position from 0 to 1, clamped (`setting()` already clamped, and test "a setting validates its spec, clamps v" covers it), not a physical value: `arbF: 0.5` is the default bar, `arbF: 0` is half stiffness.
+  - Version `12b.7-verdict`.
+- **New test:** "the run verdict comes from the nonlinear run". On H4:
+  - front minus rear axle use is lower with a soft front and stiff rear bar (`arbF 0, arbR 1`) and higher with the reverse;
+  - front axle use rises with `arbF` 0, 0.5, 1;
+  - `balance` equals front minus rear use, and the verdict reads it against the band;
+  - the linear gradient is the same for both bar settings.
+  On H3 the linear gradient is positive, yet the low-g step steer reads "neutral" (0.6 %), so the verdict is the run's own.
+- **H4 measured (front, rear axle use, front minus rear):**
+  - baseline 77.4, 63.7, 13.7 %;
+  - `arbF 0, arbR 1`: 74.1, 63.2, 10.8 %;
+  - `arbF 1, arbR 0`: 84.5, 63.3, 21.2 %;
+  - one setting at a time, the largest move toward neutral is `arbF 0` (11.1 %), `toeR 1` and `camberR 0` (11.1 and 11.7 %);
+  - every setting at its oversteer end at once (pressure 1, camberF 1, camberR 0, toeF 0, toeR 1, wing 0, springF 0, springR 1, arbF 0, arbR 1, rideRear 1, crlF 1): 79.4, 73.6, 5.8 %, still "understeer".
+- **So no setting in range reaches "neutral" on H4** with the 0.02 band. Nothing was widened; it is in "Needs from researcher".
+- **Not rechecked:** the browser load after this fix (the change is inside `run()`; `node --check` passes).
+
 **Done criteria.**
-- `node --check assets/dynamics.js` passes, and `node tests/dynamics.test.js` gives 62 passed, 0 failed.
+- `node --check assets/dynamics.js` passes, and `node tests/dynamics.test.js` gives 63 passed, 0 failed (62 before the verdict fix).
 - **Browser:** loaded as a plain `<script>` on the home page, `typeof dyn` is `object`, version `12b.6-control`, `dyn.run('H4')` works (59 samples, understeer, finite), and the console is clear.
 - **Speed in Node 24:** one coupled-car step (double track on the 7-DOF car, four Magic Formula tyres) takes 23 to 31 µs. 5 s of simulation at 1 kHz takes 116 to 153 ms over five runs. In the browser pane it takes 112 ms.
 - **Size:** `assets/dynamics.js` is 1,021 lines, so it stays one file. `tests/dynamics.test.js` is about 820 lines.
@@ -624,7 +648,7 @@ The critic passed on the researcher's "C41 source" (`_team/content-gaps.md`): th
   - B2: the brake level and where the bump sits (0.9 of the lock demand, 0.6 s).
   - H6: the brake point (taken from the braking solver).
   - R6: one run or two.
-  - The verdict band: 0.02 front against rear axle use for "neutral".
+  - The verdict band: 0.02 front against rear axle use for "neutral". With it, no setting in range reaches "neutral" on H4 at 12 m/s^2 (best 5.8 % with every setting at its oversteer end; the bars alone 13.7 to 10.8 %). Is the representative car meant to understeer this much there, or should the band, the ranges or H4's lateral acceleration change? The lab's "watch it correct" needs one of them.
 - **H6:** full throttle from the apex at about 120 km/h saturates the rear and spins the representative car, since the model has no traction control. The exit target (rear grip rises) holds before the spin. Should the catalogue use a throttle ramp, or a lower drive force?
 - **H9:** pure pursuit with Tp between 0.8 and 1.2 s cannot keep the car's centre inside the ISO 3888-2 lane at any entry speed I tried, not even 50 km/h with a 0.3 s look-ahead. Section 1 leaves 0.23 m each side for a 2.04 m car, and the look-ahead (17.8 m at 80 km/h) is longer than the 11 m section 3. "The car passes at low speed" therefore does not hold. It needs a multi-point preview driver (Sharp et al. 2000) or a planned path, and the offset's reference line (Figure 1) is still UNCONFIRMED.
 - **H1:** at the catalogue's 0.5 m/s^2 per second, the dynamic steer is 2.8 % off the quasi-steady solver at 10 m/s^2, because the car still accelerates at about 0.7 m/s^2. 0.25 m/s^2 per second meets the 2 % target. Should the catalogue use the slower rate?

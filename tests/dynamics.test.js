@@ -705,6 +705,21 @@ check('handling scenarios H3, H4, H5, H7 and H8 meet their section 6 sanity targ
     const lag = (ss[iR].t - ss[iS].t) * f * 360; assert.ok(lag > 0 && lag < lim, `${id}: yaw-rate lag ${lag} deg`);
   }
 });
+check('the run verdict comes from the nonlinear run: the bars move H4\'s balance, the linear gradient does not move', () => {
+  const band = dyn.LAB.value('verdictBand'), h4 = v => dyn.run('H4', dyn.applySettings(v)).summary;
+  const base = h4({}), soft = h4({ arbF: 0, arbR: 1 }), stiff = h4({ arbF: 1, arbR: 0 }); // softer front and stiffer rear bar, then the reverse
+  assert.ok(soft.balance < base.balance && base.balance < stiff.balance, `H4 front minus rear axle use: ${soft.balance}, ${base.balance}, ${stiff.balance}`);
+  const front = [0, 0.5, 1].map(v => h4({ arbF: v }).axleUse[0]);
+  assert.ok(front[0] < front[1] && front[1] < front[2], `H4 front axle use rises with the front bar: ${front}`);
+  for (const s of [base, soft, stiff]) {
+    assert.equal(s.balance, s.axleUse[0] - s.axleUse[1]);
+    assert.equal(s.verdict, s.balance > band ? 'understeer' : s.balance < -band ? 'oversteer' : 'neutral', 'the verdict reads the balance against the LAB band');
+  }
+  assert.equal(soft.linearUndersteerGradient, base.linearUndersteerGradient, 'the linear gradient (static axle weights) ignores the bars');
+  // the linear gradient says understeer at every speed, yet the low-g step steer runs neutral: the verdict is the run's own
+  const h3 = dyn.run('H3').summary;
+  assert.ok(h3.linearUndersteerDegPerG > 0 && h3.verdict === 'neutral', `H3: linear ${h3.linearUndersteerDegPerG} deg/g, verdict ${h3.verdict}, balance ${h3.balance}`);
+});
 check('braking scenarios B1 to B3 meet their section 6 sanity targets', () => {
   const b1 = dyn.run('B1', BASE(), { every: 10 });
   assert.ok(maxOf(b1.samples.map(s => s.pitch)) > 0, 'B1: the nose dives');
