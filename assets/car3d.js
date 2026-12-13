@@ -34,8 +34,8 @@ const RANGE = { camber: 8, toe: 10, roll: 5, wing: [2, 16], ride: [-0.03, 0.06] 
 const RIDE0 = lerp(RANGE.ride[0], RANGE.ride[1], 0.5); // the body's lift at the neutral ride height; body heights below are above that
 const ARCH = [{ z: ZF, y: TY.f.r - RIDE0, R: TY.f.r + 0.02, well: 0.6 }, { z: -ZF, y: TY.r.r - RIDE0, R: TY.r.r + 0.02, well: 0.635 }];
 
-const PARAMS = ['pressure', 'camber', 'toe', 'rideFront', 'rideRear', 'wing', 'roll'];
-const START = { pressure: 0.5, camber: 0, toe: 0.5, rideFront: 0.5, rideRear: 0.5, wing: 0.5, roll: 0, explode: 0, xray: 0 };
+const PARAMS = ['pressure', 'camber', 'toe', 'rideFront', 'rideRear', 'wing', 'roll', 'lift']; // lift: the inside front tyre (fl) leaves the road
+const START = { pressure: 0.5, camber: 0, toe: 0.5, rideFront: 0.5, rideRear: 0.5, wing: 0.5, roll: 0, lift: 0, explode: 0, xray: 0 };
 const VIEWS = {
   'three-quarter': { pos: [5.2, 1.7, 6.9], at: [0, 0.45, 0.05] },
   front: { pos: [0, 0.75, 8.6], at: [0, 0.48, 0] },
@@ -629,9 +629,9 @@ export function mount(fig) {
   };
   const D = 320, P = new Vector3(), Q = new Vector3();
 
-  function shapeTyre(c, p) {
+  function shapeTyre(c, p, l) { // l: how far the tyre is off the road, 0 to 1; off the road it is round again
     const a = c.tyre.geometry.attributes.position, arr = a.array, b = c.base, r = c.t.r, w = c.t.w, rf = RIM + 0.012;
-    const flat = lerp3(0.05, 0.016, 0.005, p), bulge = lerp3(0.03, 0.008, 0, p), grow = 1 + 0.012 * (p - 0.5), floorY = -(r - flat);
+    const flat = lerp3(0.05, 0.016, 0.005, p) * (1 - l), bulge = lerp3(0.03, 0.008, 0, p) * (1 - l), grow = 1 + 0.012 * (p - 0.5), floorY = -(r - flat);
     for (let i = 0; i < arr.length; i += 3) {
       let x = b[i], y = b[i + 1] * grow, z = b[i + 2] * grow;
       const rho = Math.hypot(y, z), down = rho ? Math.max(0, -y / rho) : 0, wall = Math.sin(Math.PI * clamp((rho - rf) / (r - rf), 0, 1));
@@ -652,15 +652,16 @@ export function mount(fig) {
     for (const c of corners) {
       c.tilt.rotation.z = c.s * camber;
       if (c.front) c.steer.rotation.y = c.s * toe;
-      if (c.p !== st.pressure) { c.flat = shapeTyre(c, st.pressure); c.p = st.pressure; }
+      const l = c.key === 'fl' ? st.lift : 0; // the inside front wheel in a left-hand corner, which roll lifts
+      if (c.p !== st.pressure || c.l !== l) { c.flat = shapeTyre(c, st.pressure, l); c.p = st.pressure; c.l = l; }
       const flat = c.flat;
-      c.root.position.y = c.t.r - flat * 0.5;
+      c.root.position.y = c.t.r - flat * 0.5 + l * 0.05;
       // contact patch: longer and wider with less pressure, narrower and further in with more camber
       const len = 2 * Math.sqrt(c.t.r ** 2 - (c.t.r - flat) ** 2), wid = c.t.w * (0.95 + 0.1 * (1 - st.pressure)) * (1 - 0.45 * st.camber);
       c.patch.scale.set(wid, len, 1);
       c.patch.position.set(c.root.position.x - c.s * st.camber * c.t.w * 0.25, 0.004, c.z);
       c.patch.rotation.z = c.front ? c.s * toe : 0;
-      c.patch.visible = ex < 0.02;
+      c.patch.visible = ex < 0.02 && l < 0.2;
     }
     // explode: work out the rods from the assembled car first, then move every part out along its own vector
     car.updateMatrixWorld(true);
@@ -741,7 +742,7 @@ export function mount(fig) {
     },
     explode(t) { t = +t; if (Number.isFinite(t)) go('explode', clamp(t, 0, 1)); },
     highlight(id) {
-      for (const p of parts) for (const o of p.objs) for (const m of [].concat(o.material)) m.emissive.copy(C.hi).multiplyScalar(p.id === id ? 0.5 : 0);
+      for (const p of parts) for (const o of p.objs) for (const m of [].concat(o.material)) if (m.emissive) m.emissive.copy(C.hi).multiplyScalar(p.id === id ? 0.5 : 0); // lit lines have none
       request();
     },
   };
