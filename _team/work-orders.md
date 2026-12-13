@@ -222,8 +222,8 @@ Source: the "Open facts (13 Dec 2026)" section of `_team/content-gaps.md`. Branc
 |---|---|---|---|
 | 12a | Research: equations, verified textbook references, parameter sets, reference values from an independent Python check | researcher | `_team/dynamics-research.md`, `_team/dynamics-reference.py` (main folder, uncommitted; the coordinator commits) |
 | 12b | Physics core and tests | builder | branch `wo/12-dynamics-core`, worktree `../iracing_guide-wo12`, files `assets/dynamics.js`, `tests/dynamics.test.js` |
-| 12c | Lab visuals: the 3D car driven by the model, spring and damper cutaways, tyre squash, ghost car, live strips | builder, later | not started: needs 12b and Yunus's WO8f per-wheel pose (see `_team/inbox.md`) |
-| 12d | Scenario controls, guided "I understeer on entry" fixes, share link | builder, later | not started |
+| 12c | Lab visuals: the 3D car driven by the model, spring and damper cutaways, tyre squash, ghost car, live strips | builder, later | not started: needs 12b and Yunus's WO8f per-wheel pose (see `_team/inbox.md`); scope: "WO12 page plan" below |
+| 12d | Scenario controls, guided "I understeer on entry" fixes, share link | builder, later | not started; scope: "WO12 page plan" below |
 | 12e | Review: the critic checks the equations against the research and the tests, then the lab design | critic, last | not started |
 
 **What "academically correct" means (the models).**
@@ -269,3 +269,40 @@ Do not edit site files, commit or push. No AI attribution anywhere.
   - Robustness: 1,000 random in-range setups across every scenario give finite outputs, the same input gives the same output twice, and no state blows up.
   - Every reference number comes from `_team/dynamics-reference.py`'s output, copied in with a comment naming the research section; never from numbers the JavaScript itself computed.
 - **Done when.** The tests pass; `node --check` passes; `assets/dynamics.js` loads as a plain `<script>` in the browser pane with no console error and `typeof dyn` is `object`; one full-car handling step costs well under 0.1 ms in Node (report the measured number, and 5 s of simulation at 1 kHz); the log says what each test proves and what is not covered.
+
+### WO12 page plan (accepted by the owner 2026-12-13; replaces the 12c and 12d scope above)
+
+The owner reviewed the live setups page: the 3D car must be the main character, the SVG demos go, and most of the text goes because nobody reads it. The owner accepted this page:
+
+1. **The lab, full width, first on the page.** The 3D car on a constant-radius corner loop with the ideal line and the apex marked, and a ghost car on the reference setup. The reference setup is tuned close to neutral, and the effects are the model's real sizes.
+2. **"My car..." buttons.** Understeer or oversteer on entry, mid-corner or exit; nervous over kerbs; unstable under braking. Each loads a broken setup, plays it (the car runs wide and misses the apex, or steps out), suggests one or two changes, then replays with the visitor's change.
+3. **Setting chips, grouped.** Tyres (pressure, camber, toe), platform (ride height, springs, bump rubbers), anti-roll bars, dampers (low- and high-speed bump and rebound), brakes (bias), diff (preload), aero (wing). Picking a chip moves the camera to that part, shows the spring and damper in an x-ray cutaway, and switches to the situation where that setting matters:
+
+   | Situation | Settings it shows |
+   |---|---|
+   | Steady corner loop, with the line and the apex | tyre pressure, camber, anti-roll bars, springs, ride height, wing |
+   | Braking into the corner | brake bias, toe, low-speed dampers |
+   | Throttle out of the corner | diff preload, rear grip |
+   | Kerb or bump | high-speed dampers, bump rubbers |
+
+   Dampers do nothing in a steady corner, brake bias only works under braking and diff preload only on and off the throttle, so no setting is shown in a situation where it has no effect.
+4. **Below the lab, compact.** Where to start (the 7 headlines, one line each), Read your tyres, Where setups live. Every setting is a headline, one line and the car. The long text and the sources move into collapsed details; they are not deleted (accuracy and search).
+
+**Demos the owner asked for by name.**
+- Camber: the contact patch on a straight next to the same tyre in a corner, at zero and at negative camber. Negative camber gives up some patch on the straight and lays the tyre flat when the car rolls; the cost is braking and traction grip and a hot inside edge.
+- Tyre pressure: the pressure window (grip falls both above and below it), not "more pressure, less grip".
+- "Soft at first, hard after": bump rubbers (free travel, then a rubber that stiffens sharply) and low- against high-speed damping (firm for slow body movement, soft for sharp kerb hits). Compression is bump, decompression is rebound.
+
+**Removed.** The SVG demos (the `assets/demos.js` drawings and their figures); a still picture stands in when WebGL is missing. The camber drawing was correct (the car's right-front wheel seen from the front, with the body to its right) but confused the owner, which a car you can turn solves.
+
+**Not in the lab.** Balance of Performance is set by iRacing per car and cannot be changed in the garage, so it is not a setting. Where it goes is an open decision in `TODO.md`.
+
+**Dependencies.** PR #4 (WO8f, the realistic car) merged; the `pose({...})` and `points()` that Yunus's Claude proposed for `car3d.js` (see `_team/inbox.md`); 12b with the section 10 answers applied; the gaps below (12f).
+
+**Research and model gaps before the screen (12f).**
+- A reference setup close to neutral. On H4 no in-range setting reaches the neutral band today (the best is 5.8 %), so the reference car or setup needs retuning, sourced or marked REPRESENTATIVE.
+- The pressure window: how grip varies with hot pressure around the target (section 5 has the range as SKETCH).
+- Diff preload: a limited-slip differential model and its range (the core has no differential).
+- Bump rubbers: a gap and stiffness, sourced or REPRESENTATIVE (section 10 recommends leaving them out as a slider; the plan wants them).
+- Traction control and ABS: iRacing does not publish the logic. Decide whether to show them at all, and if so as a labelled simple model.
+- Effect size: how far off the line (metres per lap, steering held) each setting's in-range change moves the car, so the ghost-car gap is known before the design.

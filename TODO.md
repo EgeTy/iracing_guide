@@ -9,9 +9,12 @@ Open work for the iRacing Guide. Add new items under "Open", and move an item to
 - [ ] **WO12** The dynamics lab: the setups page will open with a premium, physics-driven animation lab (bumps, kerbs, braking and understeer, with tyre, spring and damper compression, and setup changes that visibly correct the car). Physics first, verified by tests, visuals after. Details: `_team/work-orders.md` (WO12).
   - [x] 12a Research: equations, verified references, parameter sets, Python reference values (`_team/dynamics-research.md`, `_team/dynamics-reference.py`). **Ege**, pushed 2026-12-13; all nine sections ready, reference values are the real output of the independent script.
   - [ ] 12b Physics core and tests (`assets/dynamics.js`, `tests/dynamics.test.js`). **Ege**, in progress (2026-12-13), branch `wo/12-dynamics-core`. Adds new files only; touches none of `car3d.js`, `assets/vendor/`, `demos.js` or `setups/`.
-  - [ ] 12c Lab visuals (the 3D car driven by the model, spring and damper cutaways, tyre squash, ghost car, live strips). Unclaimed: waits for 12b and for WO8f's per-wheel pose (see the inbox).
-  - [ ] 12d Scenario controls, guided "I understeer on entry" fixes, share link. Unclaimed, after 12c.
+  - [ ] 12c The lab, per the accepted page plan (`_team/work-orders.md`, "WO12 page plan"): the 3D car full width at the top on a corner loop with the line, the apex and a ghost car; setting chips that move the camera and x-ray the spring and damper; the SVG demos removed; the page text cut to headlines with the details collapsed. Unclaimed: waits for PR #4, the pose API (inbox) and 12f.
+  - [ ] 12d "My car..." buttons: broken setups for understeer or oversteer on entry, mid-corner and exit, kerbs and braking, played, fixed and replayed; share link. Unclaimed, after 12c.
   - [ ] 12e Review: equations against the research and tests, then the lab design. Ege's critic, last.
+  - [ ] 12f Research and model gaps for the plan: a near-neutral reference setup, the tyre pressure window, a diff preload model, bump rubbers, a TC and ABS decision, metres off the line per setting. Unclaimed.
+- [ ] Decide (owner): show only real effect sizes, or add a labelled "exaggerate" switch. The coordinator recommends real sizes by default plus the switch.
+- [ ] Decide (owner): Balance of Performance as a short card on the cars and series pages (the coordinator recommends this) or in the lab. It is not a setup setting.
 - [ ] Owner screenshots, then a hero and start-guide photo pass (C27, C38; 51 tracks still show the store tile).
 - [ ] 2027 Season 2 data update when iRacing publishes the schedule PDF (README, "Updating for a new season").
 - [ ] After 21 Dec 2026: update or remove `OFFER` in `assets/data.js` (the 40% offer ends). `OFFER` only hides the `data-offer` text; the end date is also typed into the page text (`buy/`, `start/`), so edit those too.

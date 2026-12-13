@@ -849,6 +849,293 @@ def section67():
           f' lengths 12, 13.5, 11, 12.5, 12 m (total 61 m), lane offset 1 m')
 
 
+# ---------------------------------------------------------------- section 10: answers to the builder (12b)
+def expm(M):
+    """Matrix exponential: scaling and squaring of a Taylor series (numpy has none)."""
+    nrm = np.abs(M).sum(axis=1).max()
+    n = max(0, int(math.ceil(math.log2(nrm))) + 1) if nrm > 0 else 0
+    A, E, T = M / 2 ** n, np.eye(len(M)), np.eye(len(M))
+    for k in range(1, 18):
+        T = T @ A / k
+        E = E + T
+    for _ in range(n):
+        E = E @ E
+    return E
+
+
+def preview_gains(P, V, Tp, dtp):
+    """Linear bicycle (3.2) plus y and psi in a frame fixed at the car now, zero-order hold over dtp.
+    Returns rows F (free response of y at t_k = k dtp from [vy, r, 0, 0]) and g (y at t_k per radian of held steer)."""
+    bk = bicycle(P, V, SETUP)
+    M = np.zeros((5, 5))
+    M[:2, :2] = bk['A'] * dtp
+    M[2, 0], M[2, 3], M[3, 1] = dtp, V * dtp, dtp
+    M[:2, 4] = bk['B'] * dtp
+    E = expm(M)
+    Ad, Bd = E[:4, :4], E[:4, 4]
+    N = max(1, int(round(Tp / dtp)))
+    F, g, Phi, gam = np.zeros((N, 4)), np.zeros(N), np.eye(4), np.zeros(4)
+    for k in range(N):
+        gam = Ad @ gam + Bd
+        Phi = Ad @ Phi
+        F[k], g[k] = Phi[2], gam[2]
+    return F, g, dtp * np.arange(1, N + 1)
+
+
+class PreviewDriver:
+    """10.1: the steer held constant over the preview window that best fits (least squares) the path's lateral position at
+    t_k = k dtp, k = 1..Tp/dtp, predicted by the linear bicycle at the current speed. No delay. Path: points every ds metres."""
+
+    def __init__(self, P, px, py, Tp=0.4, dtp=0.02, dmax=25 * DEG, ds=0.25):
+        self.P, self.px, self.py, self.Tp, self.dtp, self.dmax, self.ds = P, px, py, Tp, dtp, dmax, ds
+        self.cache, self.near = {}, 0
+
+    def __call__(self, s, t):
+        X, Y, psi, vx, vy, r = s
+        V = max(math.hypot(vx, vy), 5.0)
+        key = round(V * 2) / 2          # shortcut: gains cached per 0.5 m/s of speed
+        if key not in self.cache:
+            self.cache[key] = preview_gains(self.P, key, self.Tp, self.dtp)
+        F, g, tk = self.cache[key]
+        lo, hi = self.near, min(len(self.px), self.near + 200)
+        self.near = lo + int(np.argmin((self.px[lo:hi] - X) ** 2 + (self.py[lo:hi] - Y) ** 2))
+        j1 = min(len(self.px), self.near + int((V * tk[-1] + 10) / self.ds) + 2)
+        dx, dy = self.px[self.near:j1] - X, self.py[self.near:j1] - Y
+        c, sn = math.cos(psi), math.sin(psi)
+        xl = np.maximum.accumulate(c * dx + sn * dy)   # shortcut: path ahead taken as monotone in the car's x (true for turns under about 60 deg in the window)
+        target = np.interp(V * tk, xl, -sn * dx + c * dy)
+        d = float((target - F @ np.array([vy, r, 0.0, 0.0])) @ g / (g @ g))
+        return min(max(d, -self.dmax), self.dmax)
+
+
+def speed_hold(P, target, kv=2.0):
+    """Speed controller of 7.4 with feedforward: target(s, t) -> (speed, its rate of change). Returns (drive N, brake N)."""
+    m = P['mass']
+
+    def drive(s, t, V):
+        vt, aff = target(s, t)
+        FLf, FLr, FD, _ = aero(P, SETUP, V)
+        want = m * (kv * (vt - s[3]) + aff) + FD + P['fr'] * (m * G + FLf + FLr)
+        return min(max(want, 0.0), P['FdMax'], P['power'] / max(s[3], 5.0)), max(-want, 0.0)
+    return drive
+
+
+def planar_run(P, setup, s0, T, dt, steer, drive, stop=None):
+    """10.1: planar double track, states [X, Y, psi, vx, vy, r]; tyres of 3.3 to 3.5; quasi-static loads (2.5) from the
+    previous step's accelerations (no ride DOF: a simpler car than the builder's 7-DOF one). RK4, loads held over a step."""
+    xs, ys = wheel_geom(P)
+    m, Iz, bb = P['mass'], P['Iz'], force_share(P, setup)
+    s, acc, t, out = np.array(s0, float), (0.0, 0.0), 0.0, []
+    for _ in range(int(round(T / dt))):
+        Fz, x = loads(P, acc[0], acc[1], math.hypot(s[3], s[4]), setup)
+        Fz = np.maximum(Fz, 0.0)
+        delta = steer(s, t)
+        Fd, Fb = drive(s, t, math.hypot(s[3], s[4]))
+        fx = [-bb * Fb / 2, -bb * Fb / 2, (Fd - (1 - bb) * Fb) / 2, (Fd - (1 - bb) * Fb) / 2]
+
+        def f(z):
+            X, Y, psi, vx, vy, r = z
+            FX, FY, used, al, fyw, fymax = tyre_forces(P, setup, Fz, x['phi'], vx, vy, r, delta, fx)
+            ax, ay = (FX.sum() - x['FD'] - P['fr'] * Fz.sum()) / m, FY.sum() / m
+            return (np.array([vx * math.cos(psi) - vy * math.sin(psi), vx * math.sin(psi) + vy * math.cos(psi), r,
+                              ax + vy * r, ay - vx * r, np.sum(xs * FY - ys * FX) / Iz]), (ax, ay, used))
+        k1, info = f(s)
+        k2, _ = f(s + dt / 2 * k1)
+        k3, _ = f(s + dt / 2 * k2)
+        k4, _ = f(s + dt * k3)
+        s = s + dt / 6 * (k1 + 2 * k2 + 2 * k3 + k4)
+        t += dt
+        acc = info[:2]
+        out.append((t, s.copy(), delta, info))
+        if stop and stop(s):
+            break
+    return out
+
+
+# body outline from the CG: WO8b length 4.70 m (SOURCED median), width 2.04 m (SOURCED), overhangs 0.95 / 1.05 m (design)
+BODY_FRONT, BODY_REAR, BODY_HALFW = 1.485 + 0.95, 1.215 + 1.05, 1.02
+OUTLINE = np.array([(x, y) for x in np.linspace(-BODY_REAR, BODY_FRONT, 11) for y in (-BODY_HALFW, BODY_HALFW)]
+                   + [(x, y) for x in (-BODY_REAR, BODY_FRONT) for y in np.linspace(-BODY_HALFW, BODY_HALFW, 5)])
+
+
+def lane_track(W=2.04):
+    """ISO 3888-2:2011 sections 1, 3, 5 as (x0, x1, centre y, width); section 3 to the LEFT (+y) as Figure 1 draws it;
+    section 5 on section 1's centreline (SKETCH). Reference path: cosine transitions between the centrelines (10.1)."""
+    w1, w3, w5 = 1.1 * W + 0.25, W + 1, max(3.0, 1.3 * W + 0.25)
+    y3 = w1 / 2 + 1 + w3 / 2
+    secs = [(0.0, 12.0, 0.0, w1), (25.5, 36.5, y3, w3), (49.0, 61.0, 0.0, w5)]
+    px = np.arange(-60.0, 140.0001, 0.25)
+    u1, u2 = np.clip((px - 12) / 13.5, 0, 1), np.clip((px - 36.5) / 12.5, 0, 1)
+    py = np.where(px < 30.5, y3 * (1 - np.cos(np.pi * u1)) / 2, y3 * (1 + np.cos(np.pi * u2)) / 2)
+    return secs, px, py, y3
+
+
+def h9_run(V, Tp=0.4, dtp=0.02, dt=2e-3):
+    """Body-outline margin to the section edges (m, negative = a cone hit), peak |ay| and steer inside the track."""
+    secs, px, py, _ = lane_track()
+    out = planar_run(GT3, SETUP, [-20.0, 0, 0, V, 0, 0], 12.0, dt, PreviewDriver(GT3, px, py, Tp, dtp),
+                     speed_hold(GT3, lambda s, t: (V, 0.0)), stop=lambda s: s[0] > 66 or abs(math.atan2(s[4], s[3])) > 20 * DEG)
+    marg, aym, dm = [9.0, 9.0, 9.0], 0.0, 0.0
+    for t, s, d, info in out:
+        c, sn = math.cos(s[2]), math.sin(s[2])
+        WX, WY = s[0] + c * OUTLINE[:, 0] - sn * OUTLINE[:, 1], s[1] + sn * OUTLINE[:, 0] + c * OUTLINE[:, 1]
+        for k, (x0, x1, yc, w) in enumerate(secs):
+            mk = (WX >= x0) & (WX <= x1)
+            if mk.any():
+                marg[k] = min(marg[k], float(np.min(np.minimum(yc + w / 2 - WY[mk], WY[mk] - (yc - w / 2)))))
+        if 0 <= s[0] <= 61:
+            aym, dm = max(aym, abs(info[1])), max(dm, abs(d))
+    return marg, aym, dm
+
+
+def brake_decel(P, V, setup=SETUP):
+    """Lock-limited steady deceleration at speed V with the setup's bias (the loop of section 3's brake check)."""
+    m, bb = P['mass'], force_share(P, setup)
+    gyF, gyR, axb = setup['camberF'] * DEG, setup['camberR'] * DEG, -G
+    for _ in range(200):
+        Fz, x = loads(P, axb, 0, V, setup)
+        DxF, DxR = 2 * mf_dx(P, Fz[0], gyF, setup['pressure'], 'F'), 2 * mf_dx(P, Fz[2], gyR, setup['pressure'], 'R')
+        axn = -(min(DxF / bb, DxR / (1 - bb)) + x['FD'] + P['fr'] * Fz.sum()) / m
+        if abs(axn - axb) < 1e-10:
+            break
+        axb = axn
+    return -axb
+
+
+def h6_path(R=80.0, ds=0.25):
+    x, y, h = [0.0], [0.0], 0.0
+    n = int(round(R * math.pi / 2 / ds))
+    for i in range(int(200 / ds) + n + int(200 / ds)):
+        da = (math.pi / 2) / n if int(200 / ds) <= i < int(200 / ds) + n else 0.0
+        x.append(x[-1] + ds * math.cos(h + da / 2))
+        y.append(y[-1] + ds * math.sin(h + da / 2))
+        h += da
+    px, py = np.array(x), np.array(y)
+    return px, py, np.concatenate([[0.0], np.cumsum(np.hypot(np.diff(px), np.diff(py)))])
+
+
+def h6_run(ramp, aplan, V0=250 / 3.6, V1=120 / 3.6, R=80.0, Tp=0.4, dt=2e-3):
+    """ramp: seconds from no throttle to full from the apex (0 = a step), or None = hold V1 to the end."""
+    px, py, sarr = h6_path(R)
+    sArc, sApex, sOut = 200.0, 200.0 + R * math.pi / 4, 200.0 + R * math.pi / 2
+    drv = PreviewDriver(GT3, px, py, Tp)
+    hold = speed_hold(GT3, lambda s, t: ((V0, 0.0) if math.sqrt(V1 ** 2 + 2 * aplan * max(sArc - sarr[drv.near], 0)) >= V0
+                                        else (math.sqrt(V1 ** 2 + 2 * aplan * (sArc - sarr[drv.near])), -aplan)) if sarr[drv.near] < sArc else (V1, 0.0))
+    st = {}
+
+    def drive(s, t, V):
+        if ramp is None or sarr[drv.near] < sApex:
+            return hold(s, t, V)
+        st.setdefault('t0', t)
+        thr = 1.0 if ramp == 0 else min(1.0, (t - st['t0']) / ramp)
+        return thr * min(GT3['FdMax'], GT3['power'] / max(s[3], 5.0)), 0.0
+    out = planar_run(GT3, SETUP, [0, 0, 0, V0, 0, 0], 16.0, dt, drv, drive,
+                     stop=lambda s: abs(math.atan2(s[4], s[3])) > 15 * DEG or sarr[drv.near] > sarr[-1] - 40)
+    beta = err = rear = 0.0
+    vapex = vexit = None
+    for t, s, d, info in out:
+        i = int(np.argmin((px - s[0]) ** 2 + (py - s[1]) ** 2))
+        err, beta = max(err, math.hypot(px[i] - s[0], py[i] - s[1])), max(beta, abs(math.atan2(s[4], s[3])))
+        if sarr[i] < sApex:
+            vapex = math.hypot(s[3], s[4])
+        else:
+            rear = max(rear, info[2][2], info[2][3])
+        if vexit is None and sarr[i] >= sOut + 100:
+            vexit = math.hypot(s[3], s[4])
+    return dict(spun=beta > 15 * DEG, beta=beta, err=err, rear=rear, vapex=vapex, vexit=vexit)
+
+
+def h1_run(rate, R=80.0, ay0=2.0, ay_at=10.0, Tp=0.4, dt=2e-3):
+    """Skidpad with the speed raised so the target ay = ay0 + rate t (feedforward); steer averaged over +/-0.25 s where ay = ay_at."""
+    sol, _ = skidpad(GT3, SETUP, R, math.sqrt(ay0 * R))
+    n = int(round(R * 6 * math.pi / 0.25))
+    th = np.arange(n + 1) * 0.25 / R
+    px, py = R * np.sin(th), R * (1 - np.cos(th))
+    V0 = math.sqrt(ay0 * R)
+
+    def target(s, t):
+        a = ay0 + rate * t
+        return math.sqrt(a * R), rate * R / (2 * math.sqrt(a * R))
+    out = planar_run(GT3, SETUP, [0, 0, 0, V0 * math.cos(sol[1]), V0 * math.sin(sol[1]), V0 / R], (ay_at - ay0) / rate + 2.0, dt,
+                     PreviewDriver(GT3, px, py, Tp), speed_hold(GT3, target))
+    ts = np.array([o[0] for o in out])
+    ays = np.array([o[3][1] for o in out])
+    ds = np.array([o[2] for o in out])
+    tc = ts[np.argmax(ays >= ay_at)]
+    w = np.abs(ts - tc) <= 0.25
+    return float(ds[w].mean()), float(tc)
+
+
+def section10():
+    P = GT3
+    print('=' * 78)
+    print('SECTION 10: ANSWERS TO THE BUILDER (12b); planar double track of 10.1, dt 2e-3, preview driver Tp 0.4 s, dtp 0.02 s unless stated')
+    secs, px, py, y3 = lane_track()
+    print(f'H9 lane change, ISO 3888-2:2011, W 2.04 m: section widths {secs[0][3]:.3f}, {secs[1][3]:.3f}, {secs[2][3]:.3f} m; centre of section 3 at y = +{y3:.4f} m (left);'
+          f' body outline {BODY_FRONT:.3f} m ahead of and {BODY_REAR:.3f} m behind the CG, half width {BODY_HALFW} m; speed held; start x = -20 m')
+    print('  margin = least distance from the body outline to a section edge while the body is inside that section (m; negative = a cone hit)')
+    for Tp in (0.3, 0.4, 0.5):
+        for Vk in (40, 50, 60, 70, 75, 80, 90):
+            mg, aym, dm = h9_run(Vk / 3.6, Tp)
+            k = int(np.argmin(mg))
+            print(f'  Tp {Tp} s, {Vk} km/h: margins s1 {mg[0]:+.4f}, s3 {mg[1]:+.4f}, s5 {mg[2]:+.4f}; least {mg[k]:+.4f} in section {2 * k + 1} -> {"pass" if mg[k] >= 0 else "FAIL"};'
+                  f' peak |ay| {aym / G:.3f} g, peak steer {dm / DEG:.3f} deg')
+    lo, hi = 70.0, 90.0
+    for _ in range(7):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if min(h9_run(mid / 3.6)[0]) >= 0 else (lo, mid)
+    print(f'  highest passing entry speed with Tp 0.4 s (bisection on 70 to 90 km/h): {lo:.2f} to {hi:.2f} km/h')
+    a, b = min(h9_run(70 / 3.6, dt=2e-3)[0]), min(h9_run(70 / 3.6, dt=1e-3)[0])
+    c2 = min(h9_run(70 / 3.6, dtp=0.01)[0])
+    print(f'  step checks at 70 km/h: least margin dt 2e-3 {a:+.4f}, dt 1e-3 {b:+.4f}; dtp 0.01 {c2:+.4f}')
+
+    V0, V1 = 250 / 3.6, 120 / 3.6
+    a250, a120 = brake_decel(P, V0), brake_decel(P, V1)
+    Vs = np.linspace(V1, V0, 400)
+    dist = float(np.trapezoid(Vs / np.array([brake_decel(P, v) for v in Vs]), Vs))
+    aplan = 0.9 * a120
+    print(f'H6 corner, path 200 m straight, R 80 m left through 90 deg, 200 m straight; 250 -> 120 km/h:')
+    print(f'  lock-limited deceleration (bias {SETUP["brakeBias"]}) {a250:.4f} m/s^2 at 250 km/h, {a120:.4f} at 120 km/h; braking distance with it, integrated over speed, {dist:.3f} m'
+          f' (with the 250 km/h value throughout: {(V0 ** 2 - V1 ** 2) / (2 * a250):.3f} m)')
+    print(f'  speed target: braking curve V = sqrt(V1^2 + 2 a_plan (s_arc - s)), a_plan = 0.9 x {a120:.4f} = {aplan:.4f} m/s^2, feedforward -a_plan; curve starts {(V0 ** 2 - V1 ** 2) / (2 * aplan):.3f} m before the arc')
+    for ramp in (None, 0, 1.0, 1.5, 2.0, 2.5, 3.0):
+        r = h6_run(ramp, aplan)
+        name = 'hold 120 km/h to the end' if ramp is None else ('full throttle step at the apex' if ramp == 0 else f'throttle ramp 0 to 1 over {ramp} s from the apex')
+        vx = f'{r["vexit"] * 3.6:.2f} km/h' if r['vexit'] else 'not reached'
+        print(f'  {name}: speed at the apex {r["vapex"] * 3.6:.3f} km/h; peak rear wheel grip use after the apex {r["rear"]:.4f}; peak |beta| {r["beta"] / DEG:.3f} deg;'
+              f' peak path error {r["err"]:.3f} m; {"SPIN (|beta| > 15 deg)" if r["spun"] else "no spin"}; speed 100 m after the arc {vx}')
+
+    qs = skidpad(P, SETUP, 80.0, math.sqrt(10.0 * 80.0))
+    print(f'H1 skidpad R 80 m, steer where ay first reaches 10 m/s^2 (mean over +/-0.25 s) against the quasi-steady solver at ay 10 ({qs[0][0] / DEG:.5f} deg):')
+    for rate in (0.5, 0.25):
+        d, tcross = h1_run(rate)
+        print(f'  rate {rate} m/s^2 per s: ax at ay 10 = rate R / (2 V) = {rate * 80 / (2 * math.sqrt(800)):.4f} m/s^2; steer {d / DEG:.5f} deg at t {tcross:.3f} s, {100 * (d - qs[0][0]) / qs[0][0]:+.3f} % from the solver')
+
+    c = corner(P, 'F')
+    print('settings: front static ride height that gives the manuals\' dynamic front targets at 250 km/h (springs and tyres in series, aero at reference heights as section 2):')
+    krF = D['kwF'] * P['ktF'] / (D['kwF'] + P['ktF'])
+    FLf, FLr, FD, aB = aero(P, SETUP, V0)
+    for tgt in (0.0175, 0.035, 0.040):
+        print(f'  dynamic front {tgt * 1000:.1f} mm <- static front {(tgt + FLf / 2 / krF) * 1000:.3f} mm (front drop at 250 km/h {FLf / 2 / krF * 1000:.3f} mm)')
+    print('skyhook (7.5), front quarter car, linear: passive cw = mean of bump and rebound LS; c_sky for a body-only damping ratio of 0.7:')
+    cw = c['mrd'] ** 2 * (c['cbl'] + c['crl']) / 2
+    csky = 2 * 0.7 * math.sqrt(c['kw'] * c['ms'])
+    b0, b1 = np.array([0, 0, 0, c['kt'] / c['mu']]), np.array([0, 0, 0, c['ct'] / c['mu']])
+    fs = np.linspace(0.2, 40, 39801)
+    for name, extra in (('passive', 0.0), (f'passive + skyhook c_sky {csky:.2f} N s/m', csky)):
+        A = qc_linear_A(c, cw)
+        A[2, 2] -= extra / c['ms']
+        zs, fz = [], []
+        for f in fs:
+            w = 2 * math.pi * f
+            X = np.linalg.solve(1j * w * np.eye(4) - A, b0 + 1j * w * b1)
+            zs.append(abs(X[0]))
+            fz.append(abs((c['kt'] + 1j * w * c['ct']) * (1 - X[1])))
+        i, j = int(np.argmax(zs)), int(np.argmax(fz))
+        print(f'  {name}: peak |zs/zr| {zs[i]:.6f} at {fs[i]:.3f} Hz; peak |Fz_dyn/zr| {fz[j]:.1f} N/m at {fs[j]:.3f} Hz')
+    print(f'  semi-active on/off limits from the model damper slopes (wheel rate): c_min = MRd^2 cbh = {c["mrd"] ** 2 * c["cbh"]:.2f}, c_max = MRd^2 crl = {c["mrd"] ** 2 * c["crl"]:.2f} N s/m')
+
+
 def main():
     print('dynamics-reference.py: WO12 reference values (teaching model, REPRESENTATIVE GT3 parameters)')
     print('numpy', np.__version__)
@@ -859,6 +1146,7 @@ def main():
     section2()
     section3()
     section67()
+    section10()
 
 
 if __name__ == '__main__':

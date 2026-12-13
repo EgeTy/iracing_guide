@@ -16,12 +16,13 @@ Reference numbers come only from `_team/dynamics-reference.py` (run it with `pyt
 | 1 | Quarter car, bilinear damper, motion ratio, tyre | READY |
 | 2 | Full-car ride (7 DOF), roll, pitch, load transfer | READY |
 | 3 | Handling: bicycle model, double-track, Magic Formula tyre, aero | READY |
-| 9 | Reference values for sections 1 to 3, 6 and 7 (script output) | READY |
+| 9 | Reference values for sections 1 to 3, 6, 7 and 10 (script output) | READY |
 | 4 | Representative GT3 parameter set | READY |
 | 5 | Setting map (iRacing controls to model parameters) | READY |
 | 6 | Scenario catalogue (exact inputs, expected results) | READY |
 | 7 | Control-theory tools | READY |
 | 8 | References, each checked | READY |
+| 10 | Answers to the builder (12b): H9 driver, H6 exit, H1 rate, inputs, ranges, skyhook | READY |
 
 Conventions used everywhere (STANDARD; vehicle axes as in ISO 8855: x forward, y to the left, z up):
 - Displacements are measured from static equilibrium unless the symbol says "absolute". Vertical displacements are positive **up**.
@@ -515,7 +516,7 @@ No wheel spin or slip ratio, no tyre relaxation length (forces follow slip and l
 
 ---
 
-## 9. Reference values for sections 1 to 3, 6 and 7 (real output of `_team/dynamics-reference.py`)
+## 9. Reference values for sections 1 to 3, 6, 7 and 10 (real output of `_team/dynamics-reference.py`)
 
 Run with `python _team/dynamics-reference.py` (Python 3.14.3, numpy 2.5.2 here; about 10 seconds). The block below is pasted by script from that run, unedited. If the parameter set changes, re-run and re-paste; never edit a number by hand.
 
@@ -793,6 +794,54 @@ quarter-car frequency response, front corner, linear damper cw = 7550.12 N s/m (
 low grip (LMUY = LMUX = 0.6), skidpad R = 80 m: limit ay 10.4040 m/s^2 (1.06091 g) at V 28.8555 m/s; axle use F 0.9443 R 0.8940
    at ay 6: delta 2.22750 deg, K(ay) 0.70202 deg/g
 ISO 3888-2:2011 lane widths for vehicle width 2.04 m (Table 1): section 1 2.494 m, section 3 3.040 m, section 5 3.000 m; lengths 12, 13.5, 11, 12.5, 12 m (total 61 m), lane offset 1 m
+==============================================================================
+SECTION 10: ANSWERS TO THE BUILDER (12b); planar double track of 10.1, dt 2e-3, preview driver Tp 0.4 s, dtp 0.02 s unless stated
+H9 lane change, ISO 3888-2:2011, W 2.04 m: section widths 2.494, 3.040, 3.000 m; centre of section 3 at y = +3.7670 m (left); body outline 2.435 m ahead of and 2.265 m behind the CG, half width 1.02 m; speed held; start x = -20 m
+  margin = least distance from the body outline to a section edge while the body is inside that section (m; negative = a cone hit)
+  Tp 0.3 s, 40 km/h: margins s1 +0.1568, s3 +0.1587, s5 +0.1040; least +0.1040 in section 5 -> pass; peak |ay| 0.979 g, peak steer 12.492 deg
+  Tp 0.3 s, 50 km/h: margins s1 +0.1402, s3 +0.1532, s5 +0.0836; least +0.0836 in section 5 -> pass; peak |ay| 1.320 g, peak steer 13.792 deg
+  Tp 0.3 s, 60 km/h: margins s1 +0.1214, s3 +0.0527, s5 -0.0821; least -0.0821 in section 5 -> FAIL; peak |ay| 1.524 g, peak steer 17.103 deg
+  Tp 0.3 s, 70 km/h: margins s1 +0.1012, s3 -0.2387, s5 -0.1816; least -0.2387 in section 3 -> FAIL; peak |ay| 1.585 g, peak steer 17.887 deg
+  Tp 0.3 s, 75 km/h: margins s1 +0.0935, s3 -0.3948, s5 -0.6076; least -0.6076 in section 5 -> FAIL; peak |ay| 1.612 g, peak steer 22.879 deg
+  Tp 0.3 s, 80 km/h: margins s1 +0.0846, s3 -0.4902, s5 -1.0823; least -1.0823 in section 5 -> FAIL; peak |ay| 1.635 g, peak steer 25.000 deg
+  Tp 0.3 s, 90 km/h: margins s1 +0.0635, s3 -0.5999, s5 -2.1032; least -2.1032 in section 5 -> FAIL; peak |ay| 1.663 g, peak steer 25.000 deg
+  Tp 0.4 s, 40 km/h: margins s1 +0.1193, s3 +0.2094, s5 +0.1694; least +0.1193 in section 1 -> pass; peak |ay| 0.776 g, peak steer 9.765 deg
+  Tp 0.4 s, 50 km/h: margins s1 +0.0890, s3 +0.2220, s5 +0.1838; least +0.0890 in section 1 -> pass; peak |ay| 0.982 g, peak steer 8.795 deg
+  Tp 0.4 s, 60 km/h: margins s1 +0.0540, s3 +0.2365, s5 +0.1955; least +0.0540 in section 1 -> pass; peak |ay| 1.189 g, peak steer 8.259 deg
+  Tp 0.4 s, 70 km/h: margins s1 +0.0215, s3 +0.2150, s5 +0.1676; least +0.0215 in section 1 -> pass; peak |ay| 1.376 g, peak steer 8.374 deg
+  Tp 0.4 s, 75 km/h: margins s1 +0.0033, s3 +0.1829, s5 +0.1084; least +0.0033 in section 1 -> pass; peak |ay| 1.460 g, peak steer 8.529 deg
+  Tp 0.4 s, 80 km/h: margins s1 -0.0145, s3 +0.1237, s5 -0.0082; least -0.0145 in section 1 -> FAIL; peak |ay| 1.551 g, peak steer 9.432 deg
+  Tp 0.4 s, 90 km/h: margins s1 -0.0484, s3 -0.0270, s5 -0.6277; least -0.6277 in section 5 -> FAIL; peak |ay| 1.658 g, peak steer 13.413 deg
+  Tp 0.5 s, 40 km/h: margins s1 +0.0742, s3 +0.2496, s5 +0.2164; least +0.0742 in section 1 -> pass; peak |ay| 0.626 g, peak steer 7.883 deg
+  Tp 0.5 s, 50 km/h: margins s1 +0.0275, s3 +0.2407, s5 +0.1716; least +0.0275 in section 1 -> pass; peak |ay| 0.832 g, peak steer 7.150 deg
+  Tp 0.5 s, 60 km/h: margins s1 -0.0271, s3 +0.1406, s5 +0.0638; least -0.0271 in section 1 -> FAIL; peak |ay| 1.066 g, peak steer 6.964 deg
+  Tp 0.5 s, 70 km/h: margins s1 -0.0764, s3 +0.0320, s5 -0.0673; least -0.0764 in section 1 -> FAIL; peak |ay| 1.334 g, peak steer 7.235 deg
+  Tp 0.5 s, 75 km/h: margins s1 -0.1013, s3 -0.0217, s5 -0.1571; least -0.1571 in section 5 -> FAIL; peak |ay| 1.421 g, peak steer 7.482 deg
+  Tp 0.5 s, 80 km/h: margins s1 -0.1321, s3 -0.0746, s5 -0.2767; least -0.2767 in section 5 -> FAIL; peak |ay| 1.516 g, peak steer 7.867 deg
+  Tp 0.5 s, 90 km/h: margins s1 -0.1796, s3 -0.1865, s5 -0.6274; least -0.6274 in section 5 -> FAIL; peak |ay| 1.642 g, peak steer 9.014 deg
+  highest passing entry speed with Tp 0.4 s (bisection on 70 to 90 km/h): 75.62 to 75.78 km/h
+  step checks at 70 km/h: least margin dt 2e-3 +0.0215, dt 1e-3 +0.0192; dtp 0.01 +0.0256
+H6 corner, path 200 m straight, R 80 m left through 90 deg, 200 m straight; 250 -> 120 km/h:
+  lock-limited deceleration (bias 0.56) 23.4445 m/s^2 at 250 km/h, 17.0778 at 120 km/h; braking distance with it, integrated over speed, 92.089 m (with the 250 km/h value throughout: 79.153 m)
+  speed target: braking curve V = sqrt(V1^2 + 2 a_plan (s_arc - s)), a_plan = 0.9 x 17.0778 = 15.3700 m/s^2, feedforward -a_plan; curve starts 120.736 m before the arc
+  hold 120 km/h to the end: speed at the apex 118.798 km/h; peak rear wheel grip use after the apex 0.7598; peak |beta| 1.919 deg; peak path error 0.274 m; no spin; speed 100 m after the arc 119.99 km/h
+  full throttle step at the apex: speed at the apex 118.798 km/h; peak rear wheel grip use after the apex 1.0000; peak |beta| 15.006 deg; peak path error 1.018 m; SPIN (|beta| > 15 deg); speed 100 m after the arc not reached
+  throttle ramp 0 to 1 over 1.0 s from the apex: speed at the apex 118.798 km/h; peak rear wheel grip use after the apex 1.0000; peak |beta| 15.048 deg; peak path error 1.057 m; SPIN (|beta| > 15 deg); speed 100 m after the arc not reached
+  throttle ramp 0 to 1 over 1.5 s from the apex: speed at the apex 118.798 km/h; peak rear wheel grip use after the apex 1.0000; peak |beta| 15.036 deg; peak path error 1.748 m; SPIN (|beta| > 15 deg); speed 100 m after the arc 166.88 km/h
+  throttle ramp 0 to 1 over 2.0 s from the apex: speed at the apex 118.798 km/h; peak rear wheel grip use after the apex 0.9815; peak |beta| 2.867 deg; peak path error 0.478 m; no spin; speed 100 m after the arc 172.69 km/h
+  throttle ramp 0 to 1 over 2.5 s from the apex: speed at the apex 118.798 km/h; peak rear wheel grip use after the apex 0.9229; peak |beta| 2.075 deg; peak path error 0.382 m; no spin; speed 100 m after the arc 169.83 km/h
+  throttle ramp 0 to 1 over 3.0 s from the apex: speed at the apex 118.798 km/h; peak rear wheel grip use after the apex 0.8726; peak |beta| 1.919 deg; peak path error 0.334 m; no spin; speed 100 m after the arc 166.59 km/h
+H1 skidpad R 80 m, steer where ay first reaches 10 m/s^2 (mean over +/-0.25 s) against the quasi-steady solver at ay 10 (2.53558 deg):
+  rate 0.5 m/s^2 per s: ax at ay 10 = rate R / (2 V) = 0.7071 m/s^2; steer 2.59437 deg at t 16.324 s, +2.318 % from the solver
+  rate 0.25 m/s^2 per s: ax at ay 10 = rate R / (2 V) = 0.3536 m/s^2; steer 2.56888 deg at t 32.640 s, +1.313 % from the solver
+settings: front static ride height that gives the manuals' dynamic front targets at 250 km/h (springs and tyres in series, aero at reference heights as section 2):
+  dynamic front 17.5 mm <- static front 38.332 mm (front drop at 250 km/h 20.832 mm)
+  dynamic front 35.0 mm <- static front 55.832 mm (front drop at 250 km/h 20.832 mm)
+  dynamic front 40.0 mm <- static front 60.832 mm (front drop at 250 km/h 20.832 mm)
+skyhook (7.5), front quarter car, linear: passive cw = mean of bump and rebound LS; c_sky for a body-only damping ratio of 0.7:
+  passive: peak |zs/zr| 1.787951 at 2.881 Hz; peak |Fz_dyn/zr| 376344.8 N/m at 17.427 Hz
+  passive + skyhook c_sky 7529.98 N s/m: peak |zs/zr| 0.989998 at 0.200 Hz; peak |Fz_dyn/zr| 378752.4 N/m at 17.289 Hz
+  semi-active on/off limits from the model damper slopes (wheel rate): c_min = MRd^2 cbh = 2095.25, c_max = MRd^2 crl = 9175.75 N s/m
 ```
 
 ---
@@ -939,6 +988,8 @@ Directions marked SOURCED come from iRacing's GT3 manuals (BMW M4 GT3: [manual](
 
 ## 6. Scenario catalogue (exact inputs and sanity targets)
 
+**Section 10 replaces the H1 rate, the H6 speed target and exit, and the H9 track, driver and pass criterion below.**
+
 Common rules for every scenario:
 - Car and setup: section 4 unless the row says otherwise. Start from static equilibrium (all states zero, loads static) unless the row gives another start. Integrator: RK4, fixed step 1e-4 s for ride scenarios with kerbs, 1e-3 s allowed for the rest; output sampled every 1/60 s for the animation.
 - Road inputs are closed forms of distance travelled `s` (so `zr(t) = profile(s(t))` and `dzr/dt = profile'(s) * vx`); the rear wheels see the same profile `L / vx` later (wheelbase delay, 2.3). A half-sine is `HS(h, Lb, s0)`: `h sin(pi (s - s0) / Lb)` for `s0 <= s <= s0 + Lb`, else 0.
@@ -1003,7 +1054,7 @@ kappa = 2 e / l_d^2                            (pure-pursuit curvature, small-an
 delta = (L + K V^2) * kappa                    (steer that the linear car needs for that curvature, 3.2)
 ```
 
-The pure-pursuit geometry is from Coulter, "Implementation of the Pure Pursuit Path Tracking Algorithm", CMU-RI-TR-92-01, January 1992 ([CMU page](https://www.ri.cmu.edu/publications/implementation-of-the-pure-pursuit-path-tracking-algorithm/), [DTIC ADA255524](https://apps.dtic.mil/sti/tr/pdf/ADA255524.pdf)); the steer mapping is 3.2. A driver with an optimal multi-point preview is Sharp, Casanova and Symonds, "A mathematical model for driver steering control, with design, tuning and performance results", *Vehicle System Dynamics* 33(5), 2000, pp. 289 to 326 (bibliographic record found; DOI UNCONFIRMED). The optimal-preview line goes back to MacAdam, *IEEE Transactions on Systems, Man, and Cybernetics* 11(6), 1981 (section 8). The lab only needs the simple one; it should say the driver is a simple path follower, not a racing driver.
+The pure-pursuit geometry is from Coulter, "Implementation of the Pure Pursuit Path Tracking Algorithm", CMU-RI-TR-92-01, January 1992 ([CMU page](https://www.ri.cmu.edu/publications/implementation-of-the-pure-pursuit-path-tracking-algorithm/), [DTIC ADA255524](https://apps.dtic.mil/sti/tr/pdf/ADA255524.pdf)); the steer mapping is 3.2. A driver with an optimal multi-point preview is Sharp, Casanova and Symonds, "A mathematical model for driver steering control, with design, tuning and performance results", *Vehicle System Dynamics* 33(5), 2000, pp. 289 to 326 (bibliographic record found; DOI UNCONFIRMED). The optimal-preview line goes back to MacAdam, *IEEE Transactions on Systems, Man, and Cybernetics* 11(6), 1981 (section 8). The lab only needs the simple one; it should say the driver is a simple path follower, not a racing driver. Pure pursuit is enough for H1; H6 and H9 need the least-squares preview driver of section 10.1.
 
 Speed control for H6: a speed profile `V_target(s)` and a proportional throttle and brake demand `F_x,demand = m k_v (V_target - vx)` with `k_v` about 2 1/s (REPRESENTATIVE), clipped by the brakes and engine of 3.5.
 
@@ -1076,6 +1127,143 @@ ISO 2631-1 (whole-body vibration) weights body acceleration by frequency for hum
 
 - Chapter numbers in the four books (marked in the text).
 - The DOIs of Karnopp 1974 (not opened at ASME) and Sharp 2000 (not found).
-- ISO 3888-2:2025 dimensions; the lane-offset line in Figure 1; ISO 8608 class table; ISO 8855 axis text; ISO 4138 procedure.
+- ISO 3888-2:2025 dimensions; which edge of section 5 lines up with section 1 (the lane offset itself is now read from Figures 1 and 3, section 10.2); ISO 8608 class table; ISO 8855 axis text; ISO 4138 procedure.
 - Which way iRacing's GT3 physics treats front toe (the BMW manual against the common statement, section 5).
 - Every REPRESENTATIVE and SKETCH value in section 4 is by definition not sourced; the honesty labels in the lab must say so.
+
+---
+
+## 10. Answers to the builder (12b)
+
+These answer the questions under "Needs from researcher" in `_team/build-log.md` on branch `wo/12-dynamics-core` (dd28c58). Every number below is printed in section 9 under "SECTION 10". It comes from the planar model of 10.1, which is simpler than the builder's 7-DOF car. The builder's runs should therefore match directions, pass or fail, and the tolerances given here, not the digits.
+
+### 10.1 The reference model and the driver
+
+- **Planar double track** (STANDARD equations, parameters from section 4).
+  - States X, Y, psi, vx, vy, r; tyres as in 3.3 to 3.5.
+  - Quasi-static loads (2.5), computed from the previous step's accelerations; no ride DOF.
+  - RK4 with dt 2e-3 s. At 70 km/h, dt 1e-3 changes the H9 margin by 2.3 mm.
+- **Speed controller**: the one in 7.4, plus feedforward of the target's own rate: `F = m (kv (V_t - vx) + dV_t/dt) + drag + rolling`, kv = 2 1/s (REPRESENTATIVE, as in 7.4). Without the feedforward, the speed lags a braking curve by about `a / kv`, which is 8 m/s here, and the car reaches the corner too fast.
+- **Least-squares preview driver** (replaces pure pursuit for H6 and H9; it also works for H1). At every step:
+  1. Take the linear bicycle (3.2) at the current speed. Add the lateral position `y` and heading `psi` in a frame fixed at the car now: `dy/dt = vy + V psi`, `dpsi/dt = r`.
+  2. Discretise with a zero-order hold over `dtp`: the matrix exponential of `[[A, B], [0, 0]] dtp`, or RK4 sub-steps of the linear model.
+  3. For `k = 1 .. N`, `N = Tp / dtp`, compute two things:
+     - the free response `y_free,k`: `y` at `t_k` from `[vy, r, 0, 0]` with zero steer;
+     - the step response `g_k`: `y` at `t_k` per radian of steer held from now.
+  4. Set the target `e_k` to the path's lateral position at the car's local `x = V t_k`: move the path ahead into the car's frame and interpolate.
+  5. Steer `delta = sum_k (e_k - y_free,k) g_k / sum_k g_k^2`, clipped to +/-25 deg of road-wheel angle. The driver has no delay.
+- **Driver parameters**: `Tp = 0.4 s`, `dtp = 0.02 s`.
+  - Status: REPRESENTATIVE, chosen from the H9 runs in section 9, which also show Tp 0.3 and 0.5 s. With dtp 0.01, the margin at 70 km/h changes by 4 mm.
+  - The method is a least-squares fit (STANDARD) on a STANDARD model.
+  - Origin: holding the control constant over a preview window while minimising the previewed path error is MacAdam's idea (1981, section 8). I could not read the paper: IEEE's copy is paywalled, and the repository copy refused automated access. The form above is therefore ours, and the attribution in detail is UNCONFIRMED.
+  - Not used: the multi-point preview of Sharp et al. (2000), because its gains are not available without the paper.
+
+### 10.2 H9: the ISO 3888-2 lane change (priority 1)
+
+**Track facts, read from Figures 1 and 3 of the [official preview](https://cdn.standards.iteh.ai/samples/57253/5e8cdcc7c2fe4c0c8fe6f1de8beb5dba/ISO-3888-2-2011.pdf), rendered as images (SOURCED):**
+- The lane offset is the gap between section 1's left edge and section 3's right edge, so section 3 lies to the driver's left. The centre shift is `w1/2 + 1 + w3/2` = 3.767 m for W = 2.04 m.
+- The builder's track puts section 3 on the right. Mirror it: the car is symmetric, so only the picture changes.
+- Cones: five per side in each of sections 1, 3 and 5, evenly spaced (a to e, f to j, k to o). Sections 2 and 4 have none. The track limits are "tangential to the base circles of the cones" (clause 4.2).
+- Section 5: both figures draw its edges on section 1's lines, although its width differs, so which edge lines up is UNCONFIRMED. Keep it on section 1's centreline (SKETCH); section 5 is never the tightest section below 80 km/h.
+
+**Why pure pursuit failed.** It is not a speed problem; there are two causes:
+- The reference path ramps between the centrelines in straight lines, so it has kinks.
+- A single look-ahead point at least 5 m away cuts the corner of that path, so the car swings out of section 1 too early.
+
+**Answer: a smooth path plus the 10.1 driver with Tp 0.4 s.** The reference path joins the centrelines with cosine transitions:
+- `y = 0` for `x <= 12`
+- `y3 (1 - cos(pi (x - 12) / 13.5)) / 2` for `12 < x < 25.5`
+- `y3` for `25.5 <= x <= 36.5`
+- `y3 (1 + cos(pi (x - 36.5) / 12.5)) / 2` for `36.5 < x < 49`
+- `0` after 49 m
+
+**Honest pass criterion.** No point of the body outline may lie outside a section's edges while that part of the body is within the section's x range (sections 1, 3 and 5 only).
+- Body outline: 2.435 m ahead of the CG, 2.265 m behind it, +/-1.02 m wide. Length 4.70 m and width 2.04 m are SOURCED (WO8b); the front and rear overhangs are a design choice.
+- Checking only the centre of gravity is not honest, because it ignores the body.
+
+**Reference (section 9, Tp 0.4 s, speed held):**
+- Least margin by entry speed:
+
+  | Entry speed | Least margin (m) |
+  |---|---|
+  | 40 km/h | +0.119 |
+  | 50 km/h | +0.089 |
+  | 60 km/h | +0.054 |
+  | 70 km/h | +0.022 |
+  | 75 km/h | +0.003 |
+  | 80 km/h | -0.015 (fails) |
+  | 90 km/h | -0.628 (fails) |
+
+- Highest passing entry speed: 75.6 to 75.8 km/h.
+- Section 1 is the tightest up to 80 km/h, because the car has to start turning while its rear is still in section 1.
+- Peak lateral acceleration rises from 0.78 g at 40 km/h to 1.55 g at 80 km/h.
+
+**What the page may claim:** "this simple model driver gets the representative car through up to about 75 km/h".
+- That limit belongs to the driver model as much as to the car. With Tp 0.3 s the car fails from 60 km/h (section 5); with Tp 0.5 s it also fails from 60 km/h (section 1).
+- The standard is a closed-loop test "for subjectively determining" obstacle avoidance (its scope). Its result belongs to a human driver, so the page must not present the model's number as an ISO result.
+- The standard's own procedure (entry speed, throttle) is not in the preview, so it is UNCONFIRMED. The runs here hold the speed (SKETCH).
+
+**Builder tolerance** (UNCONFIRMED until run): with the same driver, the 7-DOF car should pass at 40 to 70 km/h and fail at 90 km/h, with least margins within about +/-0.03 m of the table. The exact limit speed may move by a few km/h.
+
+### 10.3 H6: corner exit (priority 2)
+
+**Traction control.**
+- SOURCED: iRacing's GT3 cars have traction control. On the BMW M4 GT3 the ECU cuts engine torque in reaction to rear-wheel spin. It has 10 positions: 1 is the least intervention, 9 the most, 10 is off, and 6 is the baseline ([BMW M4 GT3 manual](https://s100.iracing.com/wp-content/uploads/2024/07/BMW-M4-GT3-Manual_V3.pdf), "Traction control setting").
+- iRacing does not publish the TC logic or its thresholds, and this model has no wheel-spin state (its forces come from demands, 3.5). Any TC model here would be SKETCH, so **leave TC out**.
+
+**Answer: a throttle ramp.** It is a driver input, not car physics: throttle from 0 to 1 linearly over **2.5 s from the apex** (SKETCH catalogue input, chosen from these runs):
+
+| Throttle after the apex | Result |
+|---|---|
+| Full throttle at the apex | spins (\|beta\| > 15 deg) |
+| Ramp over 1.0 s | spins |
+| Ramp over 1.5 s | spins |
+| Ramp over 2.0 s | exits, peak rear grip use 0.98 (no margin) |
+| Ramp over 2.5 s | exits, rear use 0.92, beta 2.1 deg, path error 0.38 m, 169.8 km/h 100 m after the arc |
+| Ramp over 3.0 s | exits, rear use 0.87 |
+| Holding 120 km/h | rear use 0.76 |
+
+**Brake point: integrate over speed; don't use the 250 km/h deceleration.**
+- Downforce falls with speed, so the lock-limited deceleration drops from 23.44 m/s^2 at 250 km/h to 17.08 m/s^2 at 120 km/h. A single 250 km/h value gives a braking distance of 79.2 m; integrating over speed gives 92.1 m.
+- Speed target: a braking curve `V_t(s) = min(V0, sqrt(V1^2 + 2 a_plan (s_arc - s)))`.
+  - `a_plan = 0.9 x a(120 km/h)` = 15.37 m/s^2 (the 0.9 margin is SKETCH).
+  - Feedforward: `-a_plan` (10.1).
+- The curve starts 120.7 m before the arc. The car reached the apex at 118.8 km/h.
+
+### 10.4 H1: skidpad rate (priority 3)
+
+**Confirmed: use 0.25 m/s^2 per second and keep the 2 % target.**
+- The reason: the speed has to rise with ay, so there is a longitudinal acceleration `ax = rate R / (2 V)`. At ay 10 that is 0.71 m/s^2 for 0.5 per second, or 0.35 for 0.25.
+- That ax moves load rearward and adds rear drive force. The quasi-steady solver has `ax = -vy r` only, so the dynamic steer drifts away from it.
+- Independent check in the planar model: +2.32 % at 0.5 per second, +1.31 % at 0.25. The builder measured 2.8 % and under 2 %.
+- Status: the rate is a SKETCH catalogue input. ISO 4138 may specify a rate for its slowly-increasing-speed method, but its preview could not be read: UNCONFIRMED.
+
+### 10.5 Scenario inputs the catalogue did not give (priority 4)
+
+All of these are catalogue choices, not physics, and none has a source. Keep the builder's values, marked SKETCH:
+- **H5, steer ramp 1.5 s:** keep it; it equals the brake-release time.
+- **H4, bump 0.1 s after the start:** keep it. The 3 s settle puts the car in steady state first.
+- **B2, 0.9 of the front-lock demand with the bump at 0.6 s:** keep it. 0.9 is below the lock limit, so a lock can come only from the load dip over the bump, which is the point of B2.
+- **H6 brake point:** see 10.3.
+- **R6:** two runs, crest and dip, each starting from equilibrium.
+- **Verdict band 0.02:** keep it. For scale, the base car at the skidpad limit has front 0.98 against rear 0.85, and at 12 m/s^2 it has 0.670 against 0.635 (gap 0.035, which reads as understeer) (section 9).
+
+### 10.6 Setting ranges (priority 5)
+
+| Setting | Range | Status and source |
+|---|---|---|
+| Front static ride height (`rideFront`) | 38.3 to 60.8 mm static | REPRESENTATIVE. In this model that range gives 17.5 mm (least drag) to 40.0 mm (most downforce) dynamic at 250 km/h (section 9). The dynamic targets are SOURCED: eight GT3 manuals print front 35.0 to 40.0 mm for most downforce and 17.5 mm for least drag (`_team/content-gaps.md`). The static range comes from the model's springs and aero. iRacing's garage limits for the front are UNCONFIRMED (they need the sim). |
+| Rear static ride height (`rideRear`), for completeness | 50.0 to 95.0 mm | SOURCED: the BMW M4 GT3 manual gives a legal minimum of 50.0 mm and maximum of 95.0 mm (Ferrari 296: 50.0 to 92.5). |
+| Brake bias (line pressure) | 0.48 to 0.62 | SKETCH. No GT3 manual prints a range. Chosen so the lab shows both locks: section 9 has the rear locking first at 0.50, the front at 0.56 and 0.60, and the ideal at 0.528 to 0.539. |
+| Bump-rubber gap | leave out | No manual prints a number. R4 shows the bump rubber with the fixed gap from section 4. |
+| Cross weight | leave out | The direction is SOURCED (section 5), but the model's static loads are symmetric. Cross weight would need per-corner spring preloads (perch offsets) in the 7-DOF statics, and no scenario compares left and right corners. |
+
+### 10.7 Skyhook and LQR (priority 6, optional)
+
+- **Ideal skyhook**: linear, front quarter car, added to the passive mean-LS damper.
+  - `c_sky = 2 x 0.7 x sqrt(kw ms)` = 7529.98 N s/m. SKETCH: a body-only damping ratio of 0.7, a common textbook choice; its source is UNCONFIRMED.
+  - Reference (section 9): the body transmissibility peak of 1.788 at 2.881 Hz (passive) disappears; the largest value left is 0.990 at the lowest frequency checked (0.2 Hz).
+  - The tyre-load peak gets slightly worse: 376 345 N/m becomes 378 752 N/m.
+  - The lesson for the page: skyhook calms the body but does not add grip.
+- **Semi-active on/off**: `c_min` = 2095.25 and `c_max` = 9175.75 N s/m, the model damper's slopes at the wheel (SKETCH). Use the switching law of 7.5. There are no reference numbers, because they would need a time run.
+- **LQR: leave it out.** The weights q1 to q3 and r have no source, and it shows nothing a GT3 driver can set.
