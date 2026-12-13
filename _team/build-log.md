@@ -385,11 +385,19 @@ The critic passed on the researcher's "C41 source" (`_team/content-gaps.md`): th
 ## WO12: the dynamics lab, 12b physics core (2026-12-13)
 
 ### Handoff
-- **Done:** step 1 (scaffold), 1b (state space, frequency response), 2 (parameters and quarter car), 3 (full car), 4 (handling) and 5 (setting map and scenarios). `node tests/dynamics.test.js`: 56 checks, all passing, in about 25 s (24 of them for the 1,000-setup robustness run).
-- **Next:** step 6, the control tools (section 7): Bode, step-steer metrics, the preview driver (and with it H6, H9 and the dynamic H1), then the optional skyhook and LQR benchmark.
-- **Known problems:** none so far.
-- **How to run:** `node tests/dynamics.test.js` from the repository root. In a browser, `<script src="assets/dynamics.js">` gives `dyn`.
-- **Where:** branch `wo/12-dynamics-core`, worktree `../iracing_guide-wo12`. Pushed after each step. Not on any page.
+- **Done:** steps 1 to 6 of 12b.
+  - Scaffold, quarter car, full car, handling, setting map and scenarios, and the control tools with the preview driver.
+  - `node tests/dynamics.test.js`: 62 checks, all passing, in about 25 s.
+- **Next:** the pull request (the coordinator opens it), then 12c (lab visuals) once WO8f names its pose API.
+- **Known problems:** these are research questions, not bugs; see "Needs from researcher" at the end of this entry.
+  - H6's full throttle at the apex spins the representative car.
+  - H9 cannot be passed with the catalogue's driver.
+  - At the catalogue's 0.5 m/s^2 per second, H1 is 2.8 % off the quasi-steady steer at 10 m/s^2.
+  - Skyhook and LQR have no numbers to run with.
+- **How to run:**
+  - `node tests/dynamics.test.js` from the repository root.
+  - In a browser, `<script src="assets/dynamics.js">` gives `dyn`. For example, `dyn.run('H4').samples` gives 60 Hz samples, and `dyn.makeSim(dyn.GT3.values(), dyn.SETUP.values(), 30)` gives a real-time car with `.step(dt)` and `.sample()`.
+- **Where:** branch `wo/12-dynamics-core`, worktree `../iracing_guide-wo12`. Not on any page.
 
 **Step 1, scaffold.** All new code, so no other side's files.
 - **`dyn.rk4(n)`:** returns an in-place classic RK4 step `step(f, t, x, dt)`, with `f(t, x, dx)` writing the derivative. The buffers are reused, so a step allocates nothing (this matters for the 0.1 ms budget later).
@@ -569,3 +577,56 @@ The critic passed on the researcher's "C41 source" (`_team/content-gaps.md`): th
   - B2: the brake level and where the bump sits. I used 0.9 of the front-lock demand and 0.6 s into the stop, SKETCH.
   - R6: whether the dip follows the crest in one run. I ran them as two scenarios, both at s0 = 20 m.
 - **Verdict band:** "neutral" means front and rear axle use within 0.02. That is a display threshold with no source, held as a SKETCH entry in `dyn.LAB`.
+
+**Step 6: control tools and the driver (research section 7).**
+- **Frequency responses:** `dyn.qcFreq` gives the quarter car's response per metre of road (body, travel, dynamic tyre load, body acceleration) from its state space (`dyn.fresp` with the tyre-damping input). `dyn.qcTF` gives the same from the closed-form transfer functions of 7.2. `dyn.bicycleFreq` gives the yaw-rate response r/delta.
+- **Step steer:** `dyn.stepSteer` (step 4) gives the ISO 7401 metrics: response and peak times from 50 % of the steer input, and overshoot.
+- **Paths and driver:** `dyn.path` builds a path from lines, arcs and points. `dyn.previewDriver` is pure pursuit plus the linear car's steady steer (7.4), with Tp 1.0 s and lmin 5 m, inside the REPRESENTATIVE 0.8 to 1.2 s. The runner holds its steer for each step.
+- **New scenarios:**
+  - H1 (dynamic skidpad, speed raised at 0.5 m/s^2 per second).
+  - H6 (200 m straight, 90 deg arc of R 80 m, 200 m straight, braking from 250 to 120 km/h, full throttle from the apex). The brake point comes from the braking solver, SKETCH.
+  - H9 (the ISO 3888-2:2011 track from Table 1 for W = 2.04 m, `dyn.laneChange`, Tp 0.8 s).
+- **Speed control:** the speed hold now takes a profile of time and distance, and the drive it asks for is capped by the engine.
+
+**What the step 6 tests prove.**
+1. **Quarter-car frequency response:** state space equals the closed-form transfer functions to 1e-9 at nine frequencies, and both equal the printed table (four outputs). The local maxima found on the 0.2 to 40 Hz grid (2.881, 3.909, 17.427, 10.273 Hz) and their values match.
+2. **Bicycle yaw-rate frequency response at 100 km/h:** gain and phase at six frequencies; the gain at 0 Hz is the steady yaw gain.
+3. **ISO 7401 step steer:** the steer for 4 m/s^2, the steady yaw rate, response and peak times (1 ms) and both overshoots (0.05 points).
+4. **H1 dynamic:** the driver holds the 80 m circle within 2 %. Raised at 0.25 m/s^2 per second, its steer matches the quasi-steady solver within 2 % at 6 and 10 m/s^2 (measured 1.1 % and 1.8 %), and slower is closer.
+5. **H6:**
+   - The driver holds the straight within 0.1 m.
+   - Entry: the hardest-worked wheel is a front, and front grip used is above rear on average.
+   - Exit: rear grip used rises once the throttle opens at the apex.
+6. **H9:** the track widths for W = 2.04 m (2.494, 3.040, 3.000 m) and its 61 m length match section 9. The lane margin shrinks as the entry speed rises from 80 to 100 to 120 km/h.
+7. **Robustness:** the 1,000-setup run of step 5 now covers all 21 scenarios, H1, H6 and H9 included.
+
+**Done criteria.**
+- `node --check assets/dynamics.js` passes, and `node tests/dynamics.test.js` gives 62 passed, 0 failed.
+- **Browser:** loaded as a plain `<script>` on the home page, `typeof dyn` is `object`, version `12b.6-control`, `dyn.run('H4')` works (59 samples, understeer, finite), and the console is clear.
+- **Speed in Node 24:** one coupled-car step (double track on the 7-DOF car, four Magic Formula tyres) takes 23 to 31 µs. 5 s of simulation at 1 kHz takes 116 to 153 ms over five runs. In the browser pane it takes 112 ms.
+- **Size:** `assets/dynamics.js` is 1,021 lines, so it stays one file. `tests/dynamics.test.js` is about 820 lines.
+
+**Not covered.**
+- Section 7.5 (skyhook and LQR benchmarks) and 7.6 (ISO 8608 road roughness): optional, and section 7.5 gives no coefficients.
+- ISO 2631-1 comfort weighting (section 7.7, reference only).
+- Cross weight, front static ride height, brake-bias and bump-rubber settings: no ranges.
+- The H9 pass at low speed (below).
+- R6 as one run (crest then dip).
+- No visuals: 12c.
+
+**Needs from researcher.**
+- **Settings (no ranges in section 5):**
+  - Front static ride-height range: UNCONFIRMED in WO8b.
+  - Brake-bias range, bump-rubber gap range, cross-weight range.
+- **Scenario inputs not given (SKETCH in the scenario data):**
+  - H5: the steer ramp time (1.5 s used).
+  - H4: where the bump sits (0.1 s after the start).
+  - B2: the brake level and where the bump sits (0.9 of the lock demand, 0.6 s).
+  - H6: the brake point (taken from the braking solver).
+  - R6: one run or two.
+  - The verdict band: 0.02 front against rear axle use for "neutral".
+- **H6:** full throttle from the apex at about 120 km/h saturates the rear and spins the representative car, since the model has no traction control. The exit target (rear grip rises) holds before the spin. Should the catalogue use a throttle ramp, or a lower drive force?
+- **H9:** pure pursuit with Tp between 0.8 and 1.2 s cannot keep the car's centre inside the ISO 3888-2 lane at any entry speed I tried, not even 50 km/h with a 0.3 s look-ahead. Section 1 leaves 0.23 m each side for a 2.04 m car, and the look-ahead (17.8 m at 80 km/h) is longer than the 11 m section 3. "The car passes at low speed" therefore does not hold. It needs a multi-point preview driver (Sharp et al. 2000) or a planned path, and the offset's reference line (Figure 1) is still UNCONFIRMED.
+- **H1:** at the catalogue's 0.5 m/s^2 per second, the dynamic steer is 2.8 % off the quasi-steady solver at 10 m/s^2, because the car still accelerates at about 0.7 m/s^2. 0.25 m/s^2 per second meets the 2 % target. Should the catalogue use the slower rate?
+- **Skyhook and LQR (7.5):** c_sky or c_max and c_min, and the LQR weights q1 to q3 and r, are not given. They are not built.
+- **Toe wording (section 5 flag):** toe is modelled as static steer per wheel, as the coordinator asked. No site wording changed.

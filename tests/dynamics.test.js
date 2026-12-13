@@ -736,5 +736,69 @@ check('1,000 random in-range setups across every scenario stay finite and bounde
   for (const id of ['R4', 'H4', 'B2']) assert.deepEqual(JSON.stringify(dyn.run(id, BASE(), { T: 0.5 })), JSON.stringify(dyn.run(id, BASE(), { T: 0.5 })), `${id} deterministic`);
 });
 
+// ---------- step 6: control tools and the driver (research section 7; references from section 9, SECTIONS 6 AND 7) ----------
+check('quarter-car frequency response: state space equals the closed-form transfer functions and the printed table (section 9: quarter-car frequency response)', () => {
+  const c = dyn.corner(P, 'F'), cw = c.mrd ** 2 * (c.cbl + c.crl) / 2;
+  closeTo(cw, '7550.12', 1e-6, 'cw');
+  const rows = [[0.5, '1.037725', '0.028194', '3397.832', '10.242'], [1, '1.149102', '0.116131', '14911.646', '45.365'], [2, '1.545050', '0.503157', '78564.667', '243.984'],
+    [3, '1.782463', '1.037394', '201355.059', '633.320'], [5, '1.018005', '1.114371', '317874.579', '1004.731'], [10, '0.281418', '0.655073', '364541.557', '1110.995'],
+    [15, '0.120613', '0.426317', '375612.868', '1071.362'], [20, '0.062577', '0.296199', '375863.562', '988.178'], [30, '0.023041', '0.164104', '372592.707', '818.660']];
+  for (const [f, zs, x, fz, acc] of rows) {
+    const a = dyn.qcFreq(c, cw, f), b = dyn.qcTF(c, cw, f);
+    for (const k of ['zs', 'x', 'fz', 'acc']) near(a[k], b[k], 1e-9 * b[k], `state space = transfer function, ${k} at ${f} Hz`);
+    closeTo(a.zs, zs, 1e-6, `|zs/zr| at ${f}`); closeTo(a.x, x, 1e-6, `|x/zr| at ${f}`); closeTo(a.fz, fz, 1e-6, `|Fz/zr| at ${f}`); closeTo(a.acc, acc, 1e-6, `|accel/zr| at ${f}`);
+  }
+  // local maxima on 0.2 to 40 Hz, 0.001 Hz grid
+  const peaks = { zs: [], x: [], fz: [], acc: [] }, prev = {}, prev2 = {};
+  for (let i = 0; i <= 39800; i++) {
+    const f = 0.2 + i * 0.001, v = dyn.qcTF(c, cw, f);
+    for (const k of Object.keys(peaks)) { if (i >= 2 && prev[k] > prev2[k] && prev[k] >= v[k]) peaks[k].push([f - 0.001, prev[k]]); prev2[k] = prev[k]; prev[k] = v[k]; }
+  }
+  for (const [k, hz, val] of [['zs', 2.881, '1.78795'], ['x', 3.909, '1.20528'], ['fz', 17.427, '376345'], ['acc', 10.273, '1111.18']]) {
+    assert.equal(peaks[k].length, 1, `${k}: one peak`); near(peaks[k][0][0], hz, 1e-6, `${k} peak frequency`); closeTo(peaks[k][0][1], val, 1e-6, `${k} peak value`);
+  }
+});
+check('bicycle yaw-rate frequency response at 100 km/h (section 9: yaw-rate frequency response)', () => {
+  const bk = dyn.bicycle(P, SU, 100 / 3.6);
+  for (const [f, g, ph] of [[0, '8.552781', '0.0000'], [0.2, '8.537699', '-4.4278'], [0.5, '8.455196', '-11.0951'], [1, '8.131021', '-22.1920'], [2, '6.854540', '-41.8945'], [4, '4.353076', '-63.5760']]) {
+    const r = dyn.bicycleFreq(bk, f); closeTo(r.gain, g, 1e-6, `gain at ${f}`); closeTo(r.phase / DEGR, ph, 1e-6, `phase at ${f}`);
+  }
+  near(dyn.bicycleFreq(bk, 0).gain, bk.yawGain, 1e-12, 'zero-frequency gain = steady yaw gain');
+});
+check('ISO 7401 step-steer metrics at 100 km/h and 4 m/s^2 (section 9: ISO 7401-style step steer)', () => {
+  const V = 100 / 3.6, bk = dyn.bicycle(P, SU, V), d0 = 4 * (P.L + bk.K * V * V) / (V * V), s = dyn.stepSteer(bk, P, d0, 0.1, 4);
+  closeTo(d0 / DEGR, '0.96467', 1e-6, 'steer'); closeTo(s.rss / DEGR, '8.25059', 1e-6, 'steady yaw rate');
+  for (const [v, r] of [[s.resp, '147.00'], [s.peakT, '342.90'], [s.ayResp, '240.70']]) assert.ok(Math.abs(v * 1000 - Number(r)) <= 1, `${v * 1000} ms vs ${r}`);
+  assert.ok(Math.abs(s.over - 0.479) <= 0.05 && Math.abs(s.ayOver - 0.031) <= 0.05, `overshoots ${s.over}, ${s.ayOver}`);
+});
+check('the preview driver holds a circle; raised slowly enough, its steer matches the quasi-steady solver within 2 % (scenario H1, dynamic)', () => {
+  // the catalogue's 0.5 m/s^2 per second leaves the car accelerating at about 0.7 m/s^2 at 10 m/s^2; half that rate is "slow enough"
+  const err = rate => { const r = dyn.run({ ...dyn.SCENARIOS.H1, T: 9 / rate, speed: { skidpad: { R: 80, ay0: 2, rate } } });
+    return [6, 10].map(ayT => { const s = r.samples.reduce((b, x) => (Math.abs(x.ay - ayT) < Math.abs(b.ay - ayT) ? x : b)), R = s.speed / s.yawRate, q = dyn.skidpad(P, SU, R, s.speed);
+      assert.ok(Math.abs(R - 80) < 0.02 * 80, `radius ${R} at ay ${s.ay}`); return Math.abs(s.steer - q.u[0]) / q.u[0]; }); };
+  const fast = err(0.5), slow = err(0.25);
+  slow.forEach((e, i) => assert.ok(e <= 0.02, `rate 0.25, ay ${[6, 10][i]}: steer ${e * 100} % off the quasi-steady solver`));
+  assert.ok(slow[1] < fast[1], 'slower is closer');
+});
+check('corner entry, mid and exit: understeer on entry, the rear working harder on the exit throttle (scenario H6)', () => {
+  const r = dyn.run('H6'), arc0 = 200, apex = 200 + 80 * Math.PI / 4;
+  const straight = r.samples.filter(s => s.dist < arc0 - 20); assert.ok(maxOf(straight.map(s => Math.abs(s.Y))) < 0.1, 'the driver holds the straight');
+  // entry (braking and turning in, arc start to apex): front grip used highest, as the catalogue says
+  const entry = r.samples.filter(s => s.dist >= arc0 && s.dist < apex), mean = k => entry.reduce((a, s) => a + (s.wheels[k].grip + s.wheels[k + 1].grip) / 2, 0) / entry.length;
+  let top = null; for (const s of entry) s.wheels.forEach((w, i) => { if (!top || w.grip > top[0]) top = [w.grip, i]; });
+  assert.ok(top[1] < 2, `entry: the hardest-worked wheel is a front (${top})`); assert.ok(mean(0) > mean(2), `entry: front grip used above rear on average (${mean(0)}, ${mean(2)})`);
+  const atApex = r.samples.filter(s => s.dist < apex).pop(), // the last sample before the throttle opens at the apex
+    exit = r.samples.filter(s => s.t > atApex.t && s.t <= atApex.t + 1), rear = s => Math.max(s.wheels[2].grip, s.wheels[3].grip);
+  assert.ok(maxOf(exit.map(rear)) > rear(atApex), 'exit: rear grip used rises with throttle');
+});
+check('the ISO 3888-2 lane-change track and the margin it leaves (scenario H9; section 9: ISO 3888-2:2011 lane widths)', () => {
+  const L = dyn.laneChange(2.04, 1);
+  closeTo(L.sections[0].w, '2.494', 1e-9, 'section 1'); closeTo(L.sections[1].w, '3.040', 1e-9, 'section 3'); closeTo(L.sections[2].w, '3.000', 1e-9, 'section 5');
+  assert.equal(L.sections[2].x1, 61, 'track length 61 m');
+  const margin = kmh => { const r = dyn.run({ ...dyn.SCENARIOS.H9, V: kmh / 3.6 }), Ln = r.summary.lane; let m = Infinity; for (const s of r.samples) for (const q of Ln.sections) if (s.X >= q.x0 && s.X <= q.x1) m = Math.min(m, q.w / 2 - Ln.W / 2 - Math.abs(s.Y - q.y)); return m; };
+  const m80 = margin(80), m100 = margin(100), m120 = margin(120);
+  assert.ok(m100 < m80 && m120 < m100, `the margin shrinks as the entry speed rises: ${m80}, ${m100}, ${m120}`);
+});
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exitCode = fail ? 1 : 0;

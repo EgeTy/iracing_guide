@@ -749,7 +749,10 @@
       // longitudinal demand: a speed to hold (feedforward drag and rolling, plus m kv (V - vx)), or throttle and brake
       const froll = P.fr * (o.fz[0] + o.fz[1] + o.fz[2] + o.fz[3]);
       let drive = 0, brake = 0;
-      if (inp.hold != null) { const want = m * inp.kv * (inp.hold - vx) + ae.FD + froll; if (want >= 0) drive = want; else brake = -want; }
+      if (inp.hold != null) {
+        const target = typeof inp.hold === 'function' ? inp.hold(t, s[20]) : inp.hold, want = m * inp.kv * (target - vx) + ae.FD + froll;
+        if (want >= 0) drive = Math.min(want, P.FdMax, P.power / Math.max(vx, 5)); else brake = -want;
+      }
       else { drive = Math.min(1, Math.max(0, inp.throttle(t))) * Math.min(P.FdMax, P.power / Math.max(vx, 5)); brake = Math.max(0, inp.brake(t)); }
       fxDem[0] = fxDem[1] = -bb * brake / 2; fxDem[2] = fxDem[3] = (drive - (1 - bb) * brake + inp.rearForce(t)) / 2;
       tyreForces(P, S, o.fz, s[2], vx, vy, r, inp.steer(t), fxDem, tyre, D);
@@ -778,7 +781,7 @@
           load: o.fz[i], deflection: o.defl[i], slip: tyre.alpha[i], grip: tyre.used[i], fx: tyre.fx[i], fy: tyre.fy[i], fyMax: tyre.fymax[i], fxMax: tyre.Dx[i],
           bodyAccel: dy[7] - car.xs[i] * dy[8] + car.ys[i] * dy[9], // vertical acceleration of the body above this corner
         })),
-        heave: y[0], pitch: y[1], roll: y[2], heaveAccel: o.as, yaw: y[19], yawRate: y[16], ax: sim.last.ax, ay: sim.last.ay, speed: v, vx: y[14], vy: y[15], X: y[17], Y: y[18], dist: y[20],
+        steer: sim.inputs.steer(sim.t), heave: y[0], pitch: y[1], roll: y[2], heaveAccel: o.as, yaw: y[19], yawRate: y[16], ax: sim.last.ax, ay: sim.last.ay, speed: v, vx: y[14], vy: y[15], X: y[17], Y: y[18], dist: y[20],
         downforceF: sim.last.aero.FLf, downforceR: sim.last.aero.FLr, drag: sim.last.aero.FD, aeroBalance: sim.last.aero.aB,
       };
     };
@@ -818,6 +821,61 @@
   }
 
   // ======================================================================================================
+  // Section 7: control-theory tools. Poles, damping ratio and natural frequency are dyn.eig, dyn.pole and dyn.modes (7.1).
+  // ======================================================================================================
+  const cx = (re, im = 0) => ({ re, im }), cadd = (a, b) => cx(a.re + b.re, a.im + b.im), csub = (a, b) => cx(a.re - b.re, a.im - b.im);
+  const cmul = (a, b) => cx(a.re * b.re - a.im * b.im, a.re * b.im + a.im * b.re), cdiv = (a, b) => { const d = b.re * b.re + b.im * b.im; return cx((a.re * b.re + a.im * b.im) / d, (a.im * b.re - a.re * b.im) / d); };
+  const cabs = a => Math.hypot(a.re, a.im);
+  // quarter car per metre of road at f Hz, from its state space (7.2): body, travel, dynamic tyre load, body acceleration
+  function qcFreq(c, cw, f) {
+    const w = 2 * Math.PI * f, X = fresp(qcA(c, cw), [0, 0, 0, c.kt / c.mu], [0, 0, 0, c.ct / c.mu], w), zs = cx(X.re[0], X.im[0]), zu = cx(X.re[1], X.im[1]);
+    const fz = cmul(cx(c.kt, w * c.ct), csub(cx(1), zu));
+    return { zs: cabs(zs), x: cabs(csub(zu, zs)), fz: cabs(fz), acc: w * w * cabs(zs) };
+  }
+  // the same from the closed-form transfer functions of 7.2: T(s) = kt + ct s, S(s) = cw s + kw
+  function qcTF(c, cw, f) {
+    const s = cx(0, 2 * Math.PI * f), s2 = cmul(s, s), T = cx(c.kt + 0 * s.re, c.ct * s.im), S = cx(c.kw, cw * s.im);
+    const a = cadd(cadd(cx(c.mu * s2.re), cx((cw + c.ct) * s.re, (cw + c.ct) * s.im)), cx(c.kw + c.kt));
+    const b = cadd(cadd(cx(c.ms * s2.re), cx(cw * s.re, cw * s.im)), cx(c.kw));
+    const den = csub(cmul(a, b), cmul(S, S)), zs = cdiv(cmul(T, S), den), x = cdiv(cmul(cx(c.ms * s2.re), T), den), zu = cdiv(cmul(b, T), den);
+    return { zs: cabs(zs), x: cabs(x), fz: cabs(cmul(T, csub(cx(1), zu))), acc: cabs(cmul(s2, zs)) };
+  }
+  // yaw-rate response r/delta of the linear bicycle at f Hz (gain 1/s, phase rad)
+  function bicycleFreq(bk, f) { const X = fresp(bk.A, bk.B, null, 2 * Math.PI * f); return { gain: Math.hypot(X.re[1], X.im[1]), phase: Math.atan2(X.im[1], X.re[1]) }; }
+
+  // paths for the driver: straight lines and arcs from (0, 0) heading +x, as points every ds metres
+  function path(segments, ds = 0.25) {
+    const x = [0], y = [0], s = [0];
+    let h = 0;
+    for (const g of segments) {
+      if (g.line != null) { for (let d = ds; d <= g.line + 1e-9; d += ds) { x.push(x[x.length - 1] + ds * Math.cos(h)); y.push(y[y.length - 1] + ds * Math.sin(h)); s.push(s[s.length - 1] + ds); } }
+      else if (g.arc) {
+        const { R, angle } = g.arc, dir = g.arc.dir || 1, n = Math.round(R * angle / ds), da = angle / n * dir;
+        for (let i = 0; i < n; i++) { const hm = h + da / 2; x.push(x[x.length - 1] + ds * Math.cos(hm)); y.push(y[y.length - 1] + ds * Math.sin(hm)); s.push(s[s.length - 1] + ds); h += da; }
+      } else if (g.to) { // a straight line to a point (for the lane change)
+        const [tx, ty] = g.to, x0 = x[x.length - 1], y0 = y[y.length - 1], L = Math.hypot(tx - x0, ty - y0), n = Math.max(1, Math.round(L / ds));
+        for (let i = 1; i <= n; i++) { x.push(x0 + (tx - x0) * i / n); y.push(y0 + (ty - y0) * i / n); s.push(s[s.length - 1] + L / n); }
+        h = Math.atan2(ty - y0, tx - x0);
+      }
+    }
+    return { x, y, s };
+  }
+  // pure pursuit with the linear car's steady steer (7.4): look-ahead l = max(V Tp, lmin); e = lateral offset of the path point
+  // at that distance, in the car's frame (left positive); curvature 2 e / l^2; steer (L + K V^2) curvature
+  function previewDriver(P, S, pth, Tp = 1.0, lmin = 5) {
+    let near = 0;
+    return function steer(sim) {
+      const X = sim.y[17], Y = sim.y[18], psi = sim.y[19], V = Math.max(Math.hypot(sim.y[14], sim.y[15]), 1);
+      let best = Infinity;
+      for (let i = near, end = Math.min(pth.x.length, near + 400); i < end; i++) { const d = (pth.x[i] - X) ** 2 + (pth.y[i] - Y) ** 2; if (d < best) { best = d; near = i; } }
+      const ld = Math.max(V * Tp, lmin), target = pth.s[near] + ld;
+      let j = near; while (j < pth.s.length - 1 && pth.s[j] < target) j++;
+      const dx = pth.x[j] - X, dy = pth.y[j] - Y, e = -Math.sin(psi) * dx + Math.cos(psi) * dy, l2 = dx * dx + dy * dy;
+      return (P.L + bicycle(P, S, V).K * V * V) * 2 * e / Math.max(l2, 1e-6);
+    };
+  }
+
+  // ======================================================================================================
   // Section 6: the scenario catalogue as data, and one runner. A scenario's road, steer and pedal inputs are data; the
   // runner turns them into input functions. Speeds in m/s, distances in m. "SKETCH" marks a scenario input the research
   // does not give (logged under "needs from researcher").
@@ -848,7 +906,20 @@
     B1: { title: 'Straight-line braking', V: 250 / 3.6, T: 2.5, dt: 1e-3, brake: { lock: true, start: 0.2, tr: 0.15 } },
     B2: { title: 'Braking over a bump', V: 150 / 3.6, T: 1.5, dt: 1e-4, brake: { lock: 0.9, start: 0.1, tr: 0.15 }, roads: { FL: ['hsAfter', 0.02, 0.6, 0.6], FR: ['hsAfter', 0.02, 0.6, 0.6] } }, // 0.9 of the lock demand and the bump time: SKETCH
     B3: { title: 'Squat', V: 60 / 3.6, T: 2, dt: 1e-3, throttle: { step: { to: 1, start: 0.2 } } },
+    // driver-led (7.4): Tp 1.0 s, lmin 5 m (inside the REPRESENTATIVE 0.8 to 1.2 s)
+    H1: { title: 'Skidpad, speed raised slowly', V: Math.sqrt(2 * 80), T: 20, dt: 1e-3, driver: { path: [{ line: 5 }, { arc: { R: 80, angle: 6 * Math.PI } }] }, speed: { skidpad: { R: 80, ay0: 2, rate: 0.5 } } },
+    H6: { title: 'Corner entry, mid and exit', V: 250 / 3.6, T: 11, dt: 1e-3, driver: { path: [{ line: 200 }, { arc: { R: 80, angle: Math.PI / 2 } }, { line: 200 }] },
+      speed: { corner: { from: 250 / 3.6, to: 120 / 3.6, arcStart: 200, apex: 200 + 80 * Math.PI / 4 } } }, // brake point from the braking limit: SKETCH
+    H9: { title: 'Lane change (ISO 3888-2:2011 track)', V: 80 / 3.6, T: 5, dt: 1e-3, lane: { W: 2.04, offset: 1 }, driver: { lane: true, Tp: 0.8 } }, // W 2.04 m as section 9; Tp at the low end
   };
+  // the ISO 3888-2:2011 Table 1 track for a car of width W (section 6, H9): sections 12, 13.5, 11, 12.5, 12 m; widths
+  // 1.1 W + 0.25, W + 1 and max(3, 1.3 W + 0.25); the lane offset as the gap between section 1's right edge and section 3's
+  // left edge (the standard's Figure 1 is UNCONFIRMED, as the research says). Section 5 on section 1's centreline: SKETCH.
+  function laneChange(W, offset = 1) {
+    const w1 = 1.1 * W + 0.25, w3 = W + 1, w5 = Math.max(3, 1.3 * W + 0.25), y3 = -(w1 / 2 + offset + w3 / 2);
+    return { sections: [{ x0: 0, x1: 12, y: 0, w: w1 }, { x0: 25.5, x1: 36.5, y: y3, w: w3 }, { x0: 49, x1: 61, y: 0, w: w5 }], W,
+      path: path([{ line: 12 }, { to: [25.5, y3] }, { to: [36.5, y3] }, { to: [49, 0] }, { to: [61, 0] }, { line: 60 }]) };
+  }
   // the steady-state steer for radius R at speed V on the linear car (3.2): delta = (L + K V^2) / R
   const steerForR = (P, S, V, R) => (P.L + bicycle(P, S, V).K * V * V) / R;
   // run a scenario: id or spec, on { P, S }; returns samples at the lab's rate and summary metrics
@@ -882,6 +953,18 @@
     // pedals: brake demand up to the front-lock limit (from the quasi-steady braking solver at the start speed), throttle, rear force
     let lockF = 0;
     if (sc.brake) { const bl = brakeLimit(P, S, V, D).withBias(S.brakeBias); lockF = m * bl.decel * (sc.brake.lock === true ? 1 : sc.brake.lock); sim.inputs.hold = null; }
+    // driver and speed profiles (7.4)
+    let drv = null, held = 0, lane = null;
+    if (sc.driver) {
+      lane = sc.lane ? laneChange(sc.lane.W, sc.lane.offset) : null;
+      drv = previewDriver(P, S, lane ? lane.path : path(sc.driver.path), sc.driver.Tp || 1.0, 5);
+      sim.inputs.steer = () => held;
+    }
+    if (sc.speed && sc.speed.skidpad) { const k = sc.speed.skidpad; sim.inputs.hold = t => Math.sqrt((k.ay0 + k.rate * ev(t)) * k.R); }
+    if (sc.speed && sc.speed.corner) {
+      const k = sc.speed.corner, a = brakeLimit(P, S, k.from, D).withBias(S.brakeBias).decel, sBrake = k.arcStart - (k.from ** 2 - k.to ** 2) / (2 * a);
+      sim.inputs.hold = (t, s) => (s < sBrake ? k.from : s < k.apex ? k.to : Infinity); // Infinity: full throttle, capped by the engine
+    }
     const trig = { at: null };
     if (sc.brake) sim.inputs.brake = t => { const b = lockF * ramp(t, sc.brake.start, sc.brake.tr); return trig.at == null || !sc.trigger ? b : b * Math.max(0, 1 - (t - trig.at) / sc.trigger.release); };
     if (sc.throttle) { sim.inputs.hold = null; const st = sc.throttle.step; sim.inputs.throttle = t => (ev(t) >= st.start ? st.to : 0); if (sc.corner) sim.inputs.brake = () => 0; }
@@ -908,6 +991,7 @@
           if (!use || Math.max(f, r) > Math.max(use[0], use[1])) use = [f, r];
         }
       }
+      if (drv) held = drv(sim);
       if (i < n) sim.step(dt);
     }
     const band = LAB.value('verdictBand'), bk = bicycle(P, S, Math.max(V, 5), D);
@@ -916,15 +1000,15 @@
       summary: {
         understeerGradient: bk.K, understeerDegPerG: bk.K * G / DEG, // linear, at the scenario's speed (3.2)
         // only a turning car has a balance to judge; on a straight, bump steer through the toe would read as one
-        verdict: !use || !(sc.steer || sc.corner || sc.trigger) ? null : use[0] - use[1] > band ? 'understeer' : use[1] - use[0] > band ? 'oversteer' : 'neutral', axleUse: use,
-        peakLoadTransfer: peak, finite: samples.every(s => Number.isFinite(s.speed) && s.wheels.every(w => Number.isFinite(w.load) && Number.isFinite(w.travel))),
+        verdict: !use || !(sc.steer || sc.corner || sc.trigger || sc.driver) ? null : use[0] - use[1] > band ? 'understeer' : use[1] - use[0] > band ? 'oversteer' : 'neutral', axleUse: use,
+        peakLoadTransfer: peak, lane, finite: samples.every(s => Number.isFinite(s.speed) && s.wheels.every(w => Number.isFinite(w.load) && Number.isFinite(w.travel))),
       },
     };
   }
 
   return {
-    version: '12b.5-settings-scenarios',
-    SETTINGS, applySettings, LAB, SCENARIOS, run, steerForR,
+    version: '12b.6-control',
+    SETTINGS, applySettings, LAB, SCENARIOS, run, steerForR, qcFreq, qcTF, bicycleFreq, path, previewDriver, laneChange,
     rk4,
     mat: { zeros, identity, copy, transpose, mul, matvec, lu, luSolve, solve, inv, det },
     eig, pole, mck, fresp, freq, rng,
