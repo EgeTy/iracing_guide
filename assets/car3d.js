@@ -44,6 +44,17 @@ const VIEWS = {
   rear: { pos: [0, 1.6, -9.0], at: [0, 0.58, 0] },
 };
 const XRAY = { front: 1, top: 1, rear: 1 }; // views where the body turns see-through, so the wheels show
+// a rough hull of the assembled car (right half; x mirrors): each view keeps its direction and backs off until all of it fits
+const HULL = [[0.75, 0, NOSE + 0.08], [0.72, 0.56, NOSE], [1.03, 0, ZF + 0.4], [1.03, 0.95, ZF], [1.03, 0, -ZF - 0.4], [1.03, 1.02, -ZF],
+  [0.6, 1.17, 0.4], [0.6, 1.17, -0.4], [1.08, 1.0, 0.6], [0.98, 1.04, TAIL], [0.98, 0.05, TAIL], [0.98, 1.22, TAIL + 0.42], [0.98, 1.22, TAIL - 0.02]]
+  .flatMap(([x, y, z]) => [[x, y, z], [-x, y, z]]);
+function fitPos(pos, at, fovY, aspect) {
+  const d = pos.clone().sub(at).normalize(), r = new Vector3(0, 1, 0).cross(d).normalize(), u = d.clone().cross(r);
+  const ty = Math.tan(fovY / 2), tx = ty * aspect, v = new Vector3();
+  let D = 0;
+  for (const p of HULL) { v.set(...p).sub(at); D = Math.max(D, v.dot(d) + Math.abs(v.dot(r)) / tx, v.dot(d) + Math.abs(v.dot(u)) / ty); }
+  return at.clone().addScaledVector(d, D * 1.08);
+}
 const TEXT = {
   pressure: ['Less pressure: more grip, more rolling drag, and heat builds faster. A cool or unworn middle means the pressure is too low, with the edges running hotter.',
     'About right: the middle and the edges run at about the same temperature.',
@@ -703,7 +714,10 @@ export function mount(fig) {
 
   const resize = () => {
     const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
-    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); request();
+    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+    const fit = (p, a) => fitPos(p, a, camera.fov * DEG, camera.aspect);
+    if (camTween) camTween.p1 = fit(camTween.p1, camTween.a1); else { camera.position.copy(fit(camera.position, controls.target)); controls.update(); }
+    request();
   };
   new ResizeObserver(resize).observe(stage);
 
@@ -721,7 +735,7 @@ export function mount(fig) {
     view(name) {
       const v = VIEWS[name]; if (!v) return;
       viewName = name; syncViews(); go('xray', XRAY[name] ? 1 : 0);
-      const p1 = new Vector3(...v.pos), a1 = new Vector3(...v.at);
+      const a1 = new Vector3(...v.at), p1 = fitPos(new Vector3(...v.pos), a1, camera.fov * DEG, camera.aspect);
       if (reduce) { camTween = null; camera.position.copy(p1); controls.target.copy(a1); request(); return; }
       camTween = { p0: camera.position.clone(), p1, a0: controls.target.clone(), a1, t0: performance.now() }; request();
     },

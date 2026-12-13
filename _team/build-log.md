@@ -404,10 +404,12 @@ The critic passed on the researcher's "C41 source" (`_team/content-gaps.md`): th
   - Wing: lower, further back, slimmer swan necks.
   - Mirrors: an aero housing on a blade.
   - Wheels: less gap in the arches.
+- **Done since:** every view now backs off along its own direction until a rough hull of the car fits the stage (`fitPos()`, at every view change and resize). The whole car shows in WO8c's 26rem sticky column.
 - **Next:**
-  - Fit every view to a narrow stage: the 26rem sticky column from WO8c.
   - Optional `set('lift', v)` for the anti-roll bar demo.
-  - API checks, screenshots in the real page, sloplint, planner, docs, inbox.
+  - API checks (every `set` param, the views, explode, highlight, and what `demos.js` calls).
+  - Answer WO12's pose request in `_team/inbox.md`.
+  - The real page at 375 and 1280 px, sloplint, the planner, the docs.
 - **Known problems:**
   - The tail's face is all dark.
   - The side above the rear wheel is a plain slab.
