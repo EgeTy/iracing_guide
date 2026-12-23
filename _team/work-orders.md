@@ -338,3 +338,24 @@ The owner reviewed the live setups page: the 3D car must be the main character, 
 - Bump rubbers: a gap and stiffness, sourced or REPRESENTATIVE (section 10 recommends leaving them out as a slider; the plan wants them).
 - Traction control and ABS: iRacing does not publish the logic. Decide whether to show them at all, and if so as a labelled simple model.
 - Effect size: how far off the line (metres per lap, steering held) each setting's in-range change moves the car, so the ghost-car gap is known before the design.
+
+---
+
+## WO13: remove the expired 40 % offer (written 2026-12-23)
+
+**Why.** iRacing's new-member offer ended on 21 Dec 2026. `site.js` hides every `[data-offer]` element after `OFFER.ends`, so the live page is right with JavaScript on, but the markup is still there: readers without JavaScript and search engines still see the offer.
+
+**Do, on branch `wo/13-offer-cleanup` from `origin/main` (worktree `../iracing_guide-wo13`):**
+- `buy/index.html`: delete every `data-offer` element. That's the "New account, through 21 Dec" column (its header and its four cells), the offer sentence in the Membership lead and the offer note in the list under the table. The table keeps Plan, Regular price and Regular, per month.
+- `start/index.html`: delete the `data-offer` span in "Join".
+- `assets/data.js`: keep `OFFER` and the `site.js` line that reads it, because README's season steps use them for the next offer. Rewrite the comment above `OFFER` to say the last offer ended 21 Dec 2026, and how to add a new one: set `OFFER` and mark its text `data-offer`.
+- `HANDOFF.md`: update the 40 % offer line to match.
+- `TODO.md`: tick the "After 21 Dec 2026" item.
+- `_team/build-log.md`: add a WO13 entry.
+
+**Don't touch:** the regular prices, the "as read on 10 December 2026" note, or any other page.
+
+**Checks:**
+- `buy/` and `start/` at 375 and 1280 px: no console errors, no horizontal scroll, and the table reads correctly.
+- `grep -rn "data-offer\|40%" buy start` finds nothing.
+- The planner asserts pass, and `sloplint` on both pages reports 0 FAIL.
