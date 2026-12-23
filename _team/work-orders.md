@@ -359,3 +359,35 @@ The owner reviewed the live setups page: the 3D car must be the main character, 
 - `buy/` and `start/` at 375 and 1280 px: no console errors, no horizontal scroll, and the table reads correctly.
 - `grep -rn "data-offer\|40%" buy start` finds nothing.
 - The planner asserts pass, and `sloplint` on both pages reports 0 FAIL.
+
+---
+
+## WO12f-core: mirror research section 11 in the physics core (written 2026-12-23)
+
+**Why.** Research section 11 (12f) adds what the lab's "My car..." buttons and ghost car need: a neutral reference car, six broken setups, the tyre pressure window, a preload diff, bump rubbers and ABS as a fixed cap. The Python reference has them; `assets/dynamics.js` doesn't yet.
+
+**Do, on branch `wo/12f-core` from `origin/main` (worktree `../iracing_guide-wo12f`):**
+- Mirror every code change listed at the top of section 11 in `assets/dynamics.js`:
+  - the lab's own car and setup (`LAB_P`, `LAB_SETUP`, with the 1.123 front grip scale, SKETCH);
+  - the pressure window;
+  - the preload diff;
+  - bump rubbers;
+  - the ABS cap;
+  - the six broken setups;
+  - the lab corner and the 30 m hairpin.
+
+  Each one does nothing unless its new setting is present, so `GT3`, `SETUP` and every existing test stay unchanged.
+- Add tests to `tests/dynamics.test.js` against section 9's new reference values (script output only, with a comment naming the section):
+  - the reference reads neutral on the steady corner;
+  - each broken setup reads the right way, judged by its change from the reference in the same phase;
+  - the pressure window's grip loss at 170 and 230 kPa;
+  - the diff's exit effect in the hairpin;
+  - the metres off the line for at least four slider ends.
+- Apply section 11's H1 and H6 answers to the existing tests:
+  - H1: 2 % against the car's own steady steer, plus 1 % between the 7-DOF car and the solver;
+  - H6: check only that the rear saturates at a 1.5 s ramp.
+- Leave out, as section 11 says: TC as a setting, engine braking, progressive bump rubbers, and the diff in the R 80 corner.
+
+**Don't touch:** `assets/car3d.js`, `assets/demos.js`, `setups/`, `assets/vendor/`. The page layout waits for the designer's direction.
+
+**Checks:** `node --check` and `node tests/dynamics.test.js` all pass; `dyn` loads as a plain script with a clean console. Log a WO12f-core entry with a Handoff block, and update README if the API grows.
