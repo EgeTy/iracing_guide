@@ -745,7 +745,8 @@ const LIC='RDCBA'; // licence classes, lowest first
 
 // ---- helpers shared by every page ----
 const SEASON={label:'2027 Season 1',start:Date.UTC(2026,11,15),weeks:12,end:'8 March 2027'};
-// new-member offer, valid through 21 Dec 2026; pages hide [data-offer] once it ends. source: https://www.iracing.com/holiday-sale/
+// new-member offer. The last one (40% off, source: https://www.iracing.com/holiday-sale/) ended 21 Dec 2026 and its text is gone from the pages.
+// For a new offer: set pct and ends (the day after it ends), and mark its text in the pages data-offer; site.js hides that text from ends on.
 const OFFER={pct:40,ends:Date.UTC(2026,11,22)};
 const money=n=>'$'+(Math.round(n*100+1e-6)/100).toFixed(2);
 // a price tag: amber price or green "Free"

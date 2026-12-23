@@ -919,3 +919,40 @@ Research section 10 answers the "Needs from researcher" list above. Its numbers 
 - **H6, the 1.5 s ramp (a note, not a blocker):** the planar reference spins (15.04 deg); this 7-DOF car slides to 7.2 deg with the rear saturated and recovers. The catalogue's 2.5 s ramp is not affected.
 - **Still UNCONFIRMED in section 10 itself:** the skyhook's 0.7 damping ratio, iRacing's front ride-height garage limits, and the ISO 3888-2 procedure (entry speed and throttle; the runs hold the speed).
 - **12f, not 12b:** H4's "no in-range setting reaches neutral" stays as logged under the verdict fix. Nothing was widened.
+
+## WO13: remove the expired 40 % offer (2026-12-23)
+
+### Handoff
+- **Branch:** `wo/13-offer-cleanup`, from `origin/main` at 5a57256. Brief: "WO13" in `_team/work-orders.md`. Not merged: the coordinator merges.
+- **Done:** all of the brief, and the checks below.
+- **Next:** nothing in WO13.
+- **Known problems:** none.
+- **How to view:** `python -m http.server 8767 --bind 127.0.0.1` in the worktree; open `/buy/` (Membership) and `/start/` (Join).
+
+**Why.** The new-member offer ended on 21 Dec 2026. `site.js` hid its text once the offer ended, but readers without JavaScript and search engines still saw it.
+
+**Changes.**
+- `buy/index.html`: removed the "New account, through 21 Dec" column (its header and its four cells), the offer sentence in the Membership lead, and the offer note under the table. The table now has three columns: Plan, Regular price, and Regular, per month.
+- `start/index.html`: removed the offer span in "Join". The sentences on either side join with one space.
+- `assets/data.js`: `OFFER` and the `site.js` line that hides `[data-offer]` stay, because README's season steps use them. The comment above `OFFER` now says the last offer ended 21 Dec 2026 and how to add a new one.
+- `HANDOFF.md`: the offer line now says the offer ended and its text is removed.
+- `TODO.md`: ticked the "After 21 Dec 2026" item.
+- **Not changed:**
+  - the regular prices and the "as read on 10 December 2026" note;
+  - every other page;
+  - `.best` in `site.css`, which the home page still uses.
+
+**Checks.**
+- `grep -rn "data-offer\|40%" buy start` finds nothing.
+- `/buy/` at 1280 and 375 px:
+  - no console errors and no horizontal scroll (scrollWidth 1265 and 375);
+  - no `[data-offer]` left in the page;
+  - the table reads "Plan | Regular price | Regular, per month" with the four plans and their prices unchanged;
+  - at 375 px the three-column table fits its box (342 px in 342 px), so it no longer needs to scroll sideways.
+- `/start/` at 1280 and 375 px: no console errors and no horizontal scroll. "Join" reads "... longer plans cost less a month. Prices exclude tax, ...".
+- `/planner/` at 375 px: no console messages, so no failed assert.
+- `sloplint buy/index.html start/index.html --genre atmospheric`: 0 FAIL, 0 WARN, 2 DISMISSED.
+
+**Not checked.**
+- With JavaScript off. The markup is gone, so nothing is left for it to show.
+- Search engines' cached copies: they update when they next crawl.

@@ -17,7 +17,7 @@ Open work for the iRacing Guide. Add new items under "Open", and move an item to
 - [ ] Decide (owner): Balance of Performance as a short card on the cars and series pages (the coordinator recommends this) or in the lab. It is not a setup setting.
 - [ ] Owner screenshots, then a hero and start-guide photo pass (C27, C38; 51 tracks still show the store tile).
 - [ ] 2027 Season 2 data update when iRacing publishes the schedule PDF (README, "Updating for a new season").
-- [ ] After 21 Dec 2026 (**Ege**, claimed 2026-12-23): update or remove `OFFER` in `assets/data.js` (the 40% offer ends). `OFFER` only hides the `data-offer` text; the end date is also typed into the page text (`buy/`, `start/`), so edit those too.
+- [x] After 21 Dec 2026 (**Ege**, claimed 2026-12-23): update or remove `OFFER` in `assets/data.js` (the 40% offer ends). `OFFER` only hides the `data-offer` text; the end date is also typed into the page text (`buy/`, `start/`), so edit those too. Done 2026-12-23 in WO13 (branch `wo/13-offer-cleanup`): the offer text is removed from both pages; `OFFER` and the hide line stay for the next offer.
 
 ### Setups page (`setups/`): key page of the site
 Work order WO7 in `_team/work-orders.md` (WO7a and WO7b built and pushed 2026-12-12). Pull before you touch `setups/` or `assets/setups.js`, and say here if you take a part of it.
