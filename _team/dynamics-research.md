@@ -16,13 +16,14 @@ Reference numbers come only from `_team/dynamics-reference.py` (run it with `pyt
 | 1 | Quarter car, bilinear damper, motion ratio, tyre | READY |
 | 2 | Full-car ride (7 DOF), roll, pitch, load transfer | READY |
 | 3 | Handling: bicycle model, double-track, Magic Formula tyre, aero | READY |
-| 9 | Reference values for sections 1 to 3, 6, 7 and 10 (script output) | READY |
+| 9 | Reference values for sections 1 to 3, 6, 7, 10 and 11 (script output) | READY |
 | 4 | Representative GT3 parameter set | READY |
 | 5 | Setting map (iRacing controls to model parameters) | READY |
 | 6 | Scenario catalogue (exact inputs, expected results) | READY |
 | 7 | Control-theory tools | READY |
 | 8 | References, each checked | READY |
 | 10 | Answers to the builder (12b): H9 driver, H6 exit, H1 rate, inputs, ranges, skyhook | READY |
+| 11 | Lab gaps (12f): neutral reference and broken setups, metres off the line, pressure window, diff, bump rubbers, TC and ABS, H1 and H6 | READY |
 
 Conventions used everywhere (STANDARD; vehicle axes as in ISO 8855: x forward, y to the left, z up):
 - Displacements are measured from static equilibrium unless the symbol says "absolute". Vertical displacements are positive **up**.
@@ -516,9 +517,9 @@ No wheel spin or slip ratio, no tyre relaxation length (forces follow slip and l
 
 ---
 
-## 9. Reference values for sections 1 to 3, 6, 7 and 10 (real output of `_team/dynamics-reference.py`)
+## 9. Reference values for sections 1 to 3, 6, 7, 10 and 11 (real output of `_team/dynamics-reference.py`)
 
-Run with `python _team/dynamics-reference.py` (Python 3.14.3, numpy 2.5.2 here; about 10 seconds). The block below is pasted by script from that run, unedited. If the parameter set changes, re-run and re-paste; never edit a number by hand.
+Run with `python _team/dynamics-reference.py` (Python 3.14.3, numpy 2.5.2 here; about a minute and a half). The block below is pasted by script from that run, unedited. If the parameter set changes, re-run and re-paste; never edit a number by hand.
 
 **Tolerances for the builder's tests (12b).** The JavaScript uses the same parameters (the `PARAMETERS`, `SETUP` and `DERIVED` lines are JSON and can be pasted into a test fixture).
 
@@ -842,6 +843,110 @@ skyhook (7.5), front quarter car, linear: passive cw = mean of bump and rebound 
   passive: peak |zs/zr| 1.787951 at 2.881 Hz; peak |Fz_dyn/zr| 376344.8 N/m at 17.427 Hz
   passive + skyhook c_sky 7529.98 N s/m: peak |zs/zr| 0.989998 at 0.200 Hz; peak |Fz_dyn/zr| 378752.4 N/m at 17.289 Hz
   semi-active on/off limits from the model damper slopes (wheel rate): c_min = MRd^2 cbh = 2095.25, c_max = MRd^2 crl = 9175.75 N s/m
+==============================================================================
+SECTION 11: LAB GAPS (12f); the lab car LAB_P / LAB_SETUP; GT3 and SETUP (sections 1 to 10) are unchanged
+  LAB_P differs from GT3 in: pPy3 0.0, pPx3 0.0, LMUF 1.123, pPx4 -2.0, pKx1 20.0, rw 0.34, lockPerFace 0.07
+  LAB_SETUP differs from SETUP in: dynHeights True, diffPreload 50.0, diffFaces 4
+11.1 steady corner R 80.0 m, ay 12.0 m/s^2 (V 30.9839 m/s): front minus rear axle use (|sum Fy| / sum Fy,max), quasi-steady solver of 3.3
+  GT3 + SETUP (aero at reference heights, as H4): +0.03476 (F 0.67002, R 0.63526)
+  GT3 + SETUP, aero at dynamic heights: +0.04497 (F 0.67591, R 0.63094)
+  GT3 + LAB_SETUP (dynamic heights, diff), LMUF 1: +0.07294 (F 0.69173, R 0.61880)
+  dynamic ride heights of LAB_SETUP at 30.984 m/s: front 54.262 mm, rear 75.344 mm; aero balance there 0.37856
+  front grip scale LMUF that zeroes it (bisection): 1.122917; LAB_P uses 1.123
+  lab reference at ay 4.0: -0.00598 -> neutral (F 0.21196, R 0.21794); steer 2.15014 deg, beta 0.32635 deg
+  lab reference at ay 8.0: -0.01188 -> neutral (F 0.41393, R 0.42582); steer 2.40939 deg, beta -0.27725 deg
+  lab reference at ay 12.0: -0.00004 -> neutral (F 0.61919, R 0.61923); steer 2.87590 deg, beta -1.04563 deg
+  lab reference at ay 14.0: +0.00160 -> neutral (F 0.71828, R 0.71669); steer 3.18395 deg, beta -1.60554 deg
+  lab reference limit on R 80.0: ay 18.2663 m/s^2 at 38.3281 m/s; axle use F 0.9319 R 0.9241
+  lab corner: straight 250 m, entry clothoid 50 m, arc 70.6637 m (apex at its middle, s 335.3319 m), exit clothoid 60 m, straight 150 m; 90 deg left
+  speed plan: 200 km/h, braking from s 219.00 m at a_b 16.3241 m/s^2 (0.9 x lock-limited at Vmid), trail braking on the entry clothoid, 111.542 km/h from the arc start; throttle ramp 0 to 1 over 2.5 s from the apex
+  phases: entry = the whole entry clothoid (turn-in under braking); mid = arc start + 10 m to the apex; exit = apex to the middle of the exit clothoid
+  per phase: mean front minus rear axle use, each axle as one tyre: hypot(sum Fx / sum Dx, sum Fy / sum Fy,max); verdict band +/-0.02
+  reference, lab corner R 80: entry -0.0023 (F 0.7149 R 0.7172) mid -0.0092 (F 0.6198 R 0.6290) exit -0.0698 (F 0.5613 R 0.6310); peak |beta| 1.668 deg; peak rear wheel use after the apex 0.7395; peak path error 0.174 m; apex 110.66 km/h, end of exit clothoid 137.86 km/h
+  reference with a 4.0 s throttle ramp: exit -0.0445 (the 2.5 s ramp: -0.0698)
+  hairpin for the throttle-out situation: R 30 m, entry clothoid 25 m, arc 19.6239 m, exit clothoid 30 m, from 150 km/h, ay 12 on the arc
+  reference, hairpin R 30: entry +0.0040 (F 0.7388 R 0.7348) mid n/a exit -0.0391 (F 0.5548 R 0.5940); peak |beta| 0.717 deg; peak rear wheel use after the apex 0.6798; peak path error 0.145 m; apex 67.42 km/h, end of exit clothoid 81.28 km/h
+  broken setups ("My car..." buttons): verdict = change from the reference in the same phase, band +/-0.02
+  My car pushes on entry [corner; brakeBias 0.62; steady corner -0.0000]: entry +0.0847 (F 0.7576 R 0.6729) mid -0.0049 (F 0.6096 R 0.6145) exit -0.0704 (F 0.5621 R 0.6324) | change from the reference: entry +0.0870 understeer, mid +0.0043 neutral, exit -0.0006 neutral; peak |beta| 1.609 deg; peak rear wheel use after the apex 0.7389; peak path error 0.195 m; apex 110.68 km/h, end of exit clothoid 137.86 km/h
+  My car is loose on entry [corner; brakeBias 0.48; steady corner -0.0000]: entry -0.1245 (F 0.6572 R 0.7817) mid -0.0142 (F 0.6315 R 0.6458) exit -0.0692 (F 0.5604 R 0.6296) | change from the reference: entry -0.1222 oversteer, mid -0.0050 neutral, exit +0.0005 neutral; peak |beta| 2.220 deg; peak rear wheel use after the apex 0.7399; peak path error 0.175 m; apex 110.65 km/h, end of exit clothoid 137.83 km/h
+  My car pushes mid-corner [corner; arbF 1.5, arbR 0.5, springF 1.3, springR 0.7, wing 8.0, rideRear 0.05; steady corner +0.0344]: entry +0.0577 (F 0.7188 R 0.6612) mid +0.0238 (F 0.6162 R 0.5924) exit -0.0243 (F 0.5798 R 0.6041) | change from the reference: entry +0.0600 understeer, mid +0.0330 understeer, exit +0.0455 understeer; peak |beta| 1.277 deg; peak rear wheel use after the apex 0.6896; peak path error 0.211 m; apex 110.61 km/h, end of exit clothoid 137.40 km/h
+  My car is loose mid-corner [corner; arbF 0.5, arbR 1.5, springF 0.7, springR 1.3, rideFront 0.038332; steady corner -0.0344]: entry -0.0430 (F 0.7004 R 0.7434) mid -0.0483 (F 0.6137 R 0.6620) exit -0.1119 (F 0.5344 R 0.6462) | change from the reference: entry -0.0407 oversteer, mid -0.0391 oversteer, exit -0.0421 oversteer; peak |beta| 2.300 deg; peak rear wheel use after the apex 0.7799; peak path error 0.152 m; apex 110.66 km/h, end of exit clothoid 137.86 km/h
+  My car pushes on exit [hairpin; diffPreload 300.0; steady corner +0.0109]: entry +0.0306 (F 0.7481 R 0.7174) mid n/a exit -0.0081 (F 0.5708 R 0.5790) | change from the reference: entry +0.0266 understeer, mid n/a n/a, exit +0.0310 understeer; peak |beta| 0.506 deg; peak rear wheel use after the apex 0.7058; peak path error 0.150 m; apex 67.38 km/h, end of exit clothoid 81.23 km/h
+  My car is loose on exit [hairpin; diffPreload 0.0, diffFaces 0; steady corner -0.0260]: entry -0.0015 (F 0.7368 R 0.7383) mid n/a exit -0.0756 (F 0.5347 R 0.6103) | change from the reference: entry -0.0055 neutral, mid n/a n/a, exit -0.0365 oversteer; peak |beta| 0.768 deg; peak rear wheel use after the apex 0.6793; peak path error 0.139 m; apex 67.44 km/h, end of exit clothoid 81.36 km/h
+  (tried) loose on exit from a stiff rear and low wing [hairpin; arbR 1.5, springR 1.3, wing -4.0, camberR 0.0; steady corner -0.0198]: entry -0.0139 (F 0.7386 R 0.7525) mid n/a exit -0.0537 (F 0.5538 R 0.6075) | change from the reference: entry -0.0179 neutral, mid n/a n/a, exit -0.0145 neutral; peak |beta| 1.011 deg; peak rear wheel use after the apex 0.7901; peak path error 0.143 m; apex 67.43 km/h, end of exit clothoid 81.31 km/h
+11.2 metres off the line, steering held: steady circle R 80.0 m at V 30.9839 m/s (ay 12.0), each setting from the reference to each end of its range
+  reference steer 2.87590 deg; quasi-steady: radius R2 of the circle at the held steer and speed; offset = distance off the ideal circle after 90 and 180 deg of arc (+ = wide)
+  pressure: 170: balance +0.0022, R2 81.524 m, off +1.493 m at 90 deg, +3.044 m at 180 deg | 230: balance -0.0014, R2 79.093 m, off -0.918 m at 90 deg, -1.813 m at 180 deg
+  camberF: 0: balance +0.0072, R2 83.682 m, off +3.508 m at 90 deg, +7.330 m at 180 deg | -4: balance +0.0014, R2 79.573 m, off -0.429 m at 90 deg, -0.854 m at 180 deg
+  camberR: 0: balance -0.0091, R2 78.298 m, off -1.742 m at 90 deg, -3.400 m at 180 deg | -3.5: balance +0.0001, R2 80.329 m, off +0.328 m at 90 deg, +0.658 m at 180 deg
+  arbF: 0.5: balance -0.0059, R2 77.529 m, off -2.556 m at 90 deg, -4.930 m at 180 deg | 1.5: balance +0.0037, R2 81.378 m, off +1.353 m at 90 deg, +2.754 m at 180 deg
+  arbR: 0.5: balance +0.0020, R2 80.797 m, off +0.789 m at 90 deg, +1.594 m at 180 deg | 1.5: balance -0.0018, R2 79.283 m, off -0.724 m at 90 deg, -1.434 m at 180 deg
+  springF: 0.7: balance -0.0027, R2 79.220 m, off -0.789 m at 90 deg, -1.560 m at 180 deg | 1.3: balance +0.0020, R2 80.613 m, off +0.608 m at 90 deg, +1.226 m at 180 deg
+  springR: 0.7: balance +0.0052, R2 81.891 m, off +1.844 m at 90 deg, +3.777 m at 180 deg | 1.3: balance -0.0037, R2 78.505 m, off -1.526 m at 90 deg, -2.988 m at 180 deg
+  rideFront: 0.038332: balance -0.0143, R2 78.818 m, off -1.201 m at 90 deg, -2.362 m at 180 deg | 0.060832: balance +0.0020, R2 80.168 m, off +0.167 m at 90 deg, +0.336 m at 180 deg
+  rideRear: 0.05: balance +0.0072, R2 80.590 m, off +0.586 m at 90 deg, +1.180 m at 180 deg | 0.095: balance -0.0037, R2 79.702 m, off -0.299 m at 90 deg, -0.595 m at 180 deg
+  wing: -4: balance -0.0052, R2 79.766 m, off -0.234 m at 90 deg, -0.467 m at 180 deg | 8: balance +0.0122, R2 80.604 m, off +0.599 m at 90 deg, +1.208 m at 180 deg
+  smallest |offset| at 90 deg: 0.167 m (rideFront 0.060832); largest 3.508 m (camberF 0); 12 of 20 ends under 1 m; drawn scale for the smallest to reach 1 m: x5.97
+  gap drawn x2: smallest 0.335 m, largest 7.016 m, 5 of 20 ends under 1 m at 90 deg
+  gap drawn x3: smallest 0.502 m, largest 10.525 m, 4 of 20 ends under 1 m at 90 deg
+  gap drawn x4: smallest 0.670 m, largest 14.033 m, 2 of 20 ends under 1 m at 90 deg
+  dynamic check (planar run, steer and speed held): the ghost (reference car) ends -0.892 m off at 90 deg, -1.311 m at 180 deg; gap = car minus ghost:
+  arbF 0.5: gap -2.430 m at 90 deg, -4.841 m at 180 deg (quasi-steady -2.556, -4.930)
+  camberF 0: gap +3.421 m at 90 deg, +7.293 m at 180 deg (quasi-steady +3.508, +7.330)
+  pressure 170: gap +1.477 m at 90 deg, +2.934 m at 180 deg (quasi-steady +1.493, +3.044)
+  wing -4: gap -0.188 m at 90 deg, -0.421 m at 180 deg (quasi-steady -0.234, -0.467)
+11.3 tyre pressure window (hot, all four tyres): grip factors at Fz0 (pressure terms of 3.4 and 3.5), lab car limit on R 80 and lock-limited braking at 120 km/h
+  160 kPa: lateral grip x0.95000 (GT3, peak 192.5 kPa) x0.92000 (lab, peak 200 kPa); longitudinal x0.92000 (lab); cornering stiffness x0.9200; lab limit ay 16.7342 m/s^2; braking 17.6418 m/s^2
+  170 kPa: lateral grip x0.97750 (GT3, peak 192.5 kPa) x0.95500 (lab, peak 200 kPa); longitudinal x0.95500 (lab); cornering stiffness x0.9400; lab limit ay 17.3746 m/s^2; braking 18.0075 m/s^2
+  180 kPa: lateral grip x0.99500 (GT3, peak 192.5 kPa) x0.98000 (lab, peak 200 kPa); longitudinal x0.98000 (lab); cornering stiffness x0.9600; lab limit ay 17.8577 m/s^2; braking 18.2615 m/s^2
+  190 kPa: lateral grip x1.00250 (GT3, peak 192.5 kPa) x0.99500 (lab, peak 200 kPa); longitudinal x0.99500 (lab); cornering stiffness x0.9800; lab limit ay 18.1556 m/s^2; braking 18.4110 m/s^2
+  200 kPa: lateral grip x1.00000 (GT3, peak 192.5 kPa) x1.00000 (lab, peak 200 kPa); longitudinal x1.00000 (lab); cornering stiffness x1.0000; lab limit ay 18.2663 m/s^2; braking 18.4605 m/s^2
+  210 kPa: lateral grip x0.98750 (GT3, peak 192.5 kPa) x0.99500 (lab, peak 200 kPa); longitudinal x0.99500 (lab); cornering stiffness x1.0200; lab limit ay 18.1884 m/s^2; braking 18.4110 m/s^2
+  220 kPa: lateral grip x0.96500 (GT3, peak 192.5 kPa) x0.98000 (lab, peak 200 kPa); longitudinal x0.98000 (lab); cornering stiffness x1.0400; lab limit ay 17.9188 m/s^2; braking 18.2615 m/s^2
+  230 kPa: lateral grip x0.93250 (GT3, peak 192.5 kPa) x0.95500 (lab, peak 200 kPa); longitudinal x0.95500 (lab); cornering stiffness x1.0600; lab limit ay 17.4690 m/s^2; braking 18.0075 m/s^2
+  240 kPa: lateral grip x0.89000 (GT3, peak 192.5 kPa) x0.92000 (lab, peak 200 kPa); longitudinal x0.92000 (lab); cornering stiffness x1.0800; lab limit ay 16.8503 m/s^2; braking 17.6418 m/s^2
+11.4 limited-slip diff (rear_split): lock torque = preload + 0.07 x faces x |input torque|; rolling radius 0.34 m; slip stiffness 20.0 x Fz
+  torque bias ratio on power, TB = (1 + lambda) / (1 - lambda), lambda = lockPerFace x faces: 2 faces lambda 0.14 TB 1.326, 4 faces lambda 0.28 TB 1.778, 6 faces lambda 0.42 TB 2.448, 8 faces lambda 0.56 TB 3.545
+  split at R 30 m, 20 m/s, loads RL 2500 RR 6500 N, Fd 0 N: 0/0: RL 0.0 RR 0.0 | 0/2: RL 0.0 RR 0.0 | 50/4: RL 73.5 RR -73.5 | 150/4: RL 220.6 RR -220.6 | 300/8: RL 441.2 RR -441.2
+  split at R 30 m, 20 m/s, loads RL 2500 RR 6500 N, Fd 1500 N: 0/0: RL 750.0 RR 750.0 | 0/2: RL 855.0 RR 645.0 | 50/4: RL 1033.5 RR 466.5 | 150/4: RL 1180.6 RR 319.4 | 300/8: RL 1611.2 RR -111.2
+  split at R 30 m, 20 m/s, loads RL 2500 RR 6500 N, Fd 4500 N: 0/0: RL 2250.0 RR 2250.0 | 0/2: RL 2565.0 RR 1935.0 | 50/4: RL 2953.5 RR 1546.5 | 150/4: RL 3100.6 RR 1399.4 | 300/8: RL 3344.4 RR 1155.6
+  split at R 30 m, 20 m/s, loads RL 2500 RR 6500 N, Fd 9000 N: 0/0: RL 4149.1 RR 4149.1 | 0/2: RL 4149.1 RR 4850.9 | 50/4: RL 4149.1 RR 4850.9 | 150/4: RL 4149.1 RR 4850.9 | 300/8: RL 4149.1 RR 4850.9
+  steady corner R 80, ay 12 (balance; Fd about 1500 N): preload/faces
+   0/0: -0.0260 | 0/2: -0.0165 | 0/4: -0.0068 | 0/6: +0.0029 | 0/8: +0.0109
+   50/0: -0.0193 | 50/2: -0.0097 | 50/4: -0.0000 | 50/6: +0.0097 | 50/8: +0.0109
+   150/0: -0.0058 | 150/2: +0.0038 | 150/4: +0.0109 | 150/6: +0.0109 | 150/8: +0.0109
+   300/0: +0.0109 | 300/2: +0.0109 | 300/4: +0.0109 | 300/6: +0.0109 | 300/8: +0.0109
+  hairpin R 30, exit phase (ramp 2.5 s) and an aggressive throttle (ramp 0.5 s):
+   0 Nm / 0 faces: entry -0.0015, exit -0.0756, peak |beta| 0.768 deg, end of exit 81.36 km/h | ramp 0.5 s: exit -0.0744, peak |beta| 3.957 deg, peak rear wheel use 1.0000
+   0 Nm / 2 faces: entry -0.0015, exit -0.0607, peak |beta| 0.768 deg, end of exit 81.34 km/h | ramp 0.5 s: exit -0.0649, peak |beta| 6.087 deg, peak rear wheel use 1.0000
+   50 Nm / 4 faces: entry +0.0040, exit -0.0391, peak |beta| 0.717 deg, end of exit 81.28 km/h | ramp 0.5 s: exit -0.0569, peak |beta| 6.332 deg, peak rear wheel use 1.0000
+   150 Nm / 4 faces: entry +0.0151, exit -0.0260, peak |beta| 0.622 deg, end of exit 81.27 km/h | ramp 0.5 s: exit -0.0541, peak |beta| 6.320 deg, peak rear wheel use 1.0000
+   300 Nm / 4 faces: entry +0.0306, exit -0.0081, peak |beta| 0.506 deg, end of exit 81.23 km/h | ramp 0.5 s: exit -0.0514, peak |beta| 6.253 deg, peak rear wheel use 1.0000
+   50 Nm / 8 faces: entry +0.0040, exit -0.0170, peak |beta| 0.717 deg, end of exit 81.25 km/h | ramp 0.5 s: exit -0.0516, peak |beta| 6.422 deg, peak rear wheel use 1.0000
+   300 Nm / 8 faces: entry +0.0306, exit +0.0060, peak |beta| 0.506 deg, end of exit 81.18 km/h | ramp 0.5 s: exit -0.0494, peak |beta| 6.158 deg, peak rear wheel use 1.0000
+  lab corner R 80, exit phase (ramp 2.5 s), for comparison with the hairpin:
+   0 Nm / 0 faces: exit -0.0650 (reference 50 Nm / 4 faces -0.0698)
+   0 Nm / 2 faces: exit -0.0739 (reference 50 Nm / 4 faces -0.0698)
+   300 Nm / 8 faces: exit -0.0632 (reference 50 Nm / 4 faces -0.0698)
+11.5 bump rubber, front quarter car (section 1), gap as wheel travel from static (damper travel = gap x MRd 0.85), linear rate kbsF at the wheel; dt 1e-5
+         max travel (mm), max bump-rubber force (N), max tyre load (N), airborne (ms), max |body accel| (m/s^2), max body rise (mm)
+  B4 tall kerb: h 70 mm, length 0.8 m, 20.0 m/s
+    gap  0.0 mm (damper  0.0 mm):   32.306    12922.4    19277.6   173.98   61.566   68.312
+    gap 10.0 mm (damper  8.5 mm):   39.673    11869.0    18829.3   153.25   61.348   58.975
+    gap 20.0 mm (damper 17.0 mm):   45.501    10200.6    18826.4   143.06   58.225   54.356
+    gap 30.0 mm (damper 25.5 mm):   50.059     8023.5    18826.4   139.02   52.550   52.232
+    gap 40.0 mm (damper 34.0 mm):   53.562     5424.9    18826.4   137.98   44.409   51.424
+    gap 50.0 mm (damper 42.5 mm):   55.985     2394.0    18826.4   138.05   34.696   51.178
+    no rubber:   56.649        0.0    18826.4   138.14   34.696   51.113
+  B2 kerb strike: h 40 mm, length 0.4 m, 30.0 m/s
+    gap  0.0 mm (damper  0.0 mm):   11.663     4665.2    16138.7    11.13   24.902   11.679
+    gap 10.0 mm (damper  8.5 mm):   15.296     2118.4    16120.8    21.57   16.394    7.130
+    gap 20.0 mm (damper 17.0 mm):   16.212        0.0    16120.8    27.38   14.528    6.258
+    gap 30.0 mm (damper 25.5 mm):   16.212        0.0    16120.8    27.38   14.528    6.258
+    gap 40.0 mm (damper 34.0 mm):   16.212        0.0    16120.8    27.38   14.528    6.258
+    gap 50.0 mm (damper 42.5 mm):   16.212        0.0    16120.8    27.38   14.528    6.258
+    no rubber:   16.212        0.0    16120.8    27.38   14.528    6.258
+  roll at the steady corner (ay 12.0): 0.8408 deg; outside front wheel travel from roll alone 12.620 mm (closes the gap by that much mid-corner)
 ```
 
 ---
@@ -1255,7 +1360,7 @@ All of these are catalogue choices, not physics, and none has a source. Keep the
 | Front static ride height (`rideFront`) | 38.3 to 60.8 mm static | REPRESENTATIVE. In this model that range gives 17.5 mm (least drag) to 40.0 mm (most downforce) dynamic at 250 km/h (section 9). The dynamic targets are SOURCED: eight GT3 manuals print front 35.0 to 40.0 mm for most downforce and 17.5 mm for least drag (`_team/content-gaps.md`). The static range comes from the model's springs and aero. iRacing's garage limits for the front are UNCONFIRMED (they need the sim). |
 | Rear static ride height (`rideRear`), for completeness | 50.0 to 95.0 mm | SOURCED: the BMW M4 GT3 manual gives a legal minimum of 50.0 mm and maximum of 95.0 mm (Ferrari 296: 50.0 to 92.5). |
 | Brake bias (line pressure) | 0.48 to 0.62 | SKETCH. No GT3 manual prints a range. Chosen so the lab shows both locks: section 9 has the rear locking first at 0.50, the front at 0.56 and 0.60, and the ideal at 0.528 to 0.539. |
-| Bump-rubber gap | leave out | No manual prints a number. R4 shows the bump rubber with the fixed gap from section 4. |
+| Bump-rubber gap | leave out (replaced by 11.5: 0 to 50 mm of wheel travel, in the kerb situation) | No manual prints a number. R4 shows the bump rubber with the fixed gap from section 4. |
 | Cross weight | leave out | The direction is SOURCED (section 5), but the model's static loads are symmetric. Cross weight would need per-corner spring preloads (perch offsets) in the 7-DOF statics, and no scenario compares left and right corners. |
 
 ### 10.7 Skyhook and LQR (priority 6, optional)
@@ -1267,3 +1372,213 @@ All of these are catalogue choices, not physics, and none has a source. Keep the
   - The lesson for the page: skyhook calms the body but does not add grip.
 - **Semi-active on/off**: `c_min` = 2095.25 and `c_max` = 9175.75 N s/m, the model damper's slopes at the wheel (SKETCH). Use the switching law of 7.5. There are no reference numbers, because they would need a time run.
 - **LQR: leave it out.** The weights q1 to q3 and r have no source, and it shows nothing a GT3 driver can set.
+
+## 11. Lab gaps (12f)
+
+Every number here is in the SECTION 11 part of the block in section 9, printed by `section11()` in `_team/dynamics-reference.py`.
+
+**A lab car of its own.** Section 11 uses `LAB_P` and `LAB_SETUP`, defined next to `section11()`. `GT3` and `SETUP` are unchanged, so sections 1 to 10 and the builder's tests keep their numbers. I checked this: the section 1 to 10 output is identical to the previous paste, line for line.
+- `LAB_P` is `GT3` with these changes: `LMUF` 1.123 (11.1), `pPy3` 0, `pPx3` 0, `pPx4` -2 (11.3), and `pKx1` 20, `rw` 0.34, `lockPerFace` 0.07 (11.4).
+- `LAB_SETUP` is `SETUP` plus `dynHeights` true, `diffPreload` 50 and `diffFaces` 4.
+
+**Code changes the builder mirrors.** Each one changes nothing unless the new key is set:
+- `loads()`: with `setup.dynHeights`, the aero acts at the steady dynamic ride heights from `dyn_heights()`. That is a fixed point: static height minus downforce over the ride rate, with springs and tyres in series, and no pitch from `ax`. The 7-DOF car already does this as it runs; the quasi-steady solver now can too.
+- `roll_stiffness()` and `loads()` take the springs from `P`, so the spring settings act.
+- `mf_dx` has the MF 6.1 term `PPX4 dpi^2`. `mf_lat`, `mf_dx` and `dy_peak` multiply by a grip scale per axle, `LMUF` or `LMUR` (default 1).
+- `rear_split()` replaces the equal rear drive split when `setup.diffPreload` exists. It is used in `skidpad()` and `planar_run()`.
+- `planar_run()` also returns each step's loads and forces (a fourth item in `info`), for the phase readings.
+
+### 11.1 A near-neutral reference and the broken setups (priority 1)
+
+**Why H4 read 13.7 %.** The verdict took the peak sample, which falls during the road bump on the outside front. On the steady corner (R 80 m, ay 12), the base car reads:
+- +0.03476 in the solver with aero at the reference heights, as H4 does;
+- +0.04497 with aero at the dynamic heights;
+- +0.07294 with the lab's diff (50 Nm, 4 faces) as well.
+
+A node run of `assets/dynamics.js` with H4's bump removed gave +0.0431, a diagnostic and not a reference value. Each in-range setting moves the steady balance by 0.0143 at most (the balance column of 11.2), so no setting can close a gap of 0.07.
+
+**The reference: front grip x1.123 (`LMUF`, SKETCH, a calibration).** Both the lateral and the longitudinal grip of the front tyres are scaled.
+- The script finds the value by bisection (1.122917). `LAB_P` rounds it to 1.123.
+- Why a grip scale and not a setting: a real baseline setup is balanced by its engineer. Our gap comes from sketch tyre and load-transfer numbers, none sourced to that precision. One number named as a calibration is more honest than moving several REPRESENTATIVE ones.
+- Why both directions: a tyre's grip coefficient is one property.
+- Side effect: the limit on R 80 m rises to 18.2663 m/s^2 (the base car's is in section 9), and the car is near neutral at the limit too (axle use F 0.9319, R 0.9241). If the lab must keep the base car's grip level, split the scale between the axles instead, `LMUF` above 1 and `LMUR` below 1, and re-run the bisection. That is not done here.
+
+Reference on the steady corner (section 11.1 of the output): ay 4 -0.00598, ay 8 -0.01188, ay 12 -0.00004, ay 14 +0.00160. All four are neutral (band 0.02).
+
+**The lab corner.** A 90-degree left turn (SKETCH; a catalogue choice like H6):
+- 250 m straight, entry clothoid 50 m, arc R 80 m (70.6637 m, apex at its middle), exit clothoid 60 m, then 150 m straight.
+- Speed plan:
+  - 200 km/h on the straight, braking at a_b = 0.9 x the reference car's lock-limited deceleration at Vmid (16.3241 m/s^2).
+  - On the entry clothoid, trail braking with `ax = a_b sqrt(1 - (V^2 k / 12)^2)`, integrated back from the arc start (an ellipse).
+  - 111.542 km/h (ay 12) from the arc start to the apex, then a throttle ramp of 0 to 1 over 2.5 s (10.3).
+  - a_b is the reference car's for every setup, so a brake-bias change cannot move the plan.
+- Driver: the preview driver of 10.1. Car: the planar model of 10.1 with the diff.
+- Hairpin for the throttle-out situation: R 30 m, entry clothoid 25 m, arc 19.6239 m, exit clothoid 30 m, from 150 km/h, ay 12 on the arc. The manuals put the diff's effect in slow corners.
+
+**Phases and the reading.**
+- Entry is the whole entry clothoid (turn-in under braking). Mid runs from 10 m into the arc to the apex; the hairpin's arc is too short for a mid phase. Exit runs from the apex to the middle of the exit clothoid.
+- Each phase reads the mean of front minus rear axle use. Each axle counts as one tyre: `hypot(sum Fx / sum Dx, sum Fy / sum Fy,max)`, with the forces signed.
+- With no Fx it is exactly the builder's axle use. Under braking or drive, it says which axle is nearer its friction ellipse, which is the end that lets go first.
+- I rejected two other readings, both run:
+  - Summing magnitudes over the whole exit clothoid: past its middle only the rear drives, so every setup read strongly rear-heavy (trial runs, not in the script).
+  - Lateral use against the grip left after Fx: it reads the normal trail-braking rotation as oversteer at every bias.
+
+**The reference on the corners.**
+- Lab corner: entry -0.0023, mid -0.0092, exit -0.0698.
+- Hairpin: entry +0.0040, exit -0.0391.
+- The reference is neutral on the steady corner, on entry and mid-corner.
+- On exit it reads rear-heavy because the rear tyres carry the drive. Any rear-drive car does on a 2.5 s ramp; a 4.0 s ramp still reads -0.0445.
+- So **the verdict for a broken setup is its change from the reference in the same phase**, band 0.02. Show the absolute values too.
+
+**The broken setups.** Every value is inside its range (10.6 and `SETTINGS`), and the fix is to set the changed values back to the reference. The combinations are lab choices (SKETCH). The directions they show are SOURCED where section 5 has the manual's direction (bars, springs, ride heights, wing), and here for the diff (11.4).
+
+| Button | Where | Changes from the reference | Steady corner | Change in entry / mid / exit | Reads |
+|---|---|---|---|---|---|
+| My car pushes on entry | corner | `brakeBias` 0.62 | -0.0000 | +0.0870 / +0.0043 / -0.0006 | understeer on entry only |
+| My car is loose on entry | corner | `brakeBias` 0.48 | -0.0000 | -0.1222 / -0.0050 / +0.0005 | oversteer on entry only |
+| My car pushes mid-corner | corner | `arbF` 1.5, `arbR` 0.5, `springF` 1.3, `springR` 0.7, `wing` 8, `rideRear` 0.050 | +0.0344 | +0.0600 / +0.0330 / +0.0455 | understeer in all three |
+| My car is loose mid-corner | corner | `arbF` 0.5, `arbR` 1.5, `springF` 0.7, `springR` 1.3, `rideFront` 0.038332 | -0.0344 | -0.0407 / -0.0391 / -0.0421 | oversteer in all three |
+| My car pushes on exit | hairpin | `diffPreload` 300 | +0.0109 | +0.0266 / n/a / +0.0310 | understeer on entry and exit |
+| My car is loose on exit | hairpin | `diffPreload` 0, `diffFaces` 0 (open) | -0.0260 | -0.0055 / n/a / -0.0365 | oversteer on exit only |
+
+Notes:
+- Mid-corner needs five or six settings together, because each one alone moves the balance by under 0.015. A balance change from springs and bars also shows in entry and exit, as it would in a real car.
+- I also tried a "loose on exit" from the rear (`arbR` 1.5, `springR` 1.3, `wing` -4, `camberR` 0). On the exit it changed only -0.0145 (neutral), so don't use it.
+- The open diff reads loose on exit at a 2.5 s ramp because it loses the locked axle's yaw moment against the turn. That matches the manuals' advice to add preload for over-rotation in slow corners (11.4).
+- No broken setup spins. The largest |beta| is 2.300 deg ("loose mid-corner").
+
+### 11.2 Metres off the line per setting (priority 2)
+
+Steady circle R 80 m at 30.9839 m/s (ay 12), steer held at the reference's 2.87590 deg and speed held.
+- Each setting goes from the reference to each end of its range.
+- The quasi-steady radius R2 comes from the solver, at the held steer and speed.
+- The offset is the distance off the ideal circle after 90 and 180 degrees of arc, + = wide.
+
+| Setting | Low end: balance, metres off at 90 / 180 deg | High end: balance, metres off at 90 / 180 deg |
+|---|---|---|
+| Pressure 170 / 230 kPa | +0.0022, +1.493 / +3.044 | -0.0014, -0.918 / -1.813 |
+| Front camber 0 / -4 deg | +0.0072, +3.508 / +7.330 | +0.0014, -0.429 / -0.854 |
+| Rear camber 0 / -3.5 deg | -0.0091, -1.742 / -3.400 | +0.0001, +0.328 / +0.658 |
+| Front bar x0.5 / x1.5 | -0.0059, -2.556 / -4.930 | +0.0037, +1.353 / +2.754 |
+| Rear bar x0.5 / x1.5 | +0.0020, +0.789 / +1.594 | -0.0018, -0.724 / -1.434 |
+| Front springs x0.7 / x1.3 | -0.0027, -0.789 / -1.560 | +0.0020, +0.608 / +1.226 |
+| Rear springs x0.7 / x1.3 | +0.0052, +1.844 / +3.777 | -0.0037, -1.526 / -2.988 |
+| Front ride height 38.3 / 60.8 mm | -0.0143, -1.201 / -2.362 | +0.0020, +0.167 / +0.336 |
+| Rear ride height 50 / 95 mm | +0.0072, +0.586 / +1.180 | -0.0037, -0.299 / -0.595 |
+| Wing -4 / +8 | -0.0052, -0.234 / -0.467 | +0.0122, +0.599 / +1.208 |
+
+- **Dynamic check.** A planar run with the steer and speed held, against a ghost that is the reference car driven the same way:
+  - The gap matches the quasi-steady offset within 0.13 m at 90 deg (front bar x0.5: -2.430 against -2.556; front camber 0: +3.421 against +3.508; pressure 170: +1.477 against +1.493; wing -4: -0.188 against -0.234).
+  - The ghost itself ends -0.892 m off the circle at 90 deg, because the planar model's speed hold is not exact. So draw the gap as car minus ghost, never car minus circle.
+- **Visible at real size?**
+  - 8 of the 20 ends are 1 m or more off after 90 deg; the largest is 3.508 m (front camber 0).
+  - 12 are under 1 m; the smallest is 0.167 m (front ride height at the top of its range).
+  - A balance change of 0.01 is small, but a small change in radius adds up: the front bar at x1.5 gives R2 81.378 m, 1.7 % larger, and 1.353 m off after 90 deg. Pressure barely moves the balance (+0.0022) but runs 1.493 m wide, through the lower cornering stiffness (11.3).
+- **The exaggerate switch.** Scale the drawn gap between car and ghost, not the physics or the setting: a setting pushed past its range leaves the model's tested region.
+  - Recommendation: x4 (2 of 20 ends stay under 1 m; the smallest drawn gap is 0.670 m and the largest 14.033 m). x3 leaves 4 under 1 m.
+  - Label it "gap drawn 4x real".
+  - Any ×k is a display choice (SKETCH).
+
+### 11.3 The tyre pressure window (priority 3)
+
+- **The target, SOURCED:** a hot pressure of 200 kPa. Pirelli's GT3 bulletin gives "Target pressure (hot tyre): Class GT3: 2.00 bar" ([Pirelli bulletin GTWCAsia23_01](https://www.gt-world-challenge-asia.com/documents/notice/133/GTWCAsia23_01+TechBulletin.pdf); see `_team/content-gaps.md`). iRacing's own in-sim target is UNCONFIRMED. No iRacing GT3 manual prints a kPa window; they say only to work upward from lower pressures.
+- **The form, STANDARD (MF 6.1):** `mu_y` carries `(1 + PPY3 dpi + PPY4 dpi^2)` and `mu_x` carries `(1 + PPX3 dpi + PPX4 dpi^2)`, with `dpi = (p - p0) / p0`. The `PPX4` term was missing from `mf_dx` and is now in.
+- **The lab's numbers:**
+  - `pPy3` = `pPx3` = 0 puts the peak at the target. This is a design choice; the base car's peak is at 192.5 kPa.
+  - `pPy4` = `pPx4` = -2 is REPRESENTATIVE: same sign and order as one measured FSAE slick, which has `PPY4` -1.7279 and `PPX4` -4.727 (the `doc/examples/ttc/obfuscated.tir` file of [teasit/magic-formula-tyre-library](https://github.com/teasit/magic-formula-tyre-library), from TTC data).
+  - Cornering stiffness rises with pressure through `pPy1` 0.4 (section 4).
+
+| Hot pressure (kPa) | 160 | 170 | 180 | 190 | 200 | 210 | 220 | 230 | 240 |
+|---|---|---|---|---|---|---|---|---|---|
+| Lab grip factor, lateral = longitudinal | 0.92000 | 0.95500 | 0.98000 | 0.99500 | 1.00000 | 0.99500 | 0.98000 | 0.95500 | 0.92000 |
+| Base car (GT3) lateral grip factor | 0.95000 | 0.97750 | 0.99500 | 1.00250 | 1.00000 | 0.98750 | 0.96500 | 0.93250 | 0.89000 |
+| Cornering stiffness factor | 0.9200 | 0.9400 | 0.9600 | 0.9800 | 1.0000 | 1.0200 | 1.0400 | 1.0600 | 1.0800 |
+| Lab limit ay on R 80 m (m/s^2) | 16.7342 | 17.3746 | 17.8577 | 18.1556 | 18.2663 | 18.1884 | 17.9188 | 17.4690 | 16.8503 |
+| Lab braking at 120 km/h (m/s^2) | 17.6418 | 18.0075 | 18.2615 | 18.4110 | 18.4605 | 18.4110 | 18.2615 | 18.0075 | 17.6418 |
+
+- **Recommended range:** keep 170 to 230 kPa hot (REPRESENTATIVE), now centred on the SOURCED target. Grip falls 4.5 % at both ends. Low pressure also makes the car lazier through the cornering stiffness, and high pressure sharper. The limit is not symmetric (17.3746 against 17.4690) for that reason.
+- **Cannot show:** cold-to-hot build-up, per-tyre pressures, tyre temperature.
+
+### 11.4 Diff preload (priority 4)
+
+**The model** (`rear_split`, quasi-static, rear axle):
+- Locking torque `T_lock = preload + lambda |T_in|`, with `T_in = Fd rw` and `lambda = lockPerFace x faces`.
+- **Locked axle.** It turns as one, so the slip of the left rear minus the right rear is `dk = tr r / vx`, with slip stiffness `C = pKx1 Fz` per wheel. Then `F_RR = (Fd - C_RL dk) C_RR / (C_RL + C_RR)` and `F_RL = Fd - F_RR`.
+- **Clutch slipping.** If `|F_RL - F_RR| > T_lock / rw`, the clutch slips and passes `T_lock` from the faster shaft to the slower: `(Fd +/- T_lock / rw) / 2`.
+- **Wheelspin.** If a wheel's demand exceeds its `Dx`, it spins up. The clutch then sends torque the other way, and the other wheel gets `min(|Fd - Dx_i|, Dx_i + T_lock / rw, Dx_j)`.
+- **Open diff** (0 Nm, 0 faces): an equal split, up to twice the inside wheel's `Dx`.
+
+**Sources and statuses:**
+- **The form, SOURCED.**
+  - Ramp (Salisbury) diffs lock in proportion to input torque, plus a preload, and friction faces multiply the locking (Gadola, Chindamo and Lenzo, "Revisiting the mechanical limited-slip differential for high-performance and race car applications", *Engineering Letters* 29(3), 2021, 824-839, [SHURA 30090](https://shura.shu.ac.uk/30090/), eqs. 27 to 33).
+  - iRacing's GT3 manuals give the same picture: preload adds a constant locking torque that is there even at zero input torque, and friction faces dominate at high input torque. The faces act as a multiplier: 8 lock twice as hard as 4, and 4 twice as hard as 2. The text appears in the [BMW M4 GT3](https://s100.iracing.com/wp-content/uploads/2024/07/BMW-M4-GT3-Manual_V3.pdf), Acura, Audi, Corvette, Ferrari 296, McLaren, Mercedes and Mustang manuals (links in 8.5).
+- **`lockPerFace` 0.07, REPRESENTATIVE.** It gives a torque bias ratio `TB = (1 + lambda) / (1 - lambda)` of 1.326, 1.778, 2.448 and 3.545 at 2, 4, 6 and 8 faces. The 6-face value matches the paper's example of TB 2.45 for a 60-degree drive ramp.
+- **`pKx1` 20, REPRESENTATIVE:** longitudinal slip stiffness per unit load. The measured FSAE slick above has 16.405.
+- **`rw` 0.34 m, REPRESENTATIVE:** a loaded rolling radius for a GT3 rear tyre of about 0.71 m diameter. The diameter is UNCONFIRMED.
+- **Preload range 0 to 300 Nm, REPRESENTATIVE:** the paper's examples use 80 and 300 Nm. No iRacing manual prints a number (UNCONFIRMED).
+- **Lab reference 50 Nm with 4 faces:** SKETCH.
+
+**What the script shows** (11.4 of the output):
+- **Split.** At R 30 m and 20 m/s:
+  - With no drive force, preload alone gives a small force pair: 50 Nm gives ±73.5 N, the inside wheel pushing and the outside wheel dragging. That is a yaw moment against the turn.
+  - At 9000 N the open diff delivers 4149.1 N to each wheel (the inside wheel's limit). Any locking passes the rest to the outside wheel: 4850.9 N.
+- **Steady corner.** More preload or faces means more understeer, from -0.0260 (open) to +0.0109 (fully locked from 150 Nm with 4 faces).
+- **Hairpin exit at a 2.5 s ramp.** More locking pushes, from -0.0756 (open) to +0.0060 (300 Nm, 8 faces).
+- **Aggressive throttle (0.5 s ramp).** Any locking slides further: peak |beta| 3.957 deg open, against 6.087 to 6.422 deg with locking.
+- **Agreement with the manuals.** Both effects match: more preload gives more off-throttle and part-throttle understeer and less over-rotation, and more faces give more oversteer on an aggressive throttle and less inside wheelspin.
+
+**Recommendations:**
+- **Not modelled:** engine braking, so the coast ramp and lift-off at high input torque are not shown. Preload still acts in trail braking: hairpin entry +0.0306 at 300 Nm against +0.0040 at 50 Nm.
+- **For the lab:**
+  - A preload slider, 0 to 300 Nm, reference 50.
+  - Faces fixed at 4, or a 2/4/6/8 selector if the throttle-out situation gets its own aggressive-throttle replay.
+  - Show it in the hairpin, not in the R 80 corner. There the diff barely moves the exit: -0.0650 open, -0.0739 at 0 Nm with 2 faces, -0.0632 at 300 Nm with 8 faces, against -0.0698 for the reference.
+
+### 11.5 Bump rubbers (priority 5)
+
+**The part and its values:**
+- **The setting is SOURCED.** The Acura, Corvette, McLaren, Mercedes and Mustang manuals list a bump rubber gap. A smaller gap engages the rubber sooner, which stiffens the suspension and costs grip in slow corners and over bumps (section 5).
+- **The numbers are not.** No manual prints a gap or a rate.
+- **Recommended gap range:** 0 to 50 mm of wheel travel from static, which is 0 to 42.5 mm at the damper (x MRd 0.85). REPRESENTATIVE. Reference 30 mm, as in section 4.
+- **Rate:** the linear 400 kN/m at the wheel of 1.5 (REPRESENTATIVE). Real rubbers are progressive; the model cannot show that.
+
+Front quarter car, dt 1e-5 (11.5 of the output):
+
+| Gap (wheel, mm) | 0 | 10 | 20 | 30 | 40 | 50 | none |
+|---|---|---|---|---|---|---|---|
+| B4 tall kerb (70 mm, 0.8 m, 20 m/s): max bump-rubber force (N) | 12922.4 | 11869.0 | 10200.6 | 8023.5 | 5424.9 | 2394.0 | 0.0 |
+| B4: max body acceleration (m/s^2) | 61.566 | 61.348 | 58.225 | 52.550 | 44.409 | 34.696 | 34.696 |
+| B4: airborne (ms) | 173.98 | 153.25 | 143.06 | 139.02 | 137.98 | 138.05 | 138.14 |
+| B4: max body rise (mm) | 68.312 | 58.975 | 54.356 | 52.232 | 51.424 | 51.178 | 51.113 |
+| B2 kerb strike (40 mm, 0.4 m, 30 m/s): max bump-rubber force (N) | 4665.2 | 2118.4 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
+
+What the table shows:
+- On the tall kerb every gap engages the rubber (travel without it reaches 56.649 mm). A smaller gap gives more force, more body acceleration, more body rise and a longer airborne time.
+- The short kerb strike reaches the rubber only with a gap of 10 mm or less.
+- The peak tyre load hardly moves (19277.6 N at 0 mm, 18829.3 N at 10 mm, 18826.4 N from 20 mm up). It is set by the kerb's leading edge.
+- Mid-corner, the roll at ay 12 (0.8408 deg) closes the outside front gap by 12.620 mm. A kerb taken mid-corner meets the rubber sooner, so say so on the page.
+
+**Recommendation:** show the gap slider in the kerb situation (R4 tall kerb) only. Read out the bump-rubber force, the body acceleration and the airborne time. This replaces 10.6's "leave out".
+
+### 11.6 TC and ABS (priority 6)
+
+- **iRacing has both and publishes the positions, not the logic.**
+  - BMW M4 GT3: traction control has 10 positions, 1 to 9 from least to most intervention. It cuts engine torque when the rear wheels spin.
+  - ABS has 12 positions: 1 to 6 for dry slicks, 7 to 11 for the wet, and 12 turns it off ([BMW M4 GT3 manual](https://s100.iracing.com/wp-content/uploads/2024/07/BMW-M4-GT3-Manual_V3.pdf), SOURCED).
+  - How either works (slip targets, cut rates) is UNCONFIRMED.
+- **Recommendation: no setting chips for TC or ABS.**
+  - **ABS:** keep the fixed `absCap` 0.95 (SKETCH) and label it as our simple model: braking capped at 95 % of the tyre's limit, not iRacing's ABS.
+  - **TC:** leave it out. The lab's throttle ramp (2.5 s, 10.3; 0.5 s for the aggressive replay of 11.4) plays the driver's part. A TC model would need a slip target and a cut rate that nobody publishes. If the page mentions TC, say it is not modelled.
+
+### 11.7 Yunus's H1 question and the H6 1.5 s ramp (priority 7)
+
+- **H1: measure the 2 % from the car's own steady steer.** H1 asks whether a slow ramp gives the steady-state steer. The 7-DOF car's own steady offset from the quasi-steady solver (0.86 %) is a model difference (ride, roll and dynamic-height aero), and no slower rate can remove it. So test two things:
+  - The rate effect: the ramp's steer at ay 10 against the 7-DOF car's own steady steer at constant speed and steer, within 2 %. The builder measures 1.49 % at 0.25 m/s^2 per s; my planar model's comparable figure is +1.313 % (section 9).
+  - The model offset: the 7-DOF car's own steady steer against the solver, within 1 %. The builder has 0.86 %. The 1 % is SKETCH.
+
+  No slower rate is needed.
+- **H6 at 1.5 s: don't test spin or no spin there.**
+  - 1.5 s is not a catalogue value. It sits at the edge: in the planar reference, 1.5 s spins (|beta| 15.036 deg) and 2.0 s does not (2.867 deg).
+  - Near that edge, small model differences (ride and roll motion, dynamic heights) decide whether the car spins. That is why the 7-DOF car slides to 7.2 deg and recovers.
+  - Test at 1.5 s only that the rear saturates: peak rear wheel use 1.0000 in the planar reference.
+  - Keep spin and no-spin for the step (spins) and the catalogue's 2.5 s (no spin, |beta| 2.075 deg).

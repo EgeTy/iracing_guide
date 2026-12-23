@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-Reference values for the WO12 dynamics lab (sections 1 to 3 of _team/dynamics-research.md).
+Reference values for the WO12 dynamics lab (sections 1 to 3, 6, 7, 10 and 11 of _team/dynamics-research.md).
 
-Run:  python _team/dynamics-reference.py          (Python 3.9+, numpy only; about a minute)
+Run:  python _team/dynamics-reference.py          (Python 3.9+, numpy only; about a minute and a half)
 The builder copies every reference number from this script's printed output (pasted in
 section 9 of the research file), never from the text and never from the JavaScript.
 
@@ -317,8 +317,9 @@ def fullcar_matrices(P, karb_scale=(1.0, 1.0), damping='mean'):
 def roll_stiffness(P, karbF=None, karbR=None):
     karbF = P['karbF'] if karbF is None else karbF
     karbR = P['karbR'] if karbR is None else karbR
-    ksf = D['kwF'] * P['tf'] ** 2 / 2 + karbF
-    ksr = D['kwR'] * P['tr'] ** 2 / 2 + karbR
+    d = derived(P)                  # P's own springs (section 11 changes them; GT3 gives D)
+    ksf = d['kwF'] * P['tf'] ** 2 / 2 + karbF
+    ksr = d['kwR'] * P['tr'] ** 2 / 2 + karbR
     ktf = P['ktF'] * P['tf'] ** 2 / 2
     ktr = P['ktR'] * P['tr'] ** 2 / 2
     kf = ksf * ktf / (ksf + ktf)
@@ -338,11 +339,28 @@ def aero(P, setup, V, hF=None, hR=None):
     return aB * FL, (1 - aB) * FL, FD, aB
 
 
+def dyn_heights(P, setup, V):
+    """11.1: steady dynamic ride heights at speed V: static setup heights less the aero load on the ride rates (springs and
+    tyres in series, 2.5), solved as a fixed point because the downforce depends on the heights. No pitch from ax."""
+    d = derived(P)
+    krF = d['kwF'] * P['ktF'] / (d['kwF'] + P['ktF'])
+    krR = d['kwR'] * P['ktR'] / (d['kwR'] + P['ktR'])
+    hF, hR = setup['rideFront'], setup['rideRear']
+    for _ in range(50):
+        FLf, FLr, _, _ = aero(P, setup, V, hF, hR)
+        nF, nR = setup['rideFront'] - FLf / 2 / krF, setup['rideRear'] - FLr / 2 / krR
+        if abs(nF - hF) + abs(nR - hR) < 1e-12:
+            break
+        hF, hR = nF, nR
+    return hF, hR
+
+
 def loads(P, ax, ay, V, setup, karbF=None, karbR=None):
-    """Quasi-static wheel loads [FL, FR, RL, RR] (2.5), plus the parts. ay > 0 = left turn."""
-    d = D
+    """Quasi-static wheel loads [FL, FR, RL, RR] (2.5), plus the parts. ay > 0 = left turn.
+    setup['dynHeights'] (section 11) puts the aero at the dynamic ride heights of the setup; without it, at the reference heights."""
+    d = derived(P)
     m, L, ms = P['mass'], P['L'], d['ms']
-    FLf, FLr, FD, aB = aero(P, setup, V)
+    FLf, FLr, FD, aB = aero(P, setup, V, *dyn_heights(P, setup, V)) if setup.get('dynHeights') else aero(P, setup, V)
     kf, kr, *_ = roll_stiffness(P, karbF, karbR)
     Kphi = kf + kr
     rsd = kf / Kphi
@@ -458,7 +476,7 @@ def mf_lat(P, alpha, Fz, gy=0.0, p=None, axle='F'):
     dfz = (Fz - Fz0) / Fz0
     dpi = (p - P['p0']) / P['p0']
     gs = math.sin(gy)
-    muy = (P['pDy1'] + P['pDy2'] * dfz) * (1 + P['pPy3'] * dpi + P['pPy4'] * dpi ** 2) * (1 - P['pDy3'] * gs ** 2) * P['LMUY']
+    muy = (P['pDy1'] + P['pDy2'] * dfz) * (1 + P['pPy3'] * dpi + P['pPy4'] * dpi ** 2) * (1 - P['pDy3'] * gs ** 2) * P['LMUY'] * P.get('LMU' + axle, 1.0)
     Dy = muy * Fz
     Kya = P['LKY' + axle] * P['pKy1'] * Fz0 * (1 + P['pPy1'] * dpi) * math.sin(P['pKy4'] * math.atan(Fz / (P['pKy2'] * (1 + P['pPy2'] * dpi) * Fz0)))
     Cy = P['pCy1']
@@ -476,13 +494,13 @@ def mf_dx(P, Fz, gy=0.0, p=None, axle='F'):
     Fz0 = P['Fz0' + axle]
     dfz = (Fz - Fz0) / Fz0
     dpi = (p - P['p0']) / P['p0']
-    return (P['pDx1'] + P['pDx2'] * dfz) * (1 + P['pPx3'] * dpi) * (1 - P['pDx3'] * math.sin(gy) ** 2) * Fz * P['LMUX']
+    return (P['pDx1'] + P['pDx2'] * dfz) * (1 + P['pPx3'] * dpi + P.get('pPx4', 0.0) * dpi ** 2) * (1 - P['pDx3'] * math.sin(gy) ** 2) * Fz * P['LMUX'] * P.get('LMU' + axle, 1.0)
 
 
 def dy_peak(P, Fz, axle='F'):
     """Peak lateral force Dy without camber or pressure terms (used for the load-sensitivity checks)."""
     Fz0 = P['Fz0' + axle]
-    return (P['pDy1'] + P['pDy2'] * (Fz - Fz0) / Fz0) * Fz * P['LMUY']
+    return (P['pDy1'] + P['pDy2'] * (Fz - Fz0) / Fz0) * Fz * P['LMUY'] * P.get('LMU' + axle, 1.0)
 
 
 def force_share(P, setup):
@@ -591,7 +609,7 @@ def skidpad(P, setup, R, V, guess=(None, 0.0, 0.0), karbF=None, karbR=None):
         Fz, x = loads(P, ax, ay, V, setup, karbF, karbR)
         if np.any(Fz <= 0):
             raise ValueError('wheel lift')
-        FX, FY, used, al, fyw, fymax = tyre_forces(P, setup, Fz, x['phi'], vx, vy, r, delta, [0, 0, Fd / 2, Fd / 2])
+        FX, FY, used, al, fyw, fymax = tyre_forces(P, setup, Fz, x['phi'], vx, vy, r, delta, [0, 0, *rear_split(P, setup, Fd, Fz, x['phi'], vx, r)])
         froll = P['fr'] * Fz.sum()
         res = np.array([FX.sum() - x['FD'] - froll - m * ax, FY.sum() - m * ay, np.sum(xs * FY - ys * FX)])
         axle_used = (abs(fyw[0]) + abs(fyw[1])) / (fymax[0] + fymax[1]), (abs(fyw[2]) + abs(fyw[3])) / (fymax[2] + fymax[3])
@@ -931,14 +949,15 @@ def planar_run(P, setup, s0, T, dt, steer, drive, stop=None):
         Fz = np.maximum(Fz, 0.0)
         delta = steer(s, t)
         Fd, Fb = drive(s, t, math.hypot(s[3], s[4]))
-        fx = [-bb * Fb / 2, -bb * Fb / 2, (Fd - (1 - bb) * Fb) / 2, (Fd - (1 - bb) * Fb) / 2]
+        dL, dR = rear_split(P, setup, Fd, Fz, x['phi'], s[3], s[5])
+        fx = [-bb * Fb / 2, -bb * Fb / 2, dL - (1 - bb) * Fb / 2, dR - (1 - bb) * Fb / 2]
 
         def f(z):
             X, Y, psi, vx, vy, r = z
             FX, FY, used, al, fyw, fymax = tyre_forces(P, setup, Fz, x['phi'], vx, vy, r, delta, fx)
             ax, ay = (FX.sum() - x['FD'] - P['fr'] * Fz.sum()) / m, FY.sum() / m
             return (np.array([vx * math.cos(psi) - vy * math.sin(psi), vx * math.sin(psi) + vy * math.cos(psi), r,
-                              ax + vy * r, ay - vx * r, np.sum(xs * FY - ys * FX) / Iz]), (ax, ay, used))
+                              ax + vy * r, ay - vx * r, np.sum(xs * FY - ys * FX) / Iz]), (ax, ay, used, (Fz, fx, x['phi'], fyw, fymax)))
         k1, info = f(s)
         k2, _ = f(s + dt / 2 * k1)
         k3, _ = f(s + dt / 2 * k2)
@@ -1136,6 +1155,346 @@ def section10():
     print(f'  semi-active on/off limits from the model damper slopes (wheel rate): c_min = MRd^2 cbh = {c["mrd"] ** 2 * c["cbh"]:.2f}, c_max = MRd^2 crl = {c["mrd"] ** 2 * c["crl"]:.2f} N s/m')
 
 
+# ---------------------------------------------------------------- section 11: lab gaps (12f)
+# The lab's own car and setup. Sections 1 to 10 keep GT3 and SETUP, so their numbers do not move.
+LAB_P = dict(GT3,
+             LMUF=1.123,                            # 11.1: front tyre grip scale; section11 prints the solve that sets it
+             pPy3=0.0, pPx3=0.0, pPx4=-2.0,         # 11.3: grip peak at the 200 kPa hot target, falling both ways
+             pKx1=20.0, rw=0.34, lockPerFace=0.07)  # 11.4: slip stiffness per unit load, rolling radius (m), ramp locking per face
+LAB_SETUP = dict(SETUP, dynHeights=True, diffPreload=50.0, diffFaces=4)
+
+
+def rear_split(P, setup, Fd, Fz, phi, vx, r):
+    """11.4: rear drive force Fd (N, both wheels) split [RL, RR] by a clutch limited-slip diff:
+    locking capacity T = preload + lambda |T_in|, lambda = lockPerFace x faces. Without setup['diffPreload']: the equal
+    split of sections 3 and 10."""
+    if 'diffPreload' not in setup:
+        return Fd / 2, Fd / 2
+    rw = P['rw']
+    cap = (setup['diffPreload'] + P['lockPerFace'] * setup['diffFaces'] * abs(Fd) * rw) / rw   # at the ground, N
+    CL, CR = P['pKx1'] * max(Fz[2], 0.0), P['pKx1'] * max(Fz[3], 0.0)
+    dk = P['tr'] * r / max(abs(vx), 1.0)        # slip of RL minus RR with the axle turning as one (RL slower in a left turn)
+    f = [0.0, 0.0]
+    f[1] = (Fd - CL * dk) / max(CL + CR, 1.0) * CR
+    f[0] = Fd - f[1]
+    if abs(f[0] - f[1]) > cap:                  # the clutch slips: it passes cap from the faster shaft to the slower one
+        sg = 1.0 if f[0] > f[1] else -1.0
+        f = [(Fd + sg * cap) / 2, (Fd - sg * cap) / 2]
+    cam = (setup['camberR'] * DEG, -setup['camberR'] * DEG)
+    Dx = [mf_dx(P, max(Fz[2 + i], 0.0), cam[i] - (1 - P['ccR']) * phi, setup['pressure'], 'R') for i in (0, 1)]
+    for i, j in ((0, 1), (1, 0)):
+        if abs(f[i]) > Dx[i]:                   # wheel i spins up (or locks): the clutch now passes torque to wheel j
+            f[i] = math.copysign(Dx[i], f[i])
+            f[j] = math.copysign(max(0.0, min(abs(Fd - f[i]), Dx[i] + cap, Dx[j])), Fd - f[i])
+            break
+    return f[0], f[1]
+
+
+def lab_apply(P, setup, **ch):
+    """A setting change on the lab car: arbF/arbR and springF/springR are factors on the bar and spring rates, the rest setup keys."""
+    P2, S2 = dict(P), dict(setup)
+    for k, v in ch.items():
+        if k in ('arbF', 'arbR'):
+            P2['karb' + k[-1]] = P['karb' + k[-1]] * v
+        elif k in ('springF', 'springR'):
+            P2['ks' + k[-1]] = P['ks' + k[-1]] * v
+        else:
+            S2[k] = v
+    return P2, S2
+
+
+def steady_balance(P, setup, ay=12.0, R=80.0):
+    """Front minus rear axle use (|sum Fy| / sum Fy,max, the builder's measure) on the steady circle, and the steer."""
+    sol = skidpad(P, setup, R, math.sqrt(ay * R))
+    if sol is None:
+        return None
+    u, info = sol
+    return info['axle_used'][0] - info['axle_used'][1], info['axle_used'][0], info['axle_used'][1], u
+
+
+def axle_use(P, setup, Fz, phi, fx, fyw, fymax):
+    """11.1: each axle as one tyre, hypot(sum Fx / sum Dx, sum Fy / sum Fy,max), forces signed (the rear toe-in pair cancels).
+    With no Fx it is the builder's axle use |sum Fy| / sum Fy,max. The axle nearer its friction ellipse lets go first. [front, rear]"""
+    cam = (setup['camberF'], -setup['camberF'], setup['camberR'], -setup['camberR'])
+    cc = (P['ccF'], P['ccF'], P['ccR'], P['ccR'])
+    out = []
+    for axle, idx in (('F', (0, 1)), ('R', (2, 3))):
+        sx = sd = sy = sm = 0.0
+        for i in idx:
+            Dx = mf_dx(P, Fz[i], cam[i] * DEG - (1 - cc[i]) * phi, setup['pressure'], axle)
+            sx, sd = sx + min(max(fx[i], -setup['absCap'] * Dx), Dx), sd + Dx
+            sy, sm = sy + fyw[i], sm + fymax[i]
+        out.append(math.hypot(sx / max(sd, 1.0), sy / max(sm, 1.0)))
+    return out
+
+
+def lab_path(R=80.0, Le=50.0, Lx=60.0, Ls0=250.0, Ls1=150.0, ds=0.25):
+    """11.1 lab corner, a 90 deg left: straight Ls0, entry clothoid (curvature 0 to 1/R over Le), arc of radius R, exit
+    clothoid (1/R to 0 over Lx), straight Ls1. The apex is the middle of the arc."""
+    La = R * math.pi / 2 - (Le + Lx) / 2
+    mk = dict(entry=Ls0, arc=Ls0 + Le, apex=Ls0 + Le + La / 2, arcEnd=Ls0 + Le + La, out=Ls0 + Le + La + Lx, La=La)
+    s = np.arange(int(round((mk['out'] + Ls1) / ds)) + 1) * ds
+    k = np.interp(s, [0, mk['entry'], mk['arc'], mk['arcEnd'], mk['out'], s[-1]], [0, 0, 1 / R, 1 / R, 0, 0])
+    h = np.concatenate([[0.0], np.cumsum((k[1:] + k[:-1]) / 2 * ds)])
+    hm = (h[1:] + h[:-1]) / 2
+    px = np.concatenate([[0.0], np.cumsum(ds * np.cos(hm))])
+    py = np.concatenate([[0.0], np.cumsum(ds * np.sin(hm))])
+    return px, py, s, k, mk
+
+
+def lab_speed(P, setup, s, k, mk, V0, ay_mid, R):
+    """11.1 speed plan: Vmid = sqrt(ay_mid R) from the arc start to the apex. Before it, trail braking on the entry clothoid,
+    ax = a_b sqrt(1 - (V^2 k / ay_mid)^2) (an ellipse), integrated back from the arc start; straight braking at a_b.
+    a_b = 0.9 x the reference car's lock-limited deceleration at Vmid (fixed, so a brake-bias change cannot move the plan)."""
+    Vmid = math.sqrt(ay_mid * R)
+    ab = 0.9 * brake_decel(LAB_P, Vmid, LAB_SETUP)
+    i0 = int(np.searchsorted(s, mk['arc']))
+    V2 = np.full(len(s), V0 ** 2)
+    V2[i0:] = Vmid ** 2
+    for i in range(i0, 0, -1):
+        ax = ab * math.sqrt(max(0.0, 1 - (V2[i] * k[i] / ay_mid) ** 2))
+        V2[i - 1] = min(V0 ** 2, V2[i] + 2 * ax * (s[i] - s[i - 1]))
+    V = np.sqrt(V2)
+    return V, np.gradient(V, s), ab
+
+
+def lab_run(P, setup, ramp=2.5, V0=200 / 3.6, ay_mid=12.0, R=80.0, Tp=0.4, dt=2e-3, Le=50.0, Lx=60.0):
+    """11.1: the lab corner driven by the preview driver (10.1); speed plan of lab_speed to the apex, then a throttle ramp
+    0 to 1 over `ramp` s. Returns mean front-minus-rear combined axle use per phase and the run's numbers."""
+    px, py, sarr, k, mk = lab_path(R, Le, Lx)
+    Vt, dVds, ab = lab_speed(P, setup, sarr, k, mk, V0, ay_mid, R)
+    drv = PreviewDriver(P, px, py, Tp)
+    hold = speed_hold(P, lambda s_, t: (Vt[drv.near], Vt[drv.near] * dVds[drv.near]))
+    st = {}
+
+    def drive(s_, t, V):
+        if sarr[drv.near] < mk['apex']:
+            return hold(s_, t, V)
+        st.setdefault('t0', t)
+        return min(1.0, (t - st['t0']) / ramp) * min(P['FdMax'], P['power'] / max(s_[3], 5.0)), 0.0
+    out = planar_run(P, setup, [0, 0, 0, V0, 0, 0], 40.0, dt, drv, drive,
+                     stop=lambda s_: abs(math.atan2(s_[4], s_[3])) > 15 * DEG or sarr[drv.near] > mk['out'] + 40)
+    # entry = the whole entry clothoid (turn-in under braking); mid = 10 m into the arc to the apex; exit = apex to the middle
+    # of the exit clothoid (curvature at least half the arc's: past it the rear only carries drive and every car reads oversteer)
+    ph = {'entry': (mk['entry'], mk['arc']), 'mid': (mk['arc'] + 10, mk['apex']), 'exit': (mk['apex'], (mk['arcEnd'] + mk['out']) / 2)}
+    acc = {p: [] for p in ph}
+    j, beta, err, vapex, vout, rear, smp = 0, 0.0, {p: 0.0 for p in ph}, None, None, 0.0, []
+    for t, s_, d, info in out:
+        j = j + int(np.argmin((px[j:j + 400] - s_[0]) ** 2 + (py[j:j + 400] - s_[1]) ** 2))
+        sp = sarr[j]
+        beta = max(beta, abs(math.atan2(s_[4], s_[3])))
+        Fz, fx, phi, fyw, fymax = info[3]
+        uF, uR = axle_use(P, setup, Fz, phi, fx, fyw, fymax)
+        smp.append((sp, uF, uR, info[0], info[1], max(info[2][2], info[2][3]), t))
+        for p, (a, b) in ph.items():
+            if a <= sp < b:
+                acc[p].append((uF - uR, uF, uR, info[0]))
+                err[p] = max(err[p], math.hypot(px[j] - s_[0], py[j] - s_[1]))
+        if sp < mk['apex']:
+            vapex = math.hypot(s_[3], s_[4])
+        else:
+            rear = max(rear, info[2][2], info[2][3])
+        if vout is None and sp >= mk['out']:
+            vout = math.hypot(s_[3], s_[4])
+    res = {p: tuple(float(np.mean([a[i] for a in acc[p]])) if acc[p] else float('nan') for i in range(4)) for p in ph}
+    return dict(ph=res, err=err, beta=beta, spun=beta > 15 * DEG, vapex=vapex, vout=vout, rear=rear, ab=ab, mk=mk, samples=np.array(smp))
+
+
+def held_radius(P, setup, R, V, delta):
+    """11.2: radius of the steady circle at speed V with the steer held at delta (secant on R)."""
+    def f(Rr):
+        sol = skidpad(P, setup, Rr, V)
+        if sol is None:
+            raise ValueError('no steady state')
+        return sol[0][0] - delta
+    R0, R1 = R, R * 1.01
+    f0, f1 = f(R0), f(R1)
+    for _ in range(40):
+        if abs(f1) < 1e-11 or f1 == f0:
+            break
+        R0, f0, R1 = R1, f1, R1 - f1 * (R1 - R0) / (f1 - f0)
+        f1 = f(R1)
+    return R1
+
+
+def circle_offset(R, R2, s):
+    """11.2: distance off the ideal circle (radius R) after arc length s on a tangent circle of radius R2 (+ = outside, wide)."""
+    x, y = R2 * math.sin(s / R2), R2 * (1 - math.cos(s / R2))
+    return math.hypot(x, y - R) - R
+
+
+def lab_verdict(d, band=0.02):
+    if d != d:
+        return 'n/a'
+    return 'understeer' if d > band else ('oversteer' if d < -band else 'neutral')
+
+
+def f4(x):
+    return 'n/a' if x != x else f'{x:+.4f}'
+
+
+LAB_HAIRPIN = dict(R=30.0, V0=150 / 3.6, Le=25.0, Lx=30.0)
+LAB_BROKEN = [  # 11.1: (button, situation, setting changes from the reference); the fix is the reference value of each
+    ('My car pushes on entry', 'corner', dict(brakeBias=0.62)),
+    ('My car is loose on entry', 'corner', dict(brakeBias=0.48)),
+    ('My car pushes mid-corner', 'corner', dict(arbF=1.5, arbR=0.5, springF=1.3, springR=0.7, wing=8.0, rideRear=0.050)),
+    ('My car is loose mid-corner', 'corner', dict(arbF=0.5, arbR=1.5, springF=0.7, springR=1.3, rideFront=0.038332)),
+    ('My car pushes on exit', 'hairpin', dict(diffPreload=300.0)),
+    ('My car is loose on exit', 'hairpin', dict(diffPreload=0.0, diffFaces=0)),
+    ('(tried) loose on exit from a stiff rear and low wing', 'hairpin', dict(arbR=1.5, springR=1.3, wing=-4.0, camberR=0.0)),
+]
+LAB_ENDS = [('pressure', 170.0, 230.0), ('camberF', 0.0, -4.0), ('camberR', 0.0, -3.5), ('arbF', 0.5, 1.5), ('arbR', 0.5, 1.5),
+            ('springF', 0.7, 1.3), ('springR', 0.7, 1.3), ('rideFront', 0.038332, 0.060832), ('rideRear', 0.050, 0.095), ('wing', -4.0, 8.0)]
+
+
+def lab_line(name, r, ref=None):
+    ph = r['ph']
+    txt = ' '.join(f'{p} {f4(ph[p][0])}' + (f' (F {ph[p][1]:.4f} R {ph[p][2]:.4f})' if ph[p][0] == ph[p][0] else '') for p in ('entry', 'mid', 'exit'))
+    if ref is not None:
+        txt += ' | change from the reference: ' + ', '.join(f'{p} {f4(ph[p][0] - ref["ph"][p][0])} {lab_verdict(ph[p][0] - ref["ph"][p][0])}' for p in ('entry', 'mid', 'exit'))
+    vout = f'{r["vout"] * 3.6:.2f} km/h' if r['vout'] else 'not reached'
+    print(f'  {name}: {txt}; peak |beta| {r["beta"] / DEG:.3f} deg{" SPIN" if r["spun"] else ""}; peak rear wheel use after the apex {r["rear"]:.4f};'
+          f' peak path error {max(r["err"].values()):.3f} m; apex {r["vapex"] * 3.6:.2f} km/h, end of exit clothoid {vout}')
+
+
+def lab_held(P, setup, d0, b0, V, R, T):
+    """11.2: planar run (10.1) on the steady circle with the steer held at d0 and the speed held; distance off the circle
+    (+ = outside) when the arc length reaches 90 and 180 deg of the circle."""
+    out = planar_run(P, setup, [0.0, 0.0, -b0, V * math.cos(b0), V * math.sin(b0), V / R], T, 2e-3, lambda s, t: d0,
+                     speed_hold(P, lambda s, t: (V, 0.0)))
+    res = {}
+    for t, s, d, info in out:
+        for k, ang in ((90, math.pi / 2), (180, math.pi)):
+            if k not in res and V * t >= R * ang:
+                res[k] = math.hypot(s[0], s[1] - R) - R
+    return res
+
+
+def section11():
+    print('=' * 78)
+    print('SECTION 11: LAB GAPS (12f); the lab car LAB_P / LAB_SETUP; GT3 and SETUP (sections 1 to 10) are unchanged')
+    print('  LAB_P differs from GT3 in: ' + ', '.join(f'{k} {v}' for k, v in LAB_P.items() if GT3.get(k) != v))
+    print('  LAB_SETUP differs from SETUP in: ' + ', '.join(f'{k} {v}' for k, v in LAB_SETUP.items() if SETUP.get(k) != v))
+    R, ay = 80.0, 12.0
+    V = math.sqrt(ay * R)
+    print(f'11.1 steady corner R {R} m, ay {ay} m/s^2 (V {V:.4f} m/s): front minus rear axle use (|sum Fy| / sum Fy,max), quasi-steady solver of 3.3')
+    for name, P, S in (('GT3 + SETUP (aero at reference heights, as H4)', GT3, SETUP), ('GT3 + SETUP, aero at dynamic heights', GT3, dict(SETUP, dynHeights=True)),
+                       ('GT3 + LAB_SETUP (dynamic heights, diff), LMUF 1', dict(LAB_P, LMUF=1.0), LAB_SETUP)):
+        b = steady_balance(P, S, ay, R)
+        print(f'  {name}: {b[0]:+.5f} (F {b[1]:.5f}, R {b[2]:.5f})')
+    hF, hR = dyn_heights(LAB_P, LAB_SETUP, V)
+    print(f'  dynamic ride heights of LAB_SETUP at {V:.3f} m/s: front {hF * 1000:.3f} mm, rear {hR * 1000:.3f} mm; aero balance there {aero(LAB_P, LAB_SETUP, V, hF, hR)[3]:.5f}')
+    lo, hi = 1.0, 1.3
+    for _ in range(40):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if steady_balance(dict(LAB_P, LMUF=mid), LAB_SETUP, ay, R)[0] > 0 else (lo, mid)
+    print(f'  front grip scale LMUF that zeroes it (bisection): {(lo + hi) / 2:.6f}; LAB_P uses {LAB_P["LMUF"]}')
+    for a in (4.0, 8.0, 12.0, 14.0):
+        b = steady_balance(LAB_P, LAB_SETUP, a, R)
+        print(f'  lab reference at ay {a}: {b[0]:+.5f} -> {lab_verdict(b[0])} (F {b[1]:.5f}, R {b[2]:.5f}); steer {b[3][0] / DEG:.5f} deg, beta {b[3][1] / DEG:.5f} deg')
+    sw = skidpad_sweep(LAB_P, LAB_SETUP, R, ay_targets=())
+    Vl, il, ul = sw['limit']
+    print(f'  lab reference limit on R {R}: ay {il["ay"]:.4f} m/s^2 at {Vl:.4f} m/s; axle use F {il["axle_used"][0]:.4f} R {il["axle_used"][1]:.4f}')
+    px, py, sarr, k, mk = lab_path(R)
+    Vt, dVds, ab = lab_speed(LAB_P, LAB_SETUP, sarr, k, mk, 200 / 3.6, ay, R)
+    i0 = int(np.argmax(Vt < Vt[0] - 1e-9))
+    print(f'  lab corner: straight 250 m, entry clothoid 50 m, arc {mk["La"]:.4f} m (apex at its middle, s {mk["apex"]:.4f} m), exit clothoid 60 m, straight 150 m; 90 deg left')
+    print(f'  speed plan: 200 km/h, braking from s {sarr[i0]:.2f} m at a_b {ab:.4f} m/s^2 (0.9 x lock-limited at Vmid), trail braking on the entry clothoid, {Vt[-1] * 3.6:.3f} km/h from the arc start;'
+          f' throttle ramp 0 to 1 over 2.5 s from the apex')
+    print('  phases: entry = the whole entry clothoid (turn-in under braking); mid = arc start + 10 m to the apex; exit = apex to the middle of the exit clothoid')
+    print('  per phase: mean front minus rear axle use, each axle as one tyre: hypot(sum Fx / sum Dx, sum Fy / sum Fy,max); verdict band +/-0.02')
+    ref = lab_run(LAB_P, LAB_SETUP)
+    lab_line('reference, lab corner R 80', ref)
+    r4 = lab_run(LAB_P, LAB_SETUP, ramp=4.0)
+    print(f'  reference with a 4.0 s throttle ramp: exit {r4["ph"]["exit"][0]:+.4f} (the 2.5 s ramp: {ref["ph"]["exit"][0]:+.4f})')
+    refh = lab_run(LAB_P, LAB_SETUP, **LAB_HAIRPIN)
+    pxh, pyh, sh, kh, mkh = lab_path(30.0, 25.0, 30.0)
+    print(f'  hairpin for the throttle-out situation: R 30 m, entry clothoid 25 m, arc {mkh["La"]:.4f} m, exit clothoid 30 m, from 150 km/h, ay 12 on the arc')
+    lab_line('reference, hairpin R 30', refh)
+    print('  broken setups ("My car..." buttons): verdict = change from the reference in the same phase, band +/-0.02')
+    for name, sit, ch in LAB_BROKEN:
+        P2, S2 = lab_apply(LAB_P, LAB_SETUP, **ch)
+        r = lab_run(P2, S2, **(LAB_HAIRPIN if sit == 'hairpin' else {}))
+        sb = steady_balance(P2, S2, ay, R)[0]
+        lab_line(f'{name} [{sit}; ' + ', '.join(f'{k2} {v2}' for k2, v2 in ch.items()) + f'; steady corner {sb:+.4f}]', r, refh if sit == 'hairpin' else ref)
+
+    print(f'11.2 metres off the line, steering held: steady circle R {R} m at V {V:.4f} m/s (ay {ay}), each setting from the reference to each end of its range')
+    sol = skidpad(LAB_P, LAB_SETUP, R, V)
+    d0, b0 = sol[0][0], sol[0][1]
+    print(f'  reference steer {d0 / DEG:.5f} deg; quasi-steady: radius R2 of the circle at the held steer and speed; offset = distance off the ideal circle after 90 and 180 deg of arc (+ = wide)')
+    small = []
+    for key, a, b in LAB_ENDS:
+        row = []
+        for v in (a, b):
+            P2, S2 = lab_apply(LAB_P, LAB_SETUP, **{key: v})
+            R2 = held_radius(P2, S2, R, V, d0)
+            o90, o180 = circle_offset(R, R2, R * math.pi / 2), circle_offset(R, R2, R * math.pi)
+            small.append((abs(o90), key, v))
+            row.append(f'{v:g}: balance {steady_balance(P2, S2, ay, R)[0]:+.4f}, R2 {R2:.3f} m, off {o90:+.3f} m at 90 deg, {o180:+.3f} m at 180 deg')
+        print(f'  {key}: ' + ' | '.join(row))
+    small.sort()
+    print(f'  smallest |offset| at 90 deg: {small[0][0]:.3f} m ({small[0][1]} {small[0][2]:g}); largest {small[-1][0]:.3f} m ({small[-1][1]} {small[-1][2]:g});'
+          f' {sum(1 for x in small if x[0] < 1.0)} of {len(small)} ends under 1 m; drawn scale for the smallest to reach 1 m: x{1.0 / small[0][0]:.2f}')
+    for sc in (2.0, 3.0, 4.0):
+        print(f'  gap drawn x{sc:g}: smallest {sc * small[0][0]:.3f} m, largest {sc * small[-1][0]:.3f} m, {sum(1 for x in small if sc * x[0] < 1.0)} of {len(small)} ends under 1 m at 90 deg')
+    T = R * math.pi / V + 0.05
+    g = lab_held(LAB_P, LAB_SETUP, d0, b0, V, R, T)
+    print(f'  dynamic check (planar run, steer and speed held): the ghost (reference car) ends {g[90]:+.3f} m off at 90 deg, {g[180]:+.3f} m at 180 deg; gap = car minus ghost:')
+    for key, v in (('arbF', 0.5), ('camberF', 0.0), ('pressure', 170.0), ('wing', -4.0)):
+        P2, S2 = lab_apply(LAB_P, LAB_SETUP, **{key: v})
+        h = lab_held(P2, S2, d0, b0, V, R, T)
+        R2 = held_radius(P2, S2, R, V, d0)
+        print(f'  {key} {v:g}: gap {h[90] - g[90]:+.3f} m at 90 deg, {h[180] - g[180]:+.3f} m at 180 deg (quasi-steady {circle_offset(R, R2, R * math.pi / 2):+.3f}, {circle_offset(R, R2, R * math.pi):+.3f})')
+
+    print('11.3 tyre pressure window (hot, all four tyres): grip factors at Fz0 (pressure terms of 3.4 and 3.5), lab car limit on R 80 and lock-limited braking at 120 km/h')
+    for p in range(160, 241, 10):
+        dpi = (p - 200.0) / 200.0
+        fg = 1 + GT3['pPy3'] * dpi + GT3['pPy4'] * dpi ** 2
+        fl = 1 + LAB_P['pPy3'] * dpi + LAB_P['pPy4'] * dpi ** 2
+        fx = 1 + LAB_P['pPx3'] * dpi + LAB_P['pPx4'] * dpi ** 2
+        S2 = dict(LAB_SETUP, pressure=float(p))
+        lim = skidpad_sweep(LAB_P, S2, R, ay_targets=())['limit']
+        print(f'  {p} kPa: lateral grip x{fg:.5f} (GT3, peak {200 * (1 - GT3["pPy3"] / (2 * GT3["pPy4"])):.1f} kPa) x{fl:.5f} (lab, peak 200 kPa); longitudinal x{fx:.5f} (lab);'
+              f' cornering stiffness x{1 + LAB_P["pPy1"] * dpi:.4f}; lab limit ay {lim[1]["ay"]:.4f} m/s^2; braking {brake_decel(LAB_P, 120 / 3.6, S2):.4f} m/s^2')
+
+    print(f'11.4 limited-slip diff (rear_split): lock torque = preload + {LAB_P["lockPerFace"]} x faces x |input torque|; rolling radius {LAB_P["rw"]} m; slip stiffness {LAB_P["pKx1"]} x Fz')
+    print('  torque bias ratio on power, TB = (1 + lambda) / (1 - lambda), lambda = lockPerFace x faces: '
+          + ', '.join(f'{fa} faces lambda {LAB_P["lockPerFace"] * fa:.2f} TB {(1 + LAB_P["lockPerFace"] * fa) / (1 - LAB_P["lockPerFace"] * fa):.3f}' for fa in (2, 4, 6, 8)))
+    Fz = np.array([3000.0, 6000.0, 2500.0, 6500.0])
+    for Fd in (0.0, 1500.0, 4500.0, 9000.0):
+        row = []
+        for pre, fa in ((0.0, 0), (0.0, 2), (50.0, 4), (150.0, 4), (300.0, 8)):
+            fL, fR = rear_split(LAB_P, dict(LAB_SETUP, diffPreload=pre, diffFaces=fa), Fd, Fz, 0.0, 20.0, 20.0 / 30.0)
+            row.append(f'{pre:g}/{fa}: RL {fL:.1f} RR {fR:.1f}')
+        print(f'  split at R 30 m, 20 m/s, loads RL 2500 RR 6500 N, Fd {Fd:g} N: ' + ' | '.join(row))
+    print('  steady corner R 80, ay 12 (balance; Fd about 1500 N): preload/faces')
+    for pre in (0.0, 50.0, 150.0, 300.0):
+        print('   ' + ' | '.join(f'{pre:g}/{fa}: {steady_balance(LAB_P, dict(LAB_SETUP, diffPreload=pre, diffFaces=fa), ay, R)[0]:+.4f}' for fa in (0, 2, 4, 6, 8)))
+    print('  hairpin R 30, exit phase (ramp 2.5 s) and an aggressive throttle (ramp 0.5 s):')
+    for pre, fa in ((0.0, 0), (0.0, 2), (50.0, 4), (150.0, 4), (300.0, 4), (50.0, 8), (300.0, 8)):
+        S2 = dict(LAB_SETUP, diffPreload=pre, diffFaces=fa)
+        r1, r2 = lab_run(LAB_P, S2, **LAB_HAIRPIN), lab_run(LAB_P, S2, ramp=0.5, **LAB_HAIRPIN)
+        print(f'   {pre:g} Nm / {fa} faces: entry {r1["ph"]["entry"][0]:+.4f}, exit {r1["ph"]["exit"][0]:+.4f}, peak |beta| {r1["beta"] / DEG:.3f} deg, end of exit {r1["vout"] * 3.6:.2f} km/h'
+              f' | ramp 0.5 s: exit {r2["ph"]["exit"][0]:+.4f}, peak |beta| {r2["beta"] / DEG:.3f} deg{" SPIN" if r2["spun"] else ""}, peak rear wheel use {r2["rear"]:.4f}')
+
+    print('  lab corner R 80, exit phase (ramp 2.5 s), for comparison with the hairpin:')
+    for pre, fa in ((0.0, 0), (0.0, 2), (300.0, 8)):
+        r1 = lab_run(LAB_P, dict(LAB_SETUP, diffPreload=pre, diffFaces=fa))
+        print(f'   {pre:g} Nm / {fa} faces: exit {r1["ph"]["exit"][0]:+.4f} (reference 50 Nm / 4 faces {ref["ph"]["exit"][0]:+.4f})')
+
+    print('11.5 bump rubber, front quarter car (section 1), gap as wheel travel from static (damper travel = gap x MRd 0.85), linear rate kbsF at the wheel; dt 1e-5')
+    print('         max travel (mm), max bump-rubber force (N), max tyre load (N), airborne (ms), max |body accel| (m/s^2), max body rise (mm)')
+    for name, h, Lb, Vv in (('B4 tall kerb', 0.070, 0.80, 20.0), ('B2 kerb strike', 0.040, 0.40, 30.0)):
+        print(f'  {name}: h {h * 1000:.0f} mm, length {Lb} m, {Vv} m/s')
+        for gap in (0.0, 0.010, 0.020, 0.030, 0.040, 0.050, None):
+            c = dict(corner(GT3, 'F'), gbs=1.0 if gap is None else gap)
+            r = qc_run(c, half_sine(h, Lb, Vv, 0.05), 1.2, 1e-5)
+            lbl = 'no rubber' if gap is None else f'gap {gap * 1000:4.1f} mm (damper {gap * 850:4.1f} mm)'
+            print(f'    {lbl}: {r[:, 5].max() * 1000:8.3f} {r[:, 8].max():10.1f} {r[:, 9].max():10.1f} {float(np.sum(r[:, 9] <= 0.0) * 1e-5 * 1000):8.2f} {np.abs(r[:, 10]).max():8.3f} {r[:, 1].max() * 1000:8.3f}')
+    _, xr = loads(LAB_P, 0.0, ay, V, LAB_SETUP)
+    print(f'  roll at the steady corner (ay {ay}): {xr["phi"] / DEG:.4f} deg; outside front wheel travel from roll alone {xr["phi"] * LAB_P["tf"] / 2 * 1000:.3f} mm (closes the gap by that much mid-corner)')
+
+
 def main():
     print('dynamics-reference.py: WO12 reference values (teaching model, REPRESENTATIVE GT3 parameters)')
     print('numpy', np.__version__)
@@ -1147,6 +1506,7 @@ def main():
     section3()
     section67()
     section10()
+    section11()
 
 
 if __name__ == '__main__':
