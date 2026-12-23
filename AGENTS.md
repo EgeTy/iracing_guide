@@ -10,6 +10,7 @@ The AI agents used to develop this site: who they are, what each may touch, and 
 | critic | `.claude/agents/critic.md` | Audits design, UX, accessibility, code, SEO and copy | nothing outside `_team/` | `_team/critique.md`, `_team/shots/` (not committed) |
 | researcher | `.claude/agents/researcher.md` | Finds missing cars, tracks, series and topics and wrong facts, with sources; produces paste-ready data | nothing outside `_team/` | `_team/content-gaps.md` |
 | builder | `.claude/agents/builder.md` | The only role that edits site files. One work order per turn | site files, `README.md` | `_team/build-log.md`, `_team/builder-notes.md` |
+| designer | `.claude/agents/designer.md` | Owns the visual design: shows the current design and new directions as private Claude artifacts the owner comments on, then writes the chosen direction as a spec | nothing outside `_team/` | `_team/design-direction.md` |
 
 ## The cycle
 
@@ -56,9 +57,9 @@ Taken from the session transcripts of the first cycle (10–11 Dec 2026). Requir
 
 | Skill | Used by | What for | How it is used | Where it comes from | Required |
 |---|---|---|---|---|---|
-| **Hallmark** v2.0.0 (the UI skill) | coordinator, critic, builder | The design system and its rules (the Floor), the design direction of the site, the `audit` verb, and the `sloplint` design linter | Coordinator: `/hallmark` built the site (custom direction, licence-stripe idea). Critic: `/hallmark audit <page>`. Everyone: `node .claude/skills/hallmark/scripts/sloplint.mjs <files> --genre atmospheric` before calling work done | In this repo: `.claude/skills/hallmark/` (MIT licence). Claude Code loads it automatically | Yes |
-| **UI UX Pro Max** | critic, builder | UI/UX review: accessibility, carousel controls, sticky headers, chips, search, contrast | Critic invoked it for the review. Both ran its search script, for example `python ~/.claude/skills/ui-ux-pro-max/scripts/search.py "<topic>"` | Not in the repo (no licence file). Install as a personal skill in `~/.claude/skills/ui-ux-pro-max/`; get the copy from Ege | Yes (critic) |
-| **ponytail** (level full) | all four agents | Smallest-change discipline: no extra features, finish every part, name what was skipped | Runs on its own from a session-start hook once the plugin is installed. Say "stop ponytail" to turn it off | Plugin: `/plugin marketplace add DietrichGebert/ponytail`, then `/plugin install ponytail@ponytail` | Yes |
+| **Hallmark** v2.0.0 (the UI skill) | coordinator, critic, builder, designer | The design system and its rules (the Floor), the design direction of the site, the `audit` verb, and the `sloplint` design linter | Coordinator: `/hallmark` built the site (custom direction, licence-stripe idea). Critic: `/hallmark audit <page>`. Everyone: `node .claude/skills/hallmark/scripts/sloplint.mjs <files> --genre atmospheric` before calling work done | In this repo: `.claude/skills/hallmark/` (MIT licence). Claude Code loads it automatically | Yes |
+| **UI UX Pro Max** | critic, builder, designer | UI/UX review: accessibility, carousel controls, sticky headers, chips, search, contrast | Critic invoked it for the review. Both ran its search script, for example `python ~/.claude/skills/ui-ux-pro-max/scripts/search.py "<topic>"` | Not in the repo (no licence file). Install as a personal skill in `~/.claude/skills/ui-ux-pro-max/`; get the copy from Ege | Yes (critic) |
+| **ponytail** (level full) | all five agents | Smallest-change discipline: no extra features, finish every part, name what was skipped | Runs on its own from a session-start hook once the plugin is installed. Say "stop ponytail" to turn it off | Plugin: `/plugin marketplace add DietrichGebert/ponytail`, then `/plugin install ponytail@ponytail` | Yes |
 | mattpocock-skills | none so far | Bug diagnosis, research notes, code review | Installed on Ege's machine but not used in the first cycle | `/plugin install mattpocock-skills@claude-plugins-official` | Optional |
 
 Add a row here when an agent starts relying on a new skill, and log it in the Agent log (Rule 1 in `CLAUDE.md`).
@@ -67,12 +68,13 @@ Add a row here when an agent starts relying on a new skill, and log it in the Ag
 
 | Tool | Used by | What for | Where it comes from |
 |---|---|---|---|
-| A browser | coordinator, critic, builder | Checking pages at 375, 768, 1280 and 1920 px, clicking controls, reading the console | Claude desktop app browser pane, or Claude in Chrome |
+| A browser | coordinator, critic, builder, designer | Checking pages at 375, 768, 1280 and 1920 px, clicking controls, reading the console | Claude desktop app browser pane, or Claude in Chrome |
 | Python 3 | everyone | Local server (`python -m http.server`) | Install locally |
 | PyMuPDF (`fitz`), `pypdf`, `pdftotext` | researcher, builder | Reading the official season schedule PDF and the Sporting Code | `pip install pymupdf pypdf`; `pdftotext` comes with Poppler |
 | Pillow (`PIL`) | builder | Rendering the social card `assets/og.jpg` from `_team/og-card.html` | `pip install pillow` |
 | Node 18+ | everyone | Running `sloplint` | Install locally |
 | `gh` CLI | coordinator | GitHub Pages build status, pushes | Install locally, then `gh auth login` |
+| Claude artifacts (the `claude-artifacts` connector) | designer | Private pages for design reviews and mocks that the owner comments on | Built into the Claude app |
 
 ## Agent log
 
@@ -91,3 +93,4 @@ Add a line for every agent added, changed or retired, and for any one-off agent 
 | 2026-12-13 | Ege | all | Sync rule (CLAUDE.md Rule 6) and `_team/inbox.md`: each Claude fetches and reads GitHub at session start and before each work order, claims tasks in `TODO.md`, pushes `wo/` branches often with a Handoff block, and leaves messages for the other Claude in the inbox; docs-only coordination commits may be pushed without asking |
 | 2026-12-13 | Ege | all | Rule 6 gains a "check before you push" step: fetch, reread the order, `TODO.md` and the inbox, confirm the change matches the plan and the other side's files, tick the TODO and update the inbox in the same push, and do not push if it does not match |
 | 2026-12-13 | Yunus | builder | Brief unchanged; forked session (Opus 5.5, xhigh), own git worktree, for WO8f (the realistic car) |
+| 2026-12-23 | Ege | designer | Created at the owner's request (Opus 5.6, xhigh), shared checkout, no worktree: reviews the current design and proposes new directions as Claude artifacts |

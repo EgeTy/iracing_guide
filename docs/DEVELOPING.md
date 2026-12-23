@@ -25,6 +25,7 @@ How we build this site, so that everyone works the same way. The binding rules f
    Optional: `/plugin install mattpocock-skills@claude-plugins-official`. Then install the Python libraries the agents use for PDFs and the social card: `pip install pymupdf pypdf pillow`. The full list of skills and tools, with who uses what, is in `AGENTS.md` under "Skills we used".
    - **Hallmark** (design rules and `sloplint`) is already in the repo at `.claude/skills/hallmark/`, and Claude Code loads it automatically.
    - **UI UX Pro Max** is not in the repo. Get Ege's copy and put it in `~/.claude/skills/ui-ux-pro-max/`.
+   - **Claude artifacts** (for the designer's design reviews and mocks) are built into the Claude app: nothing to install.
 6. **Check it works:**
    ```bash
    python -m http.server 8765 --bind 127.0.0.1
@@ -36,7 +37,7 @@ How we build this site, so that everyone works the same way. The binding rules f
 | File | What it holds |
 |---|---|
 | `CLAUDE.md` | The rules: agent registration, the team process, git, the design system, data. Loaded in every session |
-| `AGENTS.md` | The roster (coordinator, critic, researcher, builder), how to run them, the tools they need, and the agent log |
+| `AGENTS.md` | The roster (coordinator, critic, researcher, builder, designer), how to run them, the tools they need, and the agent log |
 | `.claude/agents/*.md` | Each agent's brief. `claude --agent <name>` starts a session as that agent |
 | `.claude/skills/hallmark/` | The Hallmark design skill |
 | `.claude/launch.json` | The local dev server for the desktop app's browser pane |

@@ -18,14 +18,15 @@ Every agent that is part of how this project is developed must be on GitHub, so 
 
 ## Rule 2: the team process
 
-Work runs as a coordinator plus three roles (details in `AGENTS.md`):
+Work runs as a coordinator plus four roles (details in `AGENTS.md`):
 
 1. **critic** audits design, UX, code and copy and writes `_team/critique.md`.
 2. **researcher** finds missing or wrong content and writes `_team/content-gaps.md`, with a source next to every claim.
 3. **coordinator** turns both reports into ordered work orders in `_team/work-orders.md`, sends one at a time to the builder, and checks each result before sending the next.
 4. **builder** is the only role that edits site files. It does one work order per turn and logs it in `_team/build-log.md`.
+5. **designer** owns the visual design: it shows directions to the human as private Claude artifacts and writes the chosen one as a spec in `_team/design-direction.md`.
 
-The critic and researcher never edit site files. Only one session edits site files at a time.
+The critic, researcher and designer never edit site files. Only one session edits site files at a time.
 
 ## Rule 3: git
 

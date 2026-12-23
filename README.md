@@ -24,7 +24,7 @@ Search anything with `Ctrl+K` (or `/`).
 
 ## Working on this project
 
-We develop with Claude Code and a small team of agents (coordinator, critic, researcher, builder). Read these before changing anything:
+We develop with Claude Code and a small team of agents (coordinator, critic, researcher, builder, designer). Read these before changing anything:
 
 - `docs/DEVELOPING.md`: setup, the process, working together.
 - `CLAUDE.md`: the rules Claude follows in every session, including the rule that every agent is registered and pushed.
