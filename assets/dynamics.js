@@ -373,7 +373,10 @@
     camberF: R_(-3.5, 'deg', "inside Pirelli's GT3 maximum, -4.0 deg"), camberR: R_(-2.8, 'deg', 'inside the maximum -3.5 deg'),
     toeF: R_(0, 'deg per wheel', 'zero front toe'), toeR: R_(0.15, 'deg per wheel', 'small rear toe-in'),
     rideFront: R_(0.058, 'm (static)', '37 mm dynamic at 250 km/h'), rideRear: S_(0.08, 'm (static)', WO8B + ': BMW static rear range 50 to 95 mm'),
-    wing: R_(0, 'steps', 'reference wing'), brakeBias: R_(0.56, '', 'front share of brake line pressure'), absCap: K_(0.95, ''),
+    wing: R_(0, 'steps', 'reference wing'), brakeBias: R_(0.56, '', 'front share of brake line pressure'),
+    // 11.6: no setting for ABS or TC. This fixed cap is our simple model, braking held to 95 % of the tyre's limit, not
+    // iRacing's ABS (its positions are published, its logic is not). TC is not modelled; the throttle ramp plays the driver.
+    absCap: K_(0.95, ''),
   });
   const G = CONST.value('G'), RHO = CONST.value('RHO'), DEG = Math.PI / 180;
 
@@ -727,7 +730,8 @@
   const copysign = (x, y) => (y < 0 || Object.is(y, -0) ? -Math.abs(x) : Math.abs(x));
   function rearSplit(P, S, Fd, Fz, phi, vx, r, out = [0, 0]) {
     if (S.diffPreload == null) { out[0] = Fd / 2; out[1] = Fd / 2; return out; }
-    const rw = P.rw, cap = (S.diffPreload + P.lockPerFace * S.diffFaces * Math.abs(Fd) * rw) / rw; // at the ground, N
+    if (P.rw == null) throw new Error("dyn.rearSplit: the diff needs the lab car's rw, pKx1 and lockPerFace (dyn.labCar())");
+    const rw = P.rw, cap = (S.diffPreload + P.lockPerFace * (S.diffFaces || 0) * Math.abs(Fd) * rw) / rw; // at the ground, N
     const CL = P.pKx1 * Math.max(Fz[2], 0), CR = P.pKx1 * Math.max(Fz[3], 0), dk = P.tr * r / Math.max(Math.abs(vx), 1);
     let fR = (Fd - CL * dk) / Math.max(CL + CR, 1) * CR, fL = Fd - fR;
     if (Math.abs(fL - fR) > cap) { const sg = fL > fR ? 1 : -1; fL = (Fd + sg * cap) / 2; fR = (Fd - sg * cap) / 2; }
@@ -837,8 +841,8 @@
   // ======================================================================================================
   // Section 5: the setting map. Each setting moves one model parameter over a physical range, from v = 0 to v = 1, in
   // car3d's direction where car3d has the slider. Ranges and directions are section 5's, plus the front ride height and brake
-  // bias of 10.6; the status is the range's. Not offered, per 10.6: the bump-rubber gap (no manual prints a number) and cross
-  // weight (the model's static loads are symmetric; it would need per-corner spring preloads).
+  // bias of 10.6; the status is the range's. Not offered, per 10.6: cross weight (the model's static loads are symmetric; it
+  // would need per-corner spring preloads). The bump-rubber gap and the diff preload are the lab's own (LAB_SETTINGS, 11.4, 11.5).
   // ======================================================================================================
   const lerp = (a, b, v) => a + (b - a) * v;
   const withP = (p, ch) => ({ P: { ...p.P, ...ch }, S: p.S }), withS = (p, ch) => ({ P: p.P, S: { ...p.S, ...ch } });
@@ -865,10 +869,11 @@
     damperSetting('cblR', 'Rear low-speed bump'), damperSetting('cbhR', 'Rear high-speed bump'), damperSetting('crlR', 'Rear low-speed rebound'), damperSetting('crhR', 'Rear high-speed rebound'),
   ];
   // apply settings by id: { pressure: 0.3, arbF: 1, ... } -> { P, S }. Each value is a slider position from 0 to 1, clamped
-  // (not a physical value): arbF 0.5 is the middle of 0.5x to 1.5x, the default bar; arbF 0 is half stiffness.
+  // (not a physical value): arbF 0.5 is the middle of 0.5x to 1.5x, the default bar; arbF 0 is half stiffness. Also takes the
+  // lab's own settings (LAB_SETTINGS, section 11) on the lab car: applySettings({ diffPreload: 1 }, labCar()).
   function applySettings(values, base = { P: GT3.values(), S: SETUP.values() }) {
     let p = base;
-    for (const [id, v] of Object.entries(values)) { const s = SETTINGS.find(x => x.id === id); if (!s) throw new Error(`dyn: no setting ${id}`); p = s.apply(p, v); }
+    for (const [id, v] of Object.entries(values)) { const s = SETTINGS.find(x => x.id === id) || LAB_SETTINGS.find(x => x.id === id); if (!s) throw new Error(`dyn: no setting ${id}`); p = s.apply(p, v); }
     return p;
   }
 
@@ -1174,8 +1179,171 @@
     };
   }
 
+  // ======================================================================================================
+  // Section 11: the lab's own car, its settings, the broken setups and the corners they are read on (12f). GT3 and SETUP stay
+  // section 4's, so sections 1 to 10 keep their numbers. LAB_P and LAB_SETUP hold only what the lab car changes; labCar() is
+  // the whole set, as the reference script's LAB_P and LAB_SETUP.
+  // ======================================================================================================
+  const LAB_P = table('LAB_P', {
+    // a calibration, not a measurement: the front grip scale (lateral and longitudinal) that makes the reference neutral on the
+    // steady corner (bisection 1.122917, rounded); it also raises the limit on R 80 m to 18.27 m/s^2
+    LMUF: { v: 1.123, unit: '', status: 'SKETCH', ref: '11.1' },
+    pPy3: { v: 0, unit: '', status: 'SKETCH', ref: '11.3' }, pPx3: { v: 0, unit: '', status: 'SKETCH', ref: '11.3' }, // a design choice: the grip peak at the 200 kPa hot target
+    pPx4: { v: -2, unit: '', status: 'REPRESENTATIVE', how: 'as pPy4: same sign and order as a measured FSAE slick (PPY4 -1.7279, PPX4 -4.727)', ref: '11.3' },
+    pKx1: { v: 20, unit: 'per unit load', status: 'REPRESENTATIVE', how: 'longitudinal slip stiffness per unit load; the measured FSAE slick has 16.405', ref: '11.4' },
+    rw: { v: 0.34, unit: 'm', status: 'REPRESENTATIVE', how: 'loaded rolling radius of a GT3 rear tyre about 0.71 m across (the diameter is UNCONFIRMED)', ref: '11.4' },
+    lockPerFace: { v: 0.07, unit: 'per friction face', status: 'REPRESENTATIVE', how: "torque bias ratio 2.45 at 6 faces, the paper's 60 deg drive ramp example", ref: '11.4' },
+  });
+  const LAB_SETUP = table('LAB_SETUP', {
+    dynHeights: { v: 1, unit: 'switch, 1 = on', status: 'STANDARD', ref: '11.1' }, // aero at the steady dynamic ride heights in the quasi-steady solver, as the 7-DOF car runs
+    diffPreload: { v: 50, unit: 'N m', status: 'SKETCH', ref: '11.4' }, diffFaces: { v: 4, unit: 'friction faces', status: 'SKETCH', ref: '11.4' },
+  });
+  const labCar = () => ({ P: { ...GT3.values(), ...LAB_P.values() }, S: { ...SETUP.values(), ...LAB_SETUP.values() } });
+  // a change on a parameter set, as the reference script's lab_apply: arbF, arbR, springF and springR are factors on the bar and
+  // spring rates; every other key is a setup value. Returns new { P, S }.
+  function labApply(ps, change) {
+    const P = { ...ps.P }, S = { ...ps.S };
+    for (const [k, v] of Object.entries(change)) {
+      if (k === 'arbF' || k === 'arbR') P['karb' + k.slice(-1)] = ps.P['karb' + k.slice(-1)] * v;
+      else if (k === 'springF' || k === 'springR') P['ks' + k.slice(-1)] = ps.P['ks' + k.slice(-1)] * v;
+      else S[k] = v;
+    }
+    return { P, S };
+  }
+  // the lab's own settings, kept off SETTINGS so section 5's map stays as it was: v from 0 to 1, as SETTINGS. For labCar():
+  // the diff needs its rw, pKx1 and lockPerFace. Faces stay at 4 (11.4).
+  const LAB_SETTINGS = [
+    setting({ id: 'diffPreload', label: 'Diff preload', unit: 'N m', range: [0, 300], status: 'REPRESENTATIVE', ref: '11.4',
+      how: "the paper's examples use 80 and 300 N m; no iRacing manual prints a number", apply: (p, v) => withS(p, { diffPreload: lerp(0, 300, v) }) }),
+    // 11.5 replaces 10.6's "leave out": shown in the tall-kerb situation (R4) only; a linear rubber, real ones are progressive
+    setting({ id: 'bumpGapF', label: 'Front bump rubber gap', unit: 'm of wheel travel from static', range: [0, 0.05], status: 'REPRESENTATIVE', ref: '11.5',
+      how: 'no manual prints a gap; 0 to 50 mm of wheel travel, 0 to 42.5 mm at the damper', apply: (p, v) => withP(p, { gbsF: lerp(0, 0.05, v) }) }),
+  ];
+  // front minus rear axle use on the steady circle (11.1), from the quasi-steady solver, and the solution; null if it fails
+  function steadyBalance(ps, ay = 12, R = 80) {
+    const sol = skidpad(ps.P, ps.S, R, Math.sqrt(ay * R));
+    return sol ? { balance: sol.axleUsed[0] - sol.axleUsed[1], front: sol.axleUsed[0], rear: sol.axleUsed[1], steer: sol.u[0], beta: sol.u[1], sol } : null;
+  }
+  // each axle as one tyre (11.1): hypot(sum Fx / sum Dx, sum Fy / sum Fy,max), forces signed, so the rear toe-in pair cancels.
+  // With no Fx it is the steady corner's axle use; under braking or drive it says which axle is nearer its friction ellipse,
+  // the end that lets go first. t: a sim's tyre outputs (sim.tyre). Returns [front, rear].
+  function axleUse(t, out = [0, 0]) {
+    for (let a = 0; a < 2; a++) {
+      const i = 2 * a, j = i + 1;
+      out[a] = Math.hypot((t.fx[i] + t.fx[j]) / Math.max(t.Dx[i] + t.Dx[j], 1), (t.fy[i] + t.fy[j]) / Math.max(t.fymax[i] + t.fymax[j], 1));
+    }
+    return out;
+  }
+  // the verdict on a change in balance (11.1): band 0.02, as the scenarios
+  const labVerdict = (d, band = LAB.value('verdictBand')) => (d == null || d !== d ? null : d > band ? 'understeer' : d < -band ? 'oversteer' : 'neutral');
+  // the lab corner (11.1, SKETCH): a straight Ls0, an entry clothoid (curvature 0 to 1/R over Le), an arc of radius R, an exit
+  // clothoid (1/R to 0 over Lx) and a straight Ls1, a 90 deg left. The apex is the middle of the arc. Points every ds m, the
+  // heading integrated by the trapezoid rule, as the script; marks gives where each part starts.
+  function labPath(R = 80, Le = 50, Lx = 60, Ls0 = 250, Ls1 = 150, ds = 0.25) {
+    const La = R * Math.PI / 2 - (Le + Lx) / 2, mk = { entry: Ls0, arc: Ls0 + Le, apex: Ls0 + Le + La / 2, arcEnd: Ls0 + Le + La, out: Ls0 + Le + La + Lx, La };
+    const n = Math.round((mk.out + Ls1) / ds) + 1, s = new Float64Array(n), k = new Float64Array(n), x = new Float64Array(n), y = new Float64Array(n);
+    const xp = [0, mk.entry, mk.arc, mk.arcEnd, mk.out, (n - 1) * ds], fp = [0, 0, 1 / R, 1 / R, 0, 0];
+    for (let i = 0, g = 0; i < n; i++) { // np.interp
+      s[i] = i * ds;
+      while (g < 4 && s[i] > xp[g + 1]) g++;
+      k[i] = s[i] === xp[g + 1] ? fp[g + 1] : fp[g] + (fp[g + 1] - fp[g]) / (xp[g + 1] - xp[g]) * (s[i] - xp[g]);
+    }
+    let h = 0;
+    for (let i = 1; i < n; i++) { const h1 = h + (k[i] + k[i - 1]) / 2 * ds, hm = (h + h1) / 2; x[i] = x[i - 1] + ds * Math.cos(hm); y[i] = y[i - 1] + ds * Math.sin(hm); h = h1; }
+    return { x, y, s, k, ds, marks: mk };
+  }
+  // the lab speed plan (11.1): Vmid = sqrt(ayMid R) from the arc start to the apex; before it, trail braking on the entry
+  // clothoid, ax = a_b sqrt(1 - (V^2 k / ayMid)^2) (an ellipse), integrated back from the arc start, and straight braking at a_b.
+  // a_b = 0.9 x the reference car's lock-limited deceleration at Vmid, fixed, so a brake-bias change cannot move the plan.
+  function labSpeed(pth, V0, ayMid, R) {
+    const ref = labCar(), Vmid = Math.sqrt(ayMid * R), ab = 0.9 * brakeLimit(ref.P, ref.S, Vmid).withBias(ref.S.brakeBias).decel;
+    const { s, k, marks } = pth, n = s.length, V2 = new Float64Array(n).fill(V0 * V0), V = new Float64Array(n), dVds = new Float64Array(n);
+    let i0 = 0; while (i0 < n && s[i0] < marks.arc) i0++;
+    for (let i = i0; i < n; i++) V2[i] = Vmid * Vmid;
+    for (let i = i0; i > 0; i--) V2[i - 1] = Math.min(V0 * V0, V2[i] + 2 * ab * Math.sqrt(Math.max(0, 1 - (V2[i] * k[i] / ayMid) ** 2)) * (s[i] - s[i - 1]));
+    for (let i = 0; i < n; i++) V[i] = Math.sqrt(V2[i]);
+    for (let i = 0; i < n; i++) dVds[i] = i === 0 ? (V[1] - V[0]) / (s[1] - s[0]) : i === n - 1 ? (V[i] - V[i - 1]) / (s[i] - s[i - 1]) : (V[i + 1] - V[i - 1]) / (s[i + 1] - s[i - 1]); // np.gradient
+    return { V, dVds, ab, Vmid };
+  }
+  const LAB_CORNERS = Object.freeze({
+    corner: Object.freeze({ title: 'Lab corner: 90 deg left, R 80 m', R: 80, V0: 200 / 3.6, Le: 50, Lx: 60 }),
+    // the throttle-out situation: the manuals put the diff's effect in slow corners (11.1, 11.4)
+    hairpin: Object.freeze({ title: 'Hairpin: R 30 m', R: 30, V0: 150 / 3.6, Le: 25, Lx: 30 }),
+  });
+  const PHASES = ['entry', 'mid', 'exit'];
+  // drive a lab corner (11.1) on the 7-DOF car: the least-squares preview driver (10.1) and the speed plan to the apex, then the
+  // throttle from 0 to 1 over opts.ramp s (2.5; 0.5 is the aggressive replay of 11.4). Phases by the path station: entry is the
+  // whole entry clothoid, mid from 10 m into the arc to the apex (none on the hairpin, its arc is too short), exit from the apex
+  // to the middle of the exit clothoid. Each phase is the mean, over every step in it, of front minus rear axleUse. Stops at
+  // 15 deg body slip (a spin) or 40 m past the exit clothoid. Samples at the lab's rate carry the station and axleUse.
+  function labRun(ps = labCar(), opts = {}) {
+    const c = typeof opts.corner === 'object' ? opts.corner : LAB_CORNERS[opts.corner || 'corner'];
+    if (!c) throw new Error(`dyn.labRun: no corner ${opts.corner}`);
+    const ramp = opts.ramp != null ? opts.ramp : 2.5, ayMid = opts.ayMid || 12, dt = opts.dt || 1e-3, T = opts.T || 40;
+    const { P, S } = ps, D = derived(P), pth = labPath(c.R, c.Le, c.Lx), mk = pth.marks, sa = pth.s, plan = labSpeed(pth, c.V0, ayMid, c.R);
+    const sim = makeSim(P, S, c.V0, D), drv = lsDriver(P, S, pth, opts.Tp || 0.4, 0.02);
+    let held = 0, tApex = null;
+    sim.inputs.steer = () => held;
+    sim.inputs.hold = () => { if (tApex != null) return null; const i = drv.near(); return [plan.V[i], plan.V[i] * plan.dVds[i]]; };
+    sim.inputs.throttle = t => (tApex == null ? 0 : ramp > 0 ? Math.min(1, (t - tApex) / ramp) : 1);
+    const ph = { entry: [mk.entry, mk.arc], mid: [mk.arc + 10, mk.apex], exit: [mk.apex, (mk.arcEnd + mk.out) / 2] };
+    const acc = { entry: [0, 0, 0, 0, 0], mid: [0, 0, 0, 0, 0], exit: [0, 0, 0, 0, 0] }, err = { entry: 0, mid: 0, exit: 0 }, u = [0, 0], samples = [];
+    const every = Math.max(1, Math.round(1 / LAB.value('sampleRate') / dt)), n = Math.round(T / dt);
+    let j = 0, beta = 0, vApex = null, vOut = null, rear = 0, stoppedBy = null;
+    for (let i = 0; i <= n; i++) {
+      const y = sim.y;
+      let best = Infinity, jb = j;
+      for (let q = j, e = Math.min(sa.length, j + 400); q < e; q++) { const d = (pth.x[q] - y[17]) ** 2 + (pth.y[q] - y[18]) ** 2; if (d < best) { best = d; jb = q; } }
+      j = jb;
+      const sp = sa[j], b = Math.abs(Math.atan2(y[15], y[14])), V = Math.hypot(y[14], y[15]);
+      beta = Math.max(beta, b); axleUse(sim.tyre, u);
+      for (const p of PHASES) if (ph[p][0] <= sp && sp < ph[p][1]) { const A = acc[p]; A[0] += u[0] - u[1]; A[1] += u[0]; A[2] += u[1]; A[3] += sim.last.ax; A[4]++; err[p] = Math.max(err[p], Math.sqrt(best)); }
+      if (sp < mk.apex) vApex = V; else rear = Math.max(rear, sim.tyre.used[2], sim.tyre.used[3]);
+      if (vOut == null && sp >= mk.out) vOut = V;
+      stoppedBy = b > 15 * DEG ? 'beta' : sa[drv.near()] > mk.out + 40 ? 'end' : null;
+      if (i % every === 0 || stoppedBy) { const smp = sim.sample(); smp.station = sp; smp.axleUse = [u[0], u[1]]; samples.push(smp); }
+      if (stoppedBy) break;
+      held = drv(sim);
+      if (tApex == null && sa[drv.near()] >= mk.apex) tApex = sim.t;
+      if (i < n) sim.step(dt);
+    }
+    const phases = {};
+    for (const p of PHASES) { const A = acc[p]; phases[p] = A[4] ? { balance: A[0] / A[4], front: A[1] / A[4], rear: A[2] / A[4], ax: A[3] / A[4] } : null; }
+    return { corner: c, path: pth, marks: mk, ab: plan.ab, phases, beta, spun: beta > 15 * DEG, vApex, vOut, rear, err, stoppedBy, samples };
+  }
+  // the verdict for a setup (11.1): its change from the reference in the same phase, band 0.02 (on exit the reference itself
+  // reads rear-heavy, as any rear-drive car on a 2.5 s ramp). r, ref: labRun results on the same corner. null where n/a.
+  function labChange(r, ref) {
+    const out = {};
+    for (const p of PHASES) out[p] = r.phases[p] && ref.phases[p] ? { change: r.phases[p].balance - ref.phases[p].balance, verdict: labVerdict(r.phases[p].balance - ref.phases[p].balance) } : null;
+    return out;
+  }
+  // the "My car..." buttons (11.1): lab choices (SKETCH) inside the setting ranges, read on their corner against the reference;
+  // phase and verdict are what the button claims. The fix is the reference value of each changed key. labApply applies a change.
+  const LAB_BROKEN = Object.freeze([
+    { id: 'pushEntry', label: 'My car pushes on entry', corner: 'corner', phase: 'entry', verdict: 'understeer', change: { brakeBias: 0.62 } },
+    { id: 'looseEntry', label: 'My car is loose on entry', corner: 'corner', phase: 'entry', verdict: 'oversteer', change: { brakeBias: 0.48 } },
+    { id: 'pushMid', label: 'My car pushes mid-corner', corner: 'corner', phase: 'mid', verdict: 'understeer', change: { arbF: 1.5, arbR: 0.5, springF: 1.3, springR: 0.7, wing: 8, rideRear: 0.05 } },
+    { id: 'looseMid', label: 'My car is loose mid-corner', corner: 'corner', phase: 'mid', verdict: 'oversteer', change: { arbF: 0.5, arbR: 1.5, springF: 0.7, springR: 1.3, rideFront: 0.038332 } },
+    { id: 'pushExit', label: 'My car pushes on exit', corner: 'hairpin', phase: 'exit', verdict: 'understeer', change: { diffPreload: 300 } },
+    { id: 'looseExit', label: 'My car is loose on exit', corner: 'hairpin', phase: 'exit', verdict: 'oversteer', change: { diffPreload: 0, diffFaces: 0 } },
+  ].map(b => Object.freeze({ ...b, change: Object.freeze(b.change) })));
+  // metres off the line (11.2): the radius of the steady circle at speed V with the steer held at delta (secant on R, as the
+  // script), and the distance off the ideal circle of radius R after arc length s on that circle (+ = outside, wide). Draw the
+  // gap between a car and its ghost, never between a car and the circle; any drawn scale is a display choice (x4, SKETCH).
+  function heldRadius(P, S, R, V, delta) {
+    const f = Rr => { const sol = skidpad(P, S, Rr, V); if (!sol) throw new Error('dyn.heldRadius: no steady state'); return sol.u[0] - delta; };
+    let R0 = R, R1 = R * 1.01, f0 = f(R0), f1 = f(R1);
+    for (let i = 0; i < 40; i++) {
+      if (Math.abs(f1) < 1e-11 || f1 === f0) break;
+      const R2 = R1 - f1 * (R1 - R0) / (f1 - f0); R0 = R1; f0 = f1; R1 = R2; f1 = f(R1);
+    }
+    return R1;
+  }
+  const circleOffset = (R, R2, s) => Math.hypot(R2 * Math.sin(s / R2), R2 * (1 - Math.cos(s / R2)) - R) - R;
+
   return {
-    version: '12b.13-skyhook',
+    version: '12f.1-lab',
     SETTINGS, applySettings, LAB, SCENARIOS, run, steerForR, qcFreq, qcTF, bicycleFreq, skyhook, path, previewDriver, previewGains, lsDriver, laneChange, BODY, bodyOutline, laneMargin,
     rk4,
     mat: { zeros, identity, copy, transpose, mul, matvec, lu, luSolve, solve, inv, det, expm },
@@ -1185,5 +1353,6 @@
     corner, damper, flat, halfSine, sineRoad, qcEval, qcRun, qcEnergy, qcA, qcStatic, modes, dyPeak,
     rollStiffness, aero, quasiLoads, ridePitch, fullCarMatrices, makeCar, rideEval,
     mfLat, mfDx, peakAlpha, forceShare, hotPressure, bicycle, stepSteer, tyreForces, newTyreOut, skidpad, skidpadSweep, brakeLimit, makeSim,
+    dynHeights, rearSplit, LAB_P, LAB_SETUP, labCar, labApply, LAB_SETTINGS, steadyBalance, axleUse, labVerdict, labPath, labSpeed, LAB_CORNERS, labRun, labChange, LAB_BROKEN, heldRadius, circleOffset,
   };
 });
