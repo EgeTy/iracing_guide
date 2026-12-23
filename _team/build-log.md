@@ -919,3 +919,83 @@ Research section 10 answers the "Needs from researcher" list above. Its numbers 
 - **H6, the 1.5 s ramp (a note, not a blocker):** the planar reference spins (15.04 deg); this 7-DOF car slides to 7.2 deg with the rear saturated and recovers. The catalogue's 2.5 s ramp is not affected.
 - **Still UNCONFIRMED in section 10 itself:** the skyhook's 0.7 damping ratio, iRacing's front ride-height garage limits, and the ISO 3888-2 procedure (entry speed and throttle; the runs hold the speed).
 - **12f, not 12b:** H4's "no in-range setting reaches neutral" stays as logged under the verdict fix. Nothing was widened.
+
+## WO12f-core: research section 11 in the physics core (2026-12-23)
+
+### Handoff
+- **Branch:** `wo/12f-core`, from `origin/main` at ae55b55. Linear, so `git pull --rebase` is fine. Brief: "WO12f-core" in `_team/work-orders.md`.
+- **Commits:** the claim, then step 1 (solver and tyre changes), step 2 (the lab section), step 3 (tests), step 4 (docs). Each was pushed.
+- **Done:** every code change at the top of section 11, the tests, README, TODO. `node tests/dynamics.test.js`: 81 passed, 0 failed (72 before).
+- **Next:** the coordinator's review and the pull request. Then 12c draws from `dyn.labCar()`, `dyn.labRun()`, `dyn.labChange()`, `dyn.LAB_BROKEN` and `dyn.heldRadius()`, once the designer's direction is in.
+- **Known problems:**
+  - On the 7-DOF car the reference reads -0.0234 on the lab corner's entry, against the script's -0.0023. That is just outside the neutral band. The verdicts don't use it (they read the change from the reference), and every broken setup reads as the script in every phase. The cause is probably the 7-DOF car's dive and load-transfer lag under trail braking, which the planar script car doesn't have. I have not proved that.
+  - The diff acts on the lab car everywhere, the R 80 corner included, because `LAB_SETUP` carries it, as the script's does. Section 11.4 says to show the preload slider in the hairpin only; that is a page decision.
+- **How to view:** `node tests/dynamics.test.js`. In Node: `const dyn = require('./assets/dynamics.js'), ref = dyn.labRun(), b = dyn.LAB_BROKEN[0], r = dyn.labRun(dyn.labApply(dyn.labCar(), b.change), { corner: b.corner }); dyn.labChange(r, ref)`.
+
+**Step 1: the solver and tyre changes.** Each is inactive unless its new key is set, so `GT3` and `SETUP` give bit-identical results: all 21 scenarios' samples and summaries, plus the solver, braking, tyre and load functions, were compared against main's file with a hash, 22 of 22 the same.
+- **`quasiLoads`:** with `S.dynHeights`, the aero acts at the steady dynamic ride heights from `dyn.dynHeights`, a fixed point on the ride rates (11.1).
+- **`rollStiffness` and `quasiLoads`:** they already took the springs from `P` (through `derived(P)`), so this needed no change here.
+- **Tyres:** `mfLat`, `mfDx` and `dyPeak` multiply by `LMUF` or `LMUR` (1 when absent), and `mfDx` has the `pPx4 dpi^2` term (0 when absent).
+- **`rearSplit`:** the clutch diff of 11.4, used in `skidpad` and in `makeSim` when `S.diffPreload` is set (allocation-free in `makeSim`). Without the key, the old expressions run unchanged. On a parameter set without the lab car's `rw`, it throws and names `dyn.labCar()`.
+- **`planar_run`'s extra output** has no JS counterpart to change: `sim.tyre` and `sim.sample()` already carry each wheel's load and forces, which `dyn.axleUse` reads.
+
+**Step 2: the lab section.**
+- **The lab car:**
+  - `LAB_P` and `LAB_SETUP` are tables with a status per entry: `LMUF` and the two zero peak terms SKETCH; `pPx4`, `pKx1`, `rw` and `lockPerFace` REPRESENTATIVE, with section 11's reasons; `dynHeights` STANDARD; the 50 N m and 4 faces SKETCH.
+  - `labCar()` is the whole set, as the script's `LAB_P` and `LAB_SETUP`. `labApply` is the script's `lab_apply`.
+- **The lab settings:** `LAB_SETTINGS` holds diff preload 0 to 300 N m and the front bump rubber gap 0 to 50 mm. They are kept off `SETTINGS` because the 1,000-setup robustness test draws one random value per setting in order: a 22nd setting would change every later draw. `applySettings` finds both lists. Faces stay at 4, as 11.4 recommends.
+- **The corners and their readings:**
+  - `labPath` (the clothoid corner, np.interp and the trapezoid heading as the script) and `labSpeed` (trail-braking plan, a_b from the reference car).
+  - `labRun` drives a corner on the 7-DOF car, with the least-squares driver and the speed plan, and takes phase means over every 1 ms step. `labChange` and `labVerdict` read the result.
+- **The buttons and the line:** `LAB_BROKEN` holds the six buttons (the script's seventh, "tried", is left out, as 11.1 says). `steadyBalance`, `heldRadius` and `circleOffset` are as the script.
+- **ABS and TC:** the comment on `absCap` says it is our simple model, not iRacing's ABS, and that TC is not modelled (11.6).
+- **Version:** `12f.1-lab`.
+
+**Step 3: tests.** Nine new checks against section 9's SECTION 11 block.
+- **Matched to the printed digit (the solver):**
+  - the three base readings (+0.03476, +0.04497, +0.07294);
+  - the dynamic heights (54.262, 75.344 mm) and the aero balance 0.37856;
+  - the `LMUF` bisection (1.122917);
+  - the reference at ay 4, 8, 12 and 14 (balance, axle use, steer, beta);
+  - the limit (18.2663 m/s^2 at 38.3281 m/s);
+  - the pressure window (0.955 grip at 170 and 230 kPa, limits 17.3746 and 17.4690, braking 18.0075);
+  - every diff split in 11.4 and the steady preload/faces table;
+  - eight slider ends' R2 and metres off at 90 and 180 deg;
+  - the bump rubber on both kerbs (force, airborne time, body acceleration), and the roll's 12.620 mm.
+- **On the 7-DOF car (the script drives a planar car):** every broken setup's phase verdicts equal the script's, and the button's own phase is within 0.01 of the script's change.
+
+| Button | Change, entry / mid / exit (this car) | Script | Verdicts |
+|---|---|---|---|
+| Pushes on entry | +0.0872 / +0.0045 / -0.0006 | +0.0870 / +0.0043 / -0.0006 | same |
+| Loose on entry | -0.1177 / -0.0044 / +0.0003 | -0.1222 / -0.0050 / +0.0005 | same |
+| Pushes mid-corner | +0.0587 / +0.0342 / +0.0457 | +0.0600 / +0.0330 / +0.0455 | same |
+| Loose mid-corner | -0.0423 / -0.0375 / -0.0424 | -0.0407 / -0.0391 / -0.0421 | same |
+| Pushes on exit (hairpin) | +0.0267 / n/a / +0.0314 | +0.0266 / n/a / +0.0310 | same |
+| Loose on exit (hairpin) | -0.0056 / n/a / -0.0371 | -0.0055 / n/a / -0.0365 | same |
+
+- **The reference itself:**
+  - Lab corner: entry -0.0234 (script -0.0023), mid -0.0109 (-0.0092), exit -0.0679 (-0.0698), 4.0 s ramp exit -0.0435 (-0.0445).
+  - Speeds: apex 110.66 km/h and end of the exit clothoid 137.84 km/h (script 110.66, 137.86).
+  - Hairpin: entry -0.0066 (+0.0040), exit -0.0390 (-0.0391).
+  - The tests check mid neutral, exit rear-heavy and the slower ramp easing it, not entry (see Known problems).
+- **The diff in the hairpin:**
+  - Exit at a 2.5 s ramp: -0.0761 open, -0.0611 (0/2), -0.0390 (50/4), -0.0255 (150/4), -0.0076 (300/4), +0.0067 (300/8). The script has -0.0756, -0.0607, -0.0391, -0.0260, -0.0081, +0.0060.
+  - At a 0.5 s ramp, any locking slides further: 3.78 deg open against 5.71 to 6.07 deg locked (script 3.96 against 6.09 to 6.42). The rear saturates in every case.
+- **H1 and H6 (11.7) in the existing tests:**
+  - H1: the model offset (the 7-DOF car's own steady steer against the solver) is 0.86 %, now tested within 1 %. The rate effect is 1.49 % at 0.25 m/s^2 per s, within 2 %.
+  - H6: a 1.5 s ramp now checks only that the rear saturates (1.0000; it slides to 7.19 deg and completes).
+  - The open question in the WO12 entry is closed by these.
+
+**Checks.**
+- `node --check assets/dynamics.js`: passes.
+- `node tests/dynamics.test.js`: 81 passed, 0 failed, in 45.7 s on a busy machine. Main's 72 took 29.6 s in the same conditions; the new checks run about 25 lab corners.
+- Plain-script load: in a Node `vm` context with only `self`, the file sets `self.dyn` (version `12f.1-lab`), `labRun` on the hairpin works, and nothing is written to the console.
+- **Not checked:** a browser, because the core is on no page yet.
+
+**Left out, as section 11 says:**
+- TC as a setting, and engine braking;
+- progressive bump rubbers;
+- the diff shown in the R 80 corner;
+- a 2/4/6/8 faces selector (11.4 makes it optional);
+- the bump rubber gap at the rear (11.5 gives the front quarter car only);
+- the split of the grip scale between the axles (11.1 names it, does not do it).
