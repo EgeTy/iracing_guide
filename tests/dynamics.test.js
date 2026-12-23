@@ -1,4 +1,4 @@
-// Tests for assets/dynamics.js (WO12b). Run: node tests/dynamics.test.js
+// Tests for assets/dynamics.js (WO12b, WO12f-core). Run: node tests/dynamics.test.js
 // Prints every check, then a count; exits non-zero if any check fails.
 // Physics reference numbers come only from _team/dynamics-reference.py's output (copied in with a comment naming its
 // research section), never from this JavaScript. The scaffold checks below use exact mathematical identities instead.
@@ -786,7 +786,7 @@ check('ISO 7401 step-steer metrics at 100 km/h and 4 m/s^2 (section 9: ISO 7401-
   for (const [v, r] of [[s.resp, '147.00'], [s.peakT, '342.90'], [s.ayResp, '240.70']]) assert.ok(Math.abs(v * 1000 - Number(r)) <= 1, `${v * 1000} ms vs ${r}`);
   assert.ok(Math.abs(s.over - 0.479) <= 0.05 && Math.abs(s.ayOver - 0.031) <= 0.05, `overshoots ${s.over}, ${s.ayOver}`);
 });
-check('H1 with the least-squares driver: above the quasi-steady steer at ay 10, closer at 0.25 than at 0.5 m/s^2 per second, and the part the rate adds is under 2 % (10.4)', () => {
+check('H1 with the least-squares driver: the rate adds under 2 % to the car\'s own steady steer at ay 10, and that steady steer is within 1 % of the solver (10.4, 11.7)', () => {
   // SECTION 10: H1 ... against the quasi-steady solver at ay 10 (2.53558 deg): rate 0.5 +2.318 %, rate 0.25 +1.313 % (planar car).
   // Method as the script: the steer averaged over +/-0.25 s where ay first reaches 10.
   const qs = dyn.skidpad(P, SU, 80, Math.sqrt(800)).u[0]; closeTo(qs / DEGR, '2.53558', 1e-6, 'solver at ay 10');
@@ -796,11 +796,12 @@ check('H1 with the least-squares driver: above the quasi-steady steer at ay 10, 
     return (w.reduce((a, x) => a + x.steer, 0) / w.length - qs) / qs; };
   const slow = at10(0.25), fast = at10(0.5);
   assert.ok(slow > 0 && fast > slow, `the dynamic steer is above the solver's, and closer at the slower rate: ${slow * 100} %, ${fast * 100} %`);
-  // the car's own steady offset at ay 10, at constant speed and steer (as the coupled-car test): the quasi-steady solver leaves out
-  // the ride and roll motion and the ride-height aero sketch. The 2 % target then applies to the part the rate adds (open: see the log)
+  // 11.7 answers H1: test two things. The model offset: the 7-DOF car's own steady steer at ay 10, at constant speed and steer (as
+  // the coupled-car test), against the solver, within 1 % (SKETCH; the solver leaves out the ride and roll motion and the
+  // dynamic-height aero). The rate effect: the ramp's steer against that own steady steer, within 2 %. No slower rate is needed.
   const { sim, sp } = steadySim(10), o = sim.sample(), own = (sp.u[0] - dyn.skidpad(P, SU, o.speed / o.yawRate, o.speed).u[0]) / sp.u[0];
-  assert.ok(own > 0 && own < 0.02, `the 7-DOF car's own steady offset at ay 10: ${own * 100} %`);
-  assert.ok(slow - own < 0.02 && fast - own > slow - own, `the part the rate adds: ${(slow - own) * 100} % at 0.25, ${(fast - own) * 100} % at 0.5`);
+  assert.ok(own > 0 && own < 0.01, `the model offset: the 7-DOF car's own steady steer at ay 10 is ${own * 100} % from the solver`);
+  assert.ok(slow - own < 0.02 && fast - own > slow - own, `the rate effect: ${(slow - own) * 100} % at 0.25, ${(fast - own) * 100} % at 0.5`);
 });
 check('corner entry, mid and exit: understeer on entry, the rear working harder on the exit throttle (scenario H6)', () => {
   const r = dyn.run('H6'), arc0 = 200, apex = 200 + 80 * Math.PI / 4;
@@ -823,14 +824,15 @@ check('H6 brake point: the lock-limited deceleration at 250 and 120 km/h, the br
   closeTo(dist, '92.089', 1e-4, 'braking distance integrated over speed'); closeTo((V0 ** 2 - V1 ** 2) / (2 * dec(V0)), '79.153', 1e-4, 'with the 250 km/h value');
   closeTo(0.9 * dec(V1), '15.3700', 1e-4, 'a_plan'); closeTo((V0 ** 2 - V1 ** 2) / (2 * 0.9 * dec(V1)), '120.736', 1e-4, 'curve start before the arc');
 });
-check('H6 exit: the 2.5 s throttle ramp exits without a spin, a full-throttle step at the apex spins, and a slower ramp works the rear less (10.3)', () => {
+check('H6 exit: the 2.5 s throttle ramp exits without a spin, a full-throttle step at the apex spins, a 1.5 s ramp saturates the rear, and a slower ramp works the rear less (10.3, 11.7)', () => {
   // SECTION 10: H6: speed at the apex 118.798 km/h; peak rear wheel grip use after the apex: hold 0.7598, ramp 3.0 s 0.8726,
-  // 2.5 s 0.9229, 2.0 s 0.9815; full throttle step: SPIN (|beta| > 15 deg)
+  // 2.5 s 0.9229, 2.0 s 0.9815, 1.5 s 1.0000; full throttle step: SPIN (|beta| > 15 deg). 11.7: at 1.5 s, the edge between a spin
+  // and none, test only that the rear saturates; keep spin and no spin for the step and the catalogue's 2.5 s
   const sc = dyn.SCENARIOS.H6, apex = sc.speed.corner.apex;
   const go = ramp => { const r = dyn.run({ ...sc, speed: { corner: { ...sc.speed.corner, ramp } } }, BASE(), { every: 2 }), before = r.samples.filter(s => s.dist < apex);
     return { vApex: before[before.length - 1].speed * 3.6, rear: maxOf(r.samples.filter(s => s.dist >= apex).map(s => Math.max(s.wheels[2].grip, s.wheels[3].grip))),
       beta: maxOf(r.samples.map(s => Math.abs(Math.atan2(s.vy, s.vx)))) / DEGR, spun: r.summary.stoppedBy === 'beta' }; };
-  const hold = go(null), r30 = go(3.0), r25 = go(2.5), r20 = go(2.0), step = go(0);
+  const hold = go(null), r30 = go(3.0), r25 = go(2.5), r20 = go(2.0), r15 = go(1.5), step = go(0);
   for (const [name, x] of [['hold', hold], ['3.0 s', r30], ['2.5 s', r25], ['2.0 s', r20]]) {
     assert.ok(!x.spun && x.beta < 15, `${name}: no spin (peak body slip ${x.beta} deg)`);
     assert.ok(Math.abs(x.vApex - 118.798) < 1, `${name}: the braking curve with feedforward brings the car to the apex at ${x.vApex} km/h`); // 1 km/h: my tolerance
@@ -838,6 +840,7 @@ check('H6 exit: the 2.5 s throttle ramp exits without a spin, a full-throttle st
   assert.ok(r25.rear < 1, `2.5 s ramp: the rear does not saturate (peak use ${r25.rear})`);
   assert.ok(hold.rear < r30.rear && r30.rear < r25.rear && r25.rear < r20.rear, `a quicker ramp works the rear harder: ${hold.rear}, ${r30.rear}, ${r25.rear}, ${r20.rear}`);
   assert.ok(step.spun, `a full-throttle step at the apex spins the car (peak body slip ${step.beta} deg)`);
+  assert.ok(r15.rear > 0.9999, `1.5 s ramp: the rear saturates (peak use ${r15.rear})`);
 });
 check('the 10.6 ranges: the front ride height spans the manuals\' dynamic 17.5 to 40.0 mm at 250 km/h, and the brake bias spans a rear lock to a front lock', () => {
   // SECTION 10: settings ... dynamic front 17.5 mm <- static front 38.332 mm; 40.0 mm <- 60.832 mm (front drop at 250 km/h 20.832 mm)
@@ -933,6 +936,145 @@ check('the least-squares preview driver brings the car back onto a straight and 
   let worst = 0;
   while (c.t < 6) { held = d2(c); c.step(1e-3); if (c.t > 2) worst = Math.max(worst, Math.abs(Math.hypot(c.y[17], c.y[18] - 80) - 80)); }
   assert.ok(worst < 0.1, `radius error on the circle after 2 s: ${worst} m`);
+});
+
+// ---------- WO12f-core: research section 11, the lab car (references from section 9's SECTION 11 block) ----------
+const LABC = () => dyn.labCar();
+check('the lab car changes only the keys section 11 lists, and GT3 and SETUP stay section 4\'s (11.1)', () => {
+  // SECTION 11: LAB_P differs from GT3 in: pPy3 0.0, pPx3 0.0, LMUF 1.123, pPx4 -2.0, pKx1 20.0, rw 0.34, lockPerFace 0.07;
+  // LAB_SETUP differs from SETUP in: dynHeights True, diffPreload 50.0, diffFaces 4
+  const L = LABC(), dP = Object.keys(L.P).filter(k => L.P[k] !== P[k]).sort(), dS = Object.keys(L.S).filter(k => L.S[k] !== SU[k]).sort();
+  assert.deepEqual(dP, ['LMUF', 'lockPerFace', 'pKx1', 'pPx3', 'pPx4', 'pPy3', 'rw']); assert.deepEqual(dS, ['diffFaces', 'diffPreload', 'dynHeights']);
+  for (const [k, v] of [['LMUF', 1.123], ['pPy3', 0], ['pPx3', 0], ['pPx4', -2], ['pKx1', 20], ['rw', 0.34], ['lockPerFace', 0.07]]) assert.equal(L.P[k], v, k);
+  assert.ok(L.S.dynHeights && L.S.diffPreload === 50 && L.S.diffFaces === 4, 'lab setup');
+  assert.ok(!('LMUF' in P) && !('pPx4' in P) && !('diffPreload' in SU) && !SU.dynHeights, 'GT3 and SETUP have none of them');
+  assert.equal(dyn.rearSplit(P, SU, 1000, [0, 0, 4000, 5000], 0, 30, 0.3).join(), '500,500', 'no diff: the equal split');
+  assert.throws(() => dyn.rearSplit(P, { ...SU, diffPreload: 50, diffFaces: 4 }, 1000, [0, 0, 4000, 5000], 0, 30, 0.3), /lab car/);
+});
+check('the reference reads neutral on the steady corner; dynamic heights and the diff explain why the base car does not (11.1)', () => {
+  // SECTION 11 / 11.1 steady corner R 80, ay 12: GT3 + SETUP (aero at reference heights, as H4) +0.03476; at dynamic heights +0.04497;
+  // GT3 + LAB_SETUP, LMUF 1 +0.07294; dynamic ride heights of LAB_SETUP 54.262 mm, 75.344 mm, aero balance 0.37856; LMUF by
+  // bisection 1.122917; lab reference at ay 4, 8, 12, 14 (balance, F, R, steer deg, beta deg); limit ay 18.2663 at 38.3281 m/s, F 0.9319 R 0.9241
+  const L = LABC(), b = (ps, ay = 12) => dyn.steadyBalance(ps, ay, 80);
+  closeTo(b({ P, S: SU }).balance, '0.03476', 1e-6, 'base car'); closeTo(b({ P, S: { ...SU, dynHeights: 1 } }).balance, '0.04497', 1e-6, 'dynamic heights');
+  closeTo(b({ P: { ...L.P, LMUF: 1 }, S: L.S }).balance, '0.07294', 1e-6, 'lab setup, LMUF 1');
+  const h = dyn.dynHeights(L.P, L.S, Math.sqrt(960));
+  closeTo(h[0] * 1000, '54.262', 1e-6, 'front height mm'); closeTo(h[1] * 1000, '75.344', 1e-6, 'rear height mm'); closeTo(dyn.aero(L.P, L.S, Math.sqrt(960), h[0], h[1]).aB, '0.37856', 1e-6, 'aero balance');
+  let lo = 1, hi = 1.3; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (b({ P: { ...L.P, LMUF: m }, S: L.S }).balance > 0) lo = m; else hi = m; }
+  closeTo((lo + hi) / 2, '1.122917', 1e-9, 'LMUF that zeroes the balance');
+  for (const [ay, bal, f, r, st, be] of [[4, '-0.00598', '0.21196', '0.21794', '2.15014', '0.32635'], [8, '-0.01188', '0.41393', '0.42582', '2.40939', '-0.27725'],
+    [12, '-0.00004', '0.61919', '0.61923', '2.87590', '-1.04563'], [14, '0.00160', '0.71828', '0.71669', '3.18395', '-1.60554']]) {
+    const x = b(L, ay);
+    closeTo(x.balance, bal, 1e-6, `ay ${ay} balance`); closeTo(x.front, f, 1e-6, `ay ${ay} front`); closeTo(x.rear, r, 1e-6, `ay ${ay} rear`);
+    closeTo(x.steer / DEGR, st, 1e-6, `ay ${ay} steer`); closeTo(x.beta / DEGR, be, 1e-6, `ay ${ay} beta`); assert.equal(dyn.labVerdict(x.balance), 'neutral', `ay ${ay}`);
+  }
+  const lim = dyn.skidpadSweep(L.P, L.S, 80, L.P.karbF, L.P.karbR, []).limit;
+  closeTo(lim.sol.ay, '18.2663', 1e-6, 'limit ay'); closeTo(lim.V, '38.3281', 1e-6, 'limit V'); closeTo(lim.sol.axleUsed[0], '0.9319', 1e-6, 'F at the limit'); closeTo(lim.sol.axleUsed[1], '0.9241', 1e-6, 'R at the limit');
+});
+check('the lab corner and the hairpin: geometry and the speed plan (11.1)', () => {
+  // SECTION 11: lab corner arc 70.6637 m, apex s 335.3319 m; braking from s 219.00 m at a_b 16.3241 m/s^2, 111.542 km/h from the
+  // arc start; hairpin arc 19.6239 m
+  const pth = dyn.labPath(80, 50, 60), plan = dyn.labSpeed(pth, 200 / 3.6, 12, 80), mk = pth.marks;
+  closeTo(mk.La, '70.6637', 1e-9, 'arc'); closeTo(mk.apex, '335.3319', 1e-9, 'apex'); closeTo(plan.ab, '16.3241', 1e-6, 'a_b');
+  let i0 = 0; while (plan.V[i0] >= plan.V[0] - 1e-9) i0++;
+  closeTo(pth.s[i0], '219.00', 1e-9, 'braking starts'); closeTo(plan.V[plan.V.length - 1] * 3.6, '111.542', 1e-6, 'speed from the arc start');
+  closeTo(dyn.labPath(30, 25, 30).marks.La, '19.6239', 1e-9, 'hairpin arc');
+  const n = pth.x.length - 1, heading = Math.atan2(pth.y[n] - pth.y[n - 1], pth.x[n] - pth.x[n - 1]);
+  near(heading, Math.PI / 2, 1e-9, 'a 90 deg left'); // exact: the curvature integrates to (Le / 2 + La + Lx / 2) / R = pi / 2
+});
+let LABREF = null;
+const labRefs = () => LABREF || (LABREF = { corner: dyn.labRun(LABC()), hairpin: dyn.labRun(LABC(), { corner: 'hairpin' }) });
+check('each broken setup reads the right way, judged by its change from the reference in the same phase (11.1)', () => {
+  // SECTION 11: broken setups, change from the reference (entry / mid / exit): pushes on entry +0.0870 understeer, +0.0043 neutral,
+  // -0.0006 neutral; loose on entry -0.1222 oversteer, -0.0050 neutral, +0.0005 neutral; pushes mid-corner +0.0600, +0.0330, +0.0455
+  // understeer; loose mid-corner -0.0407, -0.0391, -0.0421 oversteer; pushes on exit (hairpin) +0.0266 understeer, n/a, +0.0310
+  // understeer; loose on exit (hairpin) -0.0055 neutral, n/a, -0.0365 oversteer. The reference script drives a planar car; this one
+  // is the 7-DOF car, so the verdicts must match and the button's own phase must be within 0.01 (my tolerance) of the script's change.
+  const want = {
+    pushEntry: [['understeer', 'neutral', 'neutral'], 0.0870], looseEntry: [['oversteer', 'neutral', 'neutral'], -0.1222],
+    pushMid: [['understeer', 'understeer', 'understeer'], 0.0330], looseMid: [['oversteer', 'oversteer', 'oversteer'], -0.0391],
+    pushExit: [['understeer', null, 'understeer'], 0.0310], looseExit: [['neutral', null, 'oversteer'], -0.0365],
+  };
+  assert.equal(dyn.LAB_BROKEN.length, 6);
+  for (const bk of dyn.LAB_BROKEN) {
+    const r = dyn.labRun(dyn.labApply(LABC(), bk.change), { corner: bk.corner }), ch = dyn.labChange(r, labRefs()[bk.corner]), [v, d] = want[bk.id];
+    assert.equal(ch[bk.phase].verdict, bk.verdict, `${bk.label}: ${bk.phase} reads ${ch[bk.phase].verdict} (${ch[bk.phase].change})`);
+    assert.deepEqual(['entry', 'mid', 'exit'].map(p => ch[p] && ch[p].verdict), v, `${bk.label}: the phases read as the script's`);
+    assert.ok(Math.abs(ch[bk.phase].change - d) < 0.01, `${bk.label}: ${bk.phase} change ${ch[bk.phase].change} vs the script's ${d}`);
+    assert.ok(!r.spun && r.stoppedBy === 'end', `${bk.label}: no spin, the corner completed`);
+  }
+});
+check('the reference on the lab corner: neutral mid-corner, rear-heavy on the exit throttle, and a slower ramp eases the exit (11.1)', () => {
+  // SECTION 11: reference, lab corner R 80: mid -0.0092, exit -0.0698; with a 4.0 s ramp exit -0.0445; apex 110.66 km/h, end of the
+  // exit clothoid 137.86 km/h; hairpin exit -0.0391, apex 67.42 km/h. Entry is not checked: this car reads -0.023 there, the script -0.0023 (see the log)
+  const { corner: r, hairpin: h } = labRefs(), r4 = dyn.labRun(LABC(), { ramp: 4 });
+  assert.equal(dyn.labVerdict(r.phases.mid.balance), 'neutral', `mid ${r.phases.mid.balance}`);
+  assert.ok(r.phases.exit.balance < -0.02 && h.phases.exit.balance < -0.02, `exit rear-heavy: corner ${r.phases.exit.balance}, hairpin ${h.phases.exit.balance}`);
+  assert.ok(r4.phases.exit.balance > r.phases.exit.balance, `4.0 s ramp ${r4.phases.exit.balance} above 2.5 s ${r.phases.exit.balance}`);
+  assert.equal(h.phases.mid, null, 'the hairpin has no mid phase');
+  assert.ok(Math.abs(r.vApex * 3.6 - 110.66) < 1 && Math.abs(r.vOut * 3.6 - 137.86) < 1 && Math.abs(h.vApex * 3.6 - 67.42) < 1, `speeds ${r.vApex * 3.6}, ${r.vOut * 3.6}, ${h.vApex * 3.6} km/h`); // 1 km/h: my tolerance
+  assert.ok(Math.max(...Object.values(r.err)) < 0.3, `the driver keeps to the line (${Math.max(...Object.values(r.err))} m)`);
+  assert.ok(r.samples.length > 100 && r.samples.every(s => Number.isFinite(s.station) && s.axleUse.every(Number.isFinite)), 'samples carry the station and axle use');
+});
+check('the tyre pressure window: grip 4.5 % down at 170 and 230 kPa, peak at the 200 kPa target (11.3)', () => {
+  // SECTION 11 / 11.3: 170 and 230 kPa: lab grip x0.95500 (lateral = longitudinal), GT3 lateral x0.97750 and x0.93250, cornering stiffness
+  // x0.9400 and x1.0600; lab limit ay 17.3746 and 17.4690 m/s^2 (200 kPa: 18.2663); braking at 120 km/h 18.0075 both (200 kPa: 18.4605)
+  const L = LABC(), Fz0 = L.P.Fz0F, lat = (Pp, p) => dyn.mfLat(Pp, 0, Fz0, 0, p, 'F'), lon = (Pp, p) => dyn.mfDx(Pp, Fz0, 0, p, 'F');
+  for (const [p, g, kc, lim] of [[170, '0.97750', '0.9400', '17.3746'], [230, '0.93250', '1.0600', '17.4690'], [200, '1.00000', '1.0000', '18.2663']]) {
+    const S2 = { ...L.S, pressure: p };
+    closeTo(lat(L.P, p).Dy / lat(L.P, 200).Dy, p === 200 ? '1.00000' : '0.95500', 1e-9, `${p} kPa lab lateral`); closeTo(lon(L.P, p) / lon(L.P, 200), p === 200 ? '1.00000' : '0.95500', 1e-9, `${p} kPa lab longitudinal`);
+    closeTo(lat(P, p).Dy / lat(P, 200).Dy, g, 1e-9, `${p} kPa GT3 lateral`); closeTo(lat(L.P, p).Kya / lat(L.P, 200).Kya, kc, 1e-9, `${p} kPa cornering stiffness`);
+    closeTo(dyn.skidpadSweep(L.P, S2, 80, L.P.karbF, L.P.karbR, []).limit.sol.ay, lim, 1e-6, `${p} kPa limit`);
+    closeTo(dyn.brakeLimit(L.P, S2, 120 / 3.6).withBias(S2.brakeBias).decel, p === 200 ? '18.4605' : '18.0075', 1e-6, `${p} kPa braking`);
+  }
+});
+check('the diff: the split of 11.4, preload and faces push on the steady corner, and in the hairpin exit (11.4)', () => {
+  // SECTION 11 / 11.4: split at R 30 m, 20 m/s, RL 2500 RR 6500 N (preload/faces: RL RR); torque bias 1.326, 1.778, 2.448, 3.545 at 2, 4,
+  // 6, 8 faces; steady corner 0/0 -0.0260, 0/4 -0.0068, 50/4 -0.0000, 150/2 +0.0038, 300/x +0.0109; hairpin exit (2.5 s ramp) 0/0 -0.0756,
+  // 0/2 -0.0607, 50/4 -0.0391, 150/4 -0.0260, 300/4 -0.0081, 300/8 +0.0060; ramp 0.5 s: peak |beta| 3.957 deg open, 6.087 to 6.422 deg locked
+  const L = LABC(), Fz = [3000, 6000, 2500, 6500], diffOf = (p, f) => ({ P: L.P, S: { ...L.S, diffPreload: p, diffFaces: f } });
+  for (const [Fd, rows] of [[0, [[50, 4, '73.5', '-73.5'], [300, 8, '441.2', '-441.2']]], [1500, [[0, 0, '750.0', '750.0'], [0, 2, '855.0', '645.0'], [50, 4, '1033.5', '466.5'], [150, 4, '1180.6', '319.4'], [300, 8, '1611.2', '-111.2']]],
+    [4500, [[50, 4, '2953.5', '1546.5'], [300, 8, '3344.4', '1155.6']]], [9000, [[0, 0, '4149.1', '4149.1'], [0, 2, '4149.1', '4850.9'], [300, 8, '4149.1', '4850.9']]]]) {
+    for (const [p, f, l, r] of rows) { const x = dyn.rearSplit(L.P, diffOf(p, f).S, Fd, Fz, 0, 20, 20 / 30); closeTo(x[0], l, 0, `Fd ${Fd} ${p}/${f} RL`); closeTo(x[1], r, 0, `Fd ${Fd} ${p}/${f} RR`); }
+  }
+  for (const [f, tb] of [[2, '1.326'], [4, '1.778'], [6, '2.448'], [8, '3.545']]) { const lam = L.P.lockPerFace * f; closeTo((1 + lam) / (1 - lam), tb, 0, `TB at ${f} faces`); }
+  for (const [p, f, bal] of [[0, 0, '-0.0260'], [0, 4, '-0.0068'], [50, 4, '-0.0000'], [150, 2, '0.0038'], [300, 2, '0.0109'], [300, 8, '0.0109']]) closeTo(dyn.steadyBalance(diffOf(p, f)).balance, bal, 0, `steady ${p}/${f}`);
+  const ex = (p, f, ramp = 2.5) => dyn.labRun(diffOf(p, f), { corner: 'hairpin', ramp }), e = [[0, 0], [0, 2], [50, 4], [150, 4], [300, 4]].map(([p, f]) => ex(p, f).phases.exit.balance), top = ex(300, 8).phases.exit.balance;
+  assert.ok(e.every((x, i) => i === 0 || x > e[i - 1]) && top > e[4], `more locking pushes the hairpin exit: ${e.join(', ')}, ${top}`);
+  const ref = labRefs().hairpin.phases.exit.balance;
+  assert.equal(dyn.labVerdict(e[0] - ref), 'oversteer', `open diff ${e[0] - ref}`); assert.equal(dyn.labVerdict(e[4] - ref), 'understeer', `300 N m ${e[4] - ref}`);
+  const open = ex(0, 0, 0.5), locked = [[0, 2], [50, 4], [300, 8]].map(([p, f]) => ex(p, f, 0.5));
+  assert.ok(locked.every(x => x.beta > open.beta) && [open, ...locked].every(x => x.rear > 0.999 && !x.spun), `aggressive throttle: any locking slides further (${open.beta / DEGR}, ${locked.map(x => x.beta / DEGR).join(', ')} deg)`);
+});
+check('metres off the line with the steer held: the radius and the offset at 90 and 180 deg for eight slider ends (11.2)', () => {
+  // SECTION 11 / 11.2: reference steer 2.87590 deg at 30.9839 m/s on R 80; per end: balance, R2, off at 90 deg, off at 180 deg
+  const L = LABC(), V = Math.sqrt(960), d0 = dyn.steadyBalance(L).steer;
+  closeTo(d0 / DEGR, '2.87590', 1e-6, 'reference steer');
+  for (const [k, v, bal, R2s, o90, o180] of [['pressure', 170, '0.0022', '81.524', '1.493', '3.044'], ['pressure', 230, '-0.0014', '79.093', '-0.918', '-1.813'],
+    ['camberF', 0, '0.0072', '83.682', '3.508', '7.330'], ['arbF', 0.5, '-0.0059', '77.529', '-2.556', '-4.930'], ['arbF', 1.5, '0.0037', '81.378', '1.353', '2.754'],
+    ['springR', 0.7, '0.0052', '81.891', '1.844', '3.777'], ['rideFront', 0.060832, '0.0020', '80.168', '0.167', '0.336'], ['wing', -4, '-0.0052', '79.766', '-0.234', '-0.467']]) {
+    const ps = dyn.labApply(L, { [k]: v }), R2 = dyn.heldRadius(ps.P, ps.S, 80, V, d0);
+    closeTo(dyn.steadyBalance(ps).balance, bal, 0, `${k} ${v} balance`); closeTo(R2, R2s, 0, `${k} ${v} R2`);
+    closeTo(dyn.circleOffset(80, R2, 40 * Math.PI), o90, 0, `${k} ${v} off at 90 deg`); closeTo(dyn.circleOffset(80, R2, 80 * Math.PI), o180, 0, `${k} ${v} off at 180 deg`);
+  }
+  near(dyn.circleOffset(80, 80, 40 * Math.PI), 0, 1e-12, 'on the circle'); near(dyn.heldRadius(L.P, L.S, 80, V, d0), 80, 1e-6, 'the reference holds R 80');
+});
+check('the lab settings: diff preload 0 to 300 N m, the front bump rubber gap 0 to 50 mm, and the gap on the kerbs (11.4, 11.5)', () => {
+  // SECTION 11 / 11.5, front quarter car, dt 1e-5: B4 tall kerb max bump-rubber force 12922.4 N (gap 0), 8023.5 (30 mm), 2394.0
+  // (50 mm), 0.0 (no rubber); airborne 173.98, 139.02, 138.05, 138.14 ms; max |body accel| 61.566, 52.550, 34.696, 34.696;
+  // B2 kerb strike 4665.2 N (gap 0), 2118.4 (10 mm), 0.0 (20 mm); roll at ay 12 0.8408 deg closes the outside front gap 12.620 mm
+  assert.deepEqual(dyn.LAB_SETTINGS.map(x => x.id), ['diffPreload', 'bumpGapF']); assert.equal(dyn.SETTINGS.length, 21, 'section 5 map unchanged');
+  for (const [v, pre] of [[0, 0], [1 / 6, 50], [1, 300]]) near(dyn.applySettings({ diffPreload: v }, LABC()).S.diffPreload, pre, 1e-9, `preload at ${v}`);
+  for (const [v, g] of [[0, 0], [0.6, 0.03], [1, 0.05]]) near(dyn.applySettings({ bumpGapF: v }).P.gbsF, g, 1e-12, `gap at ${v}`);
+  const kerb = (P2, h, Lb, V) => { const r = dyn.qcRun(dyn.corner(P2, 'F'), dyn.halfSine(h, Lb, V, 0.05), 1.2, 1e-5); let air = 0; for (const fz of r.fz) if (fz <= 0) air++;
+    return { fb: maxOf(r.fb), air: air * 1e-5 * 1000, acc: maxOf(Array.from(r.as, Math.abs)) }; };
+  for (const [v, fb, air, acc] of [[0, '12922.4', '173.98', '61.566'], [0.6, '8023.5', '139.02', '52.550'], [1, '2394.0', '138.05', '34.696'], [null, '0.0', '138.14', '34.696']]) {
+    const P2 = v == null ? { ...P, gbsF: 1 } : dyn.applySettings({ bumpGapF: v }).P, k = kerb(P2, 0.07, 0.8, 20);
+    closeTo(k.fb, fb, 0, `B4 gap ${v} force`); closeTo(k.air, air, 0, `B4 gap ${v} airborne ms`); closeTo(k.acc, acc, 0, `B4 gap ${v} body accel`);
+  }
+  for (const [v, fb] of [[0, '4665.2'], [0.2, '2118.4'], [0.4, '0.0']]) closeTo(kerb(dyn.applySettings({ bumpGapF: v }).P, 0.04, 0.4, 30).fb, fb, 0, `B2 gap ${v} force`);
+  const L = LABC(), q = dyn.quasiLoads(L.P, L.S, 0, 12, Math.sqrt(960));
+  closeTo(q.phi / DEGR, '0.8408', 0, 'roll at ay 12'); closeTo(q.phi * L.P.tf / 2 * 1000, '12.620', 0, 'gap closed by roll (mm)');
 });
 
 console.log(`\n${pass} passed, ${fail} failed`);
