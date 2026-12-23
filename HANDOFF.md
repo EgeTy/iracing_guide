@@ -20,7 +20,7 @@ From the "Skipped / not checked" lines in `_team/build-log.md`:
 - **Retired and legacy cars** are not added (P3).
 - **Fonts** load from Google, not self-hosted. There is no service worker or offline support.
 - **Steam and Epic prices** differ, which is UNCONFIRMED and not shown.
-- **The 40% offer** hides itself after 21 Dec 2026. Next season, update `OFFER` in `assets/data.js`.
+- **The 40% offer** ended 21 Dec 2026 and its text is removed from `buy/` and `start/` (WO13). For a new offer, set `OFFER` in `assets/data.js` and mark its text `data-offer`.
 
 ## Next
 
