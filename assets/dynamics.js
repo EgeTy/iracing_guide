@@ -464,8 +464,10 @@
     }
     return { osc: osc.sort((a, b) => a.hz - b.hz), real: real.sort((a, b) => a - b) };
   }
+  // grip scale per axle, LMUF or LMUR (11.1; 1 when the parameter set has none, as GT3)
+  const lmu = (P, axle) => (P['LMU' + axle] != null ? P['LMU' + axle] : 1);
   // peak lateral force Dy without camber or pressure terms (3.4); used by the load-sensitivity checks
-  const dyPeak = (P, Fz, axle = 'F') => { const Fz0 = P['Fz0' + axle]; return (P.pDy1 + P.pDy2 * (Fz - Fz0) / Fz0) * Fz * P.LMUY; };
+  const dyPeak = (P, Fz, axle = 'F') => { const Fz0 = P['Fz0' + axle]; return (P.pDy1 + P.pDy2 * (Fz - Fz0) / Fz0) * Fz * P.LMUY * lmu(P, axle); };
 
   // ======================================================================================================
   // Section 2: full car. Corners FL, FR, RL, RR. ISO 8855 axes: x forward, y left, z up; pitch positive nose down,
@@ -483,9 +485,22 @@
     const FL = q * (P.ClA + P.dClAw * w);
     return { FLf: aB * FL, FLr: (1 - aB) * FL, FD: q * (P.CdA + P.dCdAw * w), aB };
   }
-  // quasi-static wheel loads [FL, FR, RL, RR] at ax, ay (ay > 0: left turn) and speed V (2.5), with the parts
+  // the steady dynamic ride heights [front, rear] at speed V (11.1): the static setup heights less the downforce on the ride
+  // rates (spring and tyre in series, 2.5), a fixed point because the downforce depends on the heights. No pitch from ax.
+  function dynHeights(P, S, V, D = derived(P)) {
+    const krF = D.kwF * P.ktF / (D.kwF + P.ktF), krR = D.kwR * P.ktR / (D.kwR + P.ktR);
+    let hF = S.rideFront, hR = S.rideRear;
+    for (let i = 0; i < 50; i++) {
+      const ae = aero(P, S, V, hF, hR), nF = S.rideFront - ae.FLf / 2 / krF, nR = S.rideRear - ae.FLr / 2 / krR;
+      if (Math.abs(nF - hF) + Math.abs(nR - hR) < 1e-12) break;
+      hF = nF; hR = nR;
+    }
+    return [hF, hR];
+  }
+  // quasi-static wheel loads [FL, FR, RL, RR] at ax, ay (ay > 0: left turn) and speed V (2.5), with the parts.
+  // S.dynHeights (11.1, the lab setup) puts the aero at the dynamic ride heights; without it, at the reference heights.
   function quasiLoads(P, S, ax, ay, V, karbF = P.karbF, karbR = P.karbR, D = derived(P)) {
-    const { ms, h1 } = D, L = P.L, ae = aero(P, S, V), rs = rollStiffness(P, karbF, karbR, D);
+    const { ms, h1 } = D, L = P.L, ae = S.dynHeights ? aero(P, S, V, ...dynHeights(P, S, V, D)) : aero(P, S, V), rs = rollStiffness(P, karbF, karbR, D);
     const Mroll = ms * ay * h1 * rs.Kphi / (rs.Kphi - ms * G * h1);
     const dF = (rs.rsd * Mroll + ay * ms * D.bs / L * P.hrf + ay * 2 * P.muF * P.hu) / P.tf;
     const dR = ((1 - rs.rsd) * Mroll + ay * ms * D.as_ / L * P.hrr + ay * 2 * P.muR * P.hu) / P.tr;
@@ -576,17 +591,17 @@
   // Magic Formula 6.1, reduced, pure side slip (3.4). gy: road inclination (rad), p: hot pressure (kPa), axle 'F' or 'R'.
   function mfLat(P, alpha, Fz, gy = 0, p = P.p0, axle = 'F') {
     const Fz0 = P['Fz0' + axle], dfz = (Fz - Fz0) / Fz0, dpi = (p - P.p0) / P.p0, gs = Math.sin(gy);
-    const muy = (P.pDy1 + P.pDy2 * dfz) * (1 + P.pPy3 * dpi + P.pPy4 * dpi * dpi) * (1 - P.pDy3 * gs * gs) * P.LMUY;
+    const muy = (P.pDy1 + P.pDy2 * dfz) * (1 + P.pPy3 * dpi + P.pPy4 * dpi * dpi) * (1 - P.pDy3 * gs * gs) * P.LMUY * lmu(P, axle);
     const Dy = muy * Fz;
     const Kya = P['LKY' + axle] * P.pKy1 * Fz0 * (1 + P.pPy1 * dpi) * Math.sin(P.pKy4 * Math.atan(Fz / (P.pKy2 * (1 + P.pPy2 * dpi) * Fz0)));
     const Cy = P.pCy1, By = Kya / (Cy * Dy), Ey = P.pEy1 + P.pEy2 * dfz, SVy = P.pVy3 * Fz * gs, SHy = (P.pKy6 * Fz * gs - SVy) / Kya;
     const x = alpha + SHy, Bx = By * x;
     return { Fy: Dy * Math.sin(Cy * Math.atan(Bx - Ey * (Bx - Math.atan(Bx)))) + SVy, Dy, Kya, By, Cy, Ey, SVy, muy };
   }
-  // longitudinal force limit Dx (3.5)
+  // longitudinal force limit Dx (3.5), with MF 6.1's PPX4 dpi^2 term (11.3; 0 when the parameter set has no pPx4, as GT3)
   function mfDx(P, Fz, gy = 0, p = P.p0, axle = 'F') {
     const Fz0 = P['Fz0' + axle], dfz = (Fz - Fz0) / Fz0, dpi = (p - P.p0) / P.p0;
-    return (P.pDx1 + P.pDx2 * dfz) * (1 + P.pPx3 * dpi) * (1 - P.pDx3 * Math.sin(gy) ** 2) * Fz * P.LMUX;
+    return (P.pDx1 + P.pDx2 * dfz) * (1 + P.pPx3 * dpi + (P.pPx4 || 0) * dpi * dpi) * (1 - P.pDx3 * Math.sin(gy) ** 2) * Fz * P.LMUX * lmu(P, axle);
   }
   // slip angle of the peak force: where Cy atan(phi) = pi/2 (3.4), by bisection
   function peakAlpha(P, Fz, axle = 'F') {
@@ -660,7 +675,7 @@
       const [delta, beta, Fd] = u, vx = V * Math.cos(beta), vy = V * Math.sin(beta), r = V / R, ay = vx * r, ax = -vy * r;
       const q = quasiLoads(P, S, ax, ay, V, karbF, karbR, D);
       if (q.Fz.some(f => f <= 0)) return null;
-      const t = tyreForces(P, S, q.Fz, q.phi, vx, vy, r, delta, [0, 0, Fd / 2, Fd / 2], newTyreOut(), D);
+      const t = tyreForces(P, S, q.Fz, q.phi, vx, vy, r, delta, S.diffPreload == null ? [0, 0, Fd / 2, Fd / 2] : [0, 0, ...rearSplit(P, S, Fd, q.Fz, q.phi, vx, r)], newTyreOut(), D);
       let FX = 0, FY = 0, Mz = 0;
       for (let i = 0; i < 4; i++) { FX += t.FX[i]; FY += t.FY[i]; Mz += xs[i] * t.FY[i] - ys[i] * t.FX[i]; }
       const res = [FX - q.FD - P.fr * q.Fz.reduce((s, f) => s + f, 0) - m * ax, FY - m * ay, Mz];
@@ -704,6 +719,23 @@
     }
     return out;
   }
+  // the rear drive force Fd (N, both wheels) split [RL, RR] by a clutch limited-slip diff (11.4): locking capacity
+  // T = preload + lambda |T_in|, T_in = Fd rw, lambda = lockPerFace x faces. Locked, the axle turns as one, so RL slips
+  // tr r / vx less than RR (a left turn), on slip stiffness pKx1 Fz per wheel. Past T the clutch slips and passes T from the
+  // faster shaft to the slower; a wheel past its Dx spins up and the clutch passes the rest to the other wheel. Without
+  // S.diffPreload: the equal split of sections 3 and 10. Writes into out (no allocation when out is reused).
+  const copysign = (x, y) => (y < 0 || Object.is(y, -0) ? -Math.abs(x) : Math.abs(x));
+  function rearSplit(P, S, Fd, Fz, phi, vx, r, out = [0, 0]) {
+    if (S.diffPreload == null) { out[0] = Fd / 2; out[1] = Fd / 2; return out; }
+    const rw = P.rw, cap = (S.diffPreload + P.lockPerFace * S.diffFaces * Math.abs(Fd) * rw) / rw; // at the ground, N
+    const CL = P.pKx1 * Math.max(Fz[2], 0), CR = P.pKx1 * Math.max(Fz[3], 0), dk = P.tr * r / Math.max(Math.abs(vx), 1);
+    let fR = (Fd - CL * dk) / Math.max(CL + CR, 1) * CR, fL = Fd - fR;
+    if (Math.abs(fL - fR) > cap) { const sg = fL > fR ? 1 : -1; fL = (Fd + sg * cap) / 2; fR = (Fd - sg * cap) / 2; }
+    const gy = S.camberR * DEG, DxL = mfDx(P, Math.max(Fz[2], 0), gy - (1 - P.ccR) * phi, S.pressure, 'R'), DxR = mfDx(P, Math.max(Fz[3], 0), -gy - (1 - P.ccR) * phi, S.pressure, 'R');
+    if (Math.abs(fL) > DxL) { fL = copysign(DxL, fL); fR = copysign(Math.max(0, Math.min(Math.abs(Fd - fL), DxL + cap, DxR)), Fd - fL); }
+    else if (Math.abs(fR) > DxR) { fR = copysign(DxR, fR); fL = copysign(Math.max(0, Math.min(Math.abs(Fd - fR), DxR + cap, DxL)), Fd - fR); }
+    out[0] = fL; out[1] = fR; return out;
+  }
   // straight-line braking at speed V (3.5): the deceleration with the ideal force share, and with the setup's bias
   function brakeLimit(P, S, V, D = derived(P)) {
     const m = P.mass, gyF = S.camberF * DEG, gyR = S.camberR * DEG, axleDx = q => [2 * mfDx(P, q.Fz[0], gyF, S.pressure, 'F'), 2 * mfDx(P, q.Fz[2], gyR, S.pressure, 'R')];
@@ -743,7 +775,7 @@
     const car = makeCar(P, S, D), y = new Float64Array(21), dy = new Float64Array(21), tyre = newTyreOut(), st = rk4(21);
     y[14] = V0;
     const xs = [D.a, D.a, -D.b, -D.b], ys = [P.tf / 2, -P.tf / 2, P.tr / 2, -P.tr / 2], bb = forceShare(P, S), m = P.mass;
-    const ex = { roads: [flat, flat, flat, flat], ax: 0, ay: 0, FLf: 0, FLr: 0, dist: 0, v: V0 }, fxDem = new Float64Array(4);
+    const ex = { roads: [flat, flat, flat, flat], ax: 0, ay: 0, FLf: 0, FLr: 0, dist: 0, v: V0 }, fxDem = new Float64Array(4), split = [0, 0];
     const sim = { P, S, D, car, y, dy, tyre, t: 0, ex, inputs: { steer: () => 0, brake: () => 0, throttle: () => 0, rearForce: () => 0, hold: null, kv: 2 }, last: { ax: 0, ay: 0, FD: 0, aero: null } };
     sim.road = function (i, profile) {
       const off = i < 2 ? 0 : P.L;
@@ -765,7 +797,9 @@
         if (want >= 0) drive = Math.min(want, P.FdMax, P.power / Math.max(vx, 5)); else brake = -want;
       }
       else { drive = Math.min(1, Math.max(0, inp.throttle(t))) * Math.min(P.FdMax, P.power / Math.max(vx, 5)); brake = Math.max(0, inp.brake(t)); }
-      fxDem[0] = fxDem[1] = -bb * brake / 2; fxDem[2] = fxDem[3] = (drive - (1 - bb) * brake + inp.rearForce(t)) / 2;
+      fxDem[0] = fxDem[1] = -bb * brake / 2;
+      if (S.diffPreload == null) fxDem[2] = fxDem[3] = (drive - (1 - bb) * brake + inp.rearForce(t)) / 2;
+      else { rearSplit(P, S, drive, o.fz, s[2], vx, r, split); const rest = (-(1 - bb) * brake + inp.rearForce(t)) / 2; fxDem[2] = split[0] + rest; fxDem[3] = split[1] + rest; } // the diff splits the drive (11.4)
       tyreForces(P, S, o.fz, s[2], vx, vy, r, inp.steer(t), fxDem, tyre, D);
       let FX = 0, FY = 0, Mz = 0;
       for (let i = 0; i < 4; i++) { FX += tyre.FX[i]; FY += tyre.FY[i]; Mz += xs[i] * tyre.FY[i] - ys[i] * tyre.FX[i]; }
