@@ -382,6 +382,85 @@ The critic passed on the researcher's "C41 source" (`_team/content-gaps.md`): th
 - Whether a person who owns only one car of a pair from before the pack gets the other. The planner assumes they own both.
 - The cars and series pages still show each pack car at $11.95 on its own card. That is correct for one purchase, but they don't mention the pairing.
 
+## WO8g: the pose API for the lab (2026-12-23)
+
+### Handoff
+- **Branch:** `wo/8g-pose`, cut from `origin/wo/8f-realistic-car` (PR #4, b7c155f), with `origin/main` merged in (316acd3, docs only: TODO's conflict took main's WO8f line). Brief: "WO8g brief" in `_team/work-orders.md`. Pull request: the coordinator opens it after PR #4 merges. If `wo/8f-realistic-car` moves first, merge it in (`git pull`, not a rebase: the branch holds merge commits).
+- **Done:** `car3d.pose()`, `pose(null)` and `car3d.points()` in `assets/car3d.js`, the self-check below, and the docs (`_team/builder-notes.md`, README, TODO, inbox).
+- **Next:** the pull request after PR #4, then 12c draws from `pose()` and `points()`.
+- **Known problems:**
+  - The rest heights use dyn's static tyre deflection at 200 kPa (9.9 and 11.4 mm). With another pressure in the lab, dyn's squash at rest differs by a few tenths of a millimetre, so the tyre sits that much into or above the road.
+  - Each pose costs about 0.3 ms of main-thread work (four tyres reshaped, about 4,200 vertices each, and their normals). Not measured on a phone.
+- **How to view:** `python -m http.server 8767 --bind 127.0.0.1` in the worktree, open `/setups/`, scroll to the car. In the console: `car3d.pose({ heave: 0.02, roll: 0.03, travel: [0.03, 0, 0, 0], steer: [0.2, 0.2] })`, then `car3d.points().fl`, then `car3d.pose(null)`.
+
+**What `pose()` does.** All signs follow `assets/dynamics.js`, section 2: ISO 8855 axes, x forward, y left, z up. In three.js, as the car is built, x is the car's left, y up and z forward. The mapping, documented next to the API in `car3d.js` and in `_team/builder-notes.md`:
+- **`heave`** (m, up) moves the body up.
+- **`pitch`** (rad, nose down positive) is `body.rotation.x`.
+- **`roll`** (rad, left side up positive) is `body.rotation.z`.
+- **Turning point:** the body turns about dyn's CG, 1.485 m behind the front axle and 0.419 m up (`dyn.derived(P).a` and `.h`), so the body above each wheel moves `zb = heave - xs pitch + ys roll`, as dyn's ride model has it. The static ride heights from `set()` stay under the pose: the pose's part of the rotation turns about the CG, set()'s static pitch as before.
+- **`travel[i]`** (m, `x = zu - zs`, positive in bump) puts the wheel centre at its rest height plus `zb + travel`, which is dyn's `zu`. Rest height: tyre radius minus dyn's static deflection.
+- **`squash[i]`** (m, the whole tyre deflection as `sample().wheels[i].deflection`) flattens the tyre below the centre and leaves the wheel where travel put it.
+  - On a flat road, dyn's own numbers put the tyre's bottom on the ground: `zu = deflection0 - deflection` there. Over a kerb they put it on the kerb, which 12c draws.
+  - The sidewall bulge scales with squash, by set()'s pressure look.
+  - Squash 0 is a round tyre with no contact patch: a wheel off the road. Squash is clamped between 0 and the rim.
+- **`steer`** `[left, right]` (rad, positive left, as dyn's road-wheel angle) adds to set()'s toe on the front wheels only.
+- **Storage:** every key is optional and a non-finite value is ignored, so the last value stays. The values sit in arrays made once.
+- **Timing:** `pose()` stores them and asks for a frame; `points()` brings the scene up to date first if it is behind. No tween, and no scaling.
+- **`set()` during a pose:** it keeps taking values and tweening them. Camber, toe, wing, pressure and the static ride heights show; `roll` and `lift` wait.
+- **`pose(null)`** hands the car back and resets the pose to rest.
+- **`lift`** (WO8f) stays as set()'s own picture of a light inside front. In a pose, a lifted tyre is squash 0 with the travel dyn gives.
+
+**What `points()` returns.** `{ fl: { spring: [top, bottom], damper: [top, bottom] }, fr, rl, rr }`, three.js `Vector3`s in world metres.
+- Spring and damper share their ends, as the coilover is drawn: the top on the body, the bottom on the lower wishbone, 72 % of the way from its inner mounts to the upright.
+- So the ends move with the body, travel and steer, and with `explode()`.
+- It is the same object every call: no allocation.
+- The rig already had both mounts (`top`, and the seat worked out each frame), so no new parts or markers were added.
+
+**Allocation.** The per-frame update (`apply()`, WO8f's internal `pose()`) used to make new vectors, arrays and strings every frame. Now:
+- world positions go into vectors made once per corner, and the explode vectors are looked up once;
+- the skin's materials are listed once;
+- the tyre normals are recomputed in place, with the same area-weighted sum as `computeVertexNormals()`, which itself makes eight vectors a call.
+
+**Self-check (measured world positions in the browser at 8767, not by eye).** Everything below passed; tolerances are 1e-9 m unless stated.
+1. **Through `points()`, on the shipped code:**
+   - spring and damper ends coincide;
+   - heave 0.02 m moves all 16 ends 0.02 m up and nothing sideways;
+   - travel 0.03 m on fl moves only fl's bottom end, by 0.72 x 0.03 = 0.0216 m up;
+   - steer 0.1 rad left moves only fl's bottom end, by the turn of its ball joint about the wheel's vertical axis (x and z as computed); steer right moves only fr;
+   - pitch 0.01 rad: every top moves as a rotation about the CG predicts (front tops -14.2 mm, rear +11.4 mm: nose down), and every bottom end follows dyn's linear `zb` within 0.3 mm;
+   - roll 0.01 rad: tops as the rotation predicts (left +5.0 mm, right -5.0 mm: left side up);
+   - a missing key keeps its value, and NaN, Infinity, a string or null in an array are ignored.
+2. **With a temporary probe** (a line exposing the corners, removed afterwards; the shipped file is the probe-free copy):
+   - at rest every wheel centre is at r minus dyn's static squash (0.3301 m front, 0.3436 m rear) and every tyre's lowest point at 0.0 mm;
+   - with heave 0.012, pitch 0.008, roll -0.015 and travel 0.02, -0.01, 0.005, 0 m, each centre moved by `zb + travel` (7.22, 3.02, 13.90, 34.55 mm) and not sideways;
+   - squash 20 mm leaves fl's centre where it was and puts the bottom 10.1 mm below the road, as the numbers say;
+   - squash 0 makes rl round;
+   - steer [0.1, -0.05] turns fl and fr by exactly that, and the rears not at all;
+   - under heave, pitch and roll the CG point moves by the heave only.
+3. **`set()` and `pose(null)`** (with a timer standing in for animation frames, because the app window was not on screen and the page got none):
+   - `set('roll', 1)` and `set('lift', 1)` during a pose leave the car as posed;
+   - after `pose(null)` they apply (top +40.9 mm, fl bottom +49.4 mm);
+   - after `set('roll', 0)` and `set('lift', 0)` every end is back on the set() baseline;
+   - toe through `set()` still turns the front during a pose (17.6 mm at the ball joint);
+   - the page's own toe slider (an `input` event, as WO8c's sliders send) moves the car after `pose(null)` (17.6 mm).
+4. **Speed:**
+   - 20,000 `pose()` calls took 5.6 ms with 0 KB heap growth;
+   - a pose and the update it causes takes about 0.31 ms (3,000 in 930 ms, Chromium in the pane);
+   - a 10 s loop at 60 Hz with every key moving kept the JS heap flat: 27.7 MB at the start, 26.4 to 27.0 MB after;
+   - the hidden page throttled the timer to 482 calls, and the longest gap was 23.7 ms.
+5. **Page:**
+   - `/setups/` at 1280 and 375 px with a pose run and released: no console errors, no horizontal scroll (scrollWidth 1265 and 375).
+   - `/planner/` at 375 px: no console messages, so no failed assert.
+   - `sloplint setups/index.html --genre atmospheric`: 0 FAIL (it reads no `.js` files, so `car3d.js` itself is not linted).
+6. **Size:** `car3d.js` is 21,990 bytes gzipped, up from 18,983 on PR #4.
+
+**Not checked.**
+- Smoothness by eye, and the 60 Hz loop with real animation frames: the app window was not on screen, so the page got no frames.
+- A phone.
+- The look of a posed car in screenshots: the checks are measured, not visual.
+- Combined pitch and roll against a formula. Each was checked alone; together they are three.js's Euler XYZ, which agrees to second order.
+- Reduced motion: `pose()` has no tween, so nothing changes there.
+
 ## WO8f: realistic car (2026-12-13)
 
 ### Handoff (keep this block current; read it first if you pick WO8f up)
